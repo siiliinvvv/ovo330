@@ -6,16 +6,17 @@
   <title>EPhone</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="white-base.css?v=20261130">
-  <link rel="stylesheet" href="clarity-fix.css?v=20261130.1845">
+  <link rel="stylesheet" href="clarity-fix.css?v=20261210c">
   <link rel="stylesheet" href="vendor/remixicon/remixicon.css?v=20261210b">
   <link rel="stylesheet" href="xhs/xhs-app.css?v=20261210b">
-  <script src="img-fallback.js?v=20261210b"></script>
+  <script src="img-fallback.js?v=20261210c"></script>
   <!-- ovoii 开屏：字体与样式 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Gochi+Hand&family=Inter:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="splash.css">
-  <link rel="stylesheet" href="desktop.css?v=20261210b">
+  <link rel="stylesheet" href="desktop.css?v=20261210c">
+  <link rel="stylesheet" href="polish.css?v=20261210c">
   <script>
   (function () {
       // 开屏硬超时：不依赖脚本执行结果，避免被外部资源拖慢
@@ -3083,8 +3084,8 @@
     <div id="search-history-screen" class="screen">
       <div class="header"> <span class="back-btn" id="search-history-back-btn">‹</span> <span>搜索聊天记录</span> <span style="width: 30px;"></span> </div>
       <div id="search-bar" style="padding: 10px 15px; border-bottom: 1px solid var(--border-color); background-color: var(--secondary-bg); flex-shrink: 0;">
-        <div style="display: flex; gap: 10px; margin-bottom: 10px;"> <input type="search" id="keyword-search-input" placeholder="输入关键词..." style="flex-grow: 1; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 16px;"> <input type="date" id="date-search-input"
-            style="padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 16px;"> </div>
+        <div style="display: flex; gap: 10px; margin-bottom: 10px;"> <input type="search" id="keyword-search-input" placeholder="输入关键词..." style="flex: 1 1 0; min-width: 0; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 16px;"> <input type="date" id="date-search-input"
+            style="flex: 0 0 auto; max-width: 46%; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 16px;"> </div>
         <div style="display: flex; gap: 10px;"> <button id="execute-search-btn" class="form-button" style="margin-top: 0; flex-grow: 1;">搜索</button> <button id="clear-search-btn" class="form-button form-button-secondary" style="margin-top: 0; flex-grow: 1;">重置</button> </div>
       </div>
       <div id="chat-search-results-list" class="list-container" style="padding: 15px; display: flex; flex-direction: column; gap: 15px;"> </div>

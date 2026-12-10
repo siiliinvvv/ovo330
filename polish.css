@@ -1,0 +1,106 @@
+/* ============================================================
+ * polish.css —— 界面细节补全（纯 CSS，不改 DOM、不改 JS）
+ * 目前只做一件事：给「列表为空」的容器补上空态提示。
+ * 背景：小红书 / 豆瓣 等模块都有「图标 + 标题 + 说明」的空态，
+ *       而商城、购物车在无数据时是一整片纯白，用户不知道该做什么。
+ * 做法：用 :not(:has(*)) 判断容器内没有任何子元素，再用 ::before /
+ *       ::after 画两行提示文字；一旦有内容，提示自动消失。
+ * 说明：不改变任何容器尺寸与布局，可随时删除本文件回滚。
+ * ============================================================ */
+
+/* ---------- 商城：还没有商品 ---------- */
+/* 商品网格本身是 2 列 grid，空态时要临时改成纵向居中排列，
+   否则两行提示会分别落在左右两个格子里 */
+#product-grid:not(:has(*)) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+#product-grid:not(:has(*))::before {
+    content: "还没有商品";
+    display: block;
+    margin: 72px auto 0;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 600;
+    color: #7a7a7a;
+    letter-spacing: 0.02em;
+}
+
+#product-grid:not(:has(*))::after {
+    content: "点右上角 ✨ 让 AI 生成，或用 + 手动添加";
+    display: block;
+    margin: 10px auto 0;
+    max-width: 260px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #a6a6a6;
+}
+
+/* ---------- 购物车：空车 ---------- */
+#cart-items-list:not(:has(*))::before {
+    content: "购物车还是空的";
+    display: block;
+    margin: 72px auto 0;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 600;
+    color: #7a7a7a;
+    letter-spacing: 0.02em;
+}
+
+#cart-items-list:not(:has(*))::after {
+    content: "回商城挑几件喜欢的吧";
+    display: block;
+    margin: 10px auto 0;
+    max-width: 260px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #a6a6a6;
+}
+
+/* ============================================================
+ * 2) 顶栏文字按钮不再竖排
+ * 背景：.header .action-btn 固定 30px 宽（为图标对齐），
+ *       遇到「清空」「编辑」这类两字文本会被挤成上下两行。
+ * 做法：最小宽度保持 30px（图标位置不变），文字按钮按内容撑开且不换行。
+ * ============================================================ */
+.header .action-btn {
+    width: auto;
+    min-width: 30px;
+    white-space: nowrap;
+}
+
+/* 夜间模式下降低对比，避免刺眼 */
+#phone-screen.dark-mode #product-grid:not(:has(*))::before,
+#phone-screen.dark-mode #cart-items-list:not(:has(*))::before {
+    color: #b9b9bd;
+}
+
+#phone-screen.dark-mode #product-grid:not(:has(*))::after,
+#phone-screen.dark-mode #cart-items-list:not(:has(*))::after {
+    color: #7d7d82;
+}
+
+/* ============================================================
+ * 3) 黑市拍卖顶栏：标题与右侧按钮不再重叠
+ * 背景：标题是绝对居中的（.header > span:nth-child(2)），
+ *       右侧「新拍品 / 仓库」两个文字按钮变宽后会压到标题上。
+ * 做法：按钮字号与内边距收紧到 13px / 8px，整组宽度回到标题右侧。
+ * ============================================================ */
+#auction-screen .header .action-btn {
+    padding: 4px 6px !important;
+    font-size: 12px !important;
+}
+
+#auction-screen .header .header-actions {
+    gap: 6px;
+}
+
+#auction-screen .header > span:nth-child(2) {
+    max-width: 44%;
+    font-size: 17px;
+}

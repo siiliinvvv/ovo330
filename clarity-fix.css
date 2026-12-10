@@ -55,3 +55,92 @@ html, body {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
 }
+
+/* ============================================================
+ * 6) 悬浮栏实色化 —— 修复「顶部栏模糊遮挡」
+ * 背景：第 5 条把 backdrop-filter 全局关掉后，原本「半透明 + 毛玻璃」
+ *       的导航栏只剩半透明：滚动内容会以 10%~20% 的不透明度从栏体
+ *       下方透出来，形成一层擦不掉的「鬼影」，看起来像模糊遮挡。
+ * 处理：凡是覆盖在滚动内容之上的栏体，一律给实色（不透明）背景，
+ *       既彻底消除穿透，又让文字与背景对比稳定。
+ * 只改颜色，不改任何尺寸、位移、层级。
+ * ============================================================ */
+
+/* 通用头部（QQ / 消息 / 设置 / 角色机 / 相册 / 钱包 / 商城 等全部页面共用）
+   注意：shopping / product-detail / cart / x-social 四个界面在 #phone-screen 之外，
+   所以这里不能用 #phone-screen 限定。 */
+.header,
+.qzone-header {
+    background-color: #f7f7f7 !important;
+}
+
+/* 聊天页：输入栏 + 底部标签栏（两者都压在消息列表上方） */
+#chat-input-area {
+    background-color: #f7f7f7 !important;
+}
+
+#chat-list-bottom-nav {
+    background-color: #f7f7f7 !important;
+}
+
+/* 绿江：列表页 / 作者页 / 阅读器头部 */
+.gr-header {
+    background-color: #fafaf9 !important;
+}
+
+/* 邮箱：列表页与详情页头部 */
+.mail-header {
+    background-color: #f2f2f7 !important;
+}
+
+.mail-detail-header {
+    background-color: #ffffff !important;
+}
+
+/* 弹层类：贴纸面板 / 歌单面板 / 音乐播放器窗口（压在聊天内容之上） */
+#sticker-panel,
+#music-playlist-panel {
+    background-color: #f2f2f7 !important;
+}
+
+.music-player-window {
+    background-color: #ffffff !important;
+}
+
+/* 通知横幅：贴顶下滑，压在页面内容之上 */
+#notification-bar {
+    background-color: #fafafa !important;
+}
+
+/* 桌面端 Dock 由 desktop.css 控制为 0.94 白，已足够实，无需在此覆盖 */
+
+/* ---------- 夜间模式对应实色，避免深色下同样出现穿透 ---------- */
+#phone-screen.dark-mode .header,
+#phone-screen.dark-mode .qzone-header {
+    background-color: #191919 !important;
+}
+
+#phone-screen.dark-mode #chat-input-area,
+#phone-screen.dark-mode #chat-list-bottom-nav {
+    background-color: #191919 !important;
+}
+
+#phone-screen.dark-mode .gr-header {
+    background-color: #1b1b19 !important;
+}
+
+#phone-screen.dark-mode .mail-header,
+#phone-screen.dark-mode .mail-detail-header {
+    background-color: #1c1c1e !important;
+}
+
+#phone-screen.dark-mode #sticker-panel,
+#phone-screen.dark-mode #music-playlist-panel,
+#phone-screen.dark-mode .music-player-window {
+    background-color: #1c1c1e !important;
+}
+
+/* 黑市拍卖：深色主题头部原本是 rgba(20,20,20,0.9)，同样会透出下方内容 */
+#auction-screen .header {
+    background-color: #141414 !important;
+}

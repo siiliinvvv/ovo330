@@ -70,4 +70,25 @@
   } else {
     setTimeout(sweep, 1500);
   }
+
+  /* 追加：拦截把 CSS 渐变当作图片地址写入 <img> 的情况。
+     背景：壁纸预览把 "linear-gradient(...)" 直接写进 img.src，
+           浏览器会当成相对路径去请求，产生一条无意义的 404。
+     处理：只忽略以渐变/url( 开头的赋值，其它地址完全照常。 */
+  try {
+    var desc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+    if (desc && desc.set) {
+      Object.defineProperty(HTMLImageElement.prototype, 'src', {
+        configurable: true,
+        enumerable: desc.enumerable,
+        get: desc.get,
+        set: function (value) {
+          if (typeof value === 'string' && /^\s*(linear-gradient|radial-gradient|conic-gradient|url)\(/i.test(value)) {
+            return;
+          }
+          return desc.set.call(this, value);
+        }
+      });
+    }
+  } catch (e) { /* 环境不支持时静默跳过，不影响原有兜底 */ }
 })();

@@ -169,8 +169,24 @@
     box-sizing: border-box;
   }
 
-  /* 主内容区：限宽居中 */
-  .screen:not(#home-screen):not(#xhs-app) > .list-container,
+  /* 桌面端没有刘海：收回为刘海预留的 45px 上内边距，
+     否则顶栏标题上方会出现一条空带，视觉上像「顶栏上方有缝隙」 */
+  .screen > .header,
+  .screen > .qzone-header,
+  .screen > .gr-header,
+  .screen > .mail-header,
+  .screen > .mail-detail-header,
+  .screen > .x-top-bar {
+    padding-top: 14px !important;
+    padding-bottom: 14px !important;
+  }
+
+  /* 聊天页顶栏是绝对定位，消息区让出的上内边距同步收紧 */
+  #chat-interface-screen #chat-messages {
+    padding-top: 84px !important;
+  }
+
+  /* 主内容区：限宽居中 */  .screen:not(#home-screen):not(#xhs-app) > .list-container,
   .screen:not(#home-screen):not(#xhs-app) > .form-container,
   .screen:not(#home-screen):not(#xhs-app) > .settings-container,
   .screen:not(#home-screen):not(#xhs-app) > .qq-content,
@@ -196,13 +212,32 @@
   .screen:not(#home-screen):not(#xhs-app) > #chat-list-bottom-nav,
   .screen:not(#home-screen):not(#xhs-app) > #mail-action-bar,
   .screen:not(#home-screen):not(#xhs-app) > #cart-footer,
-  .screen:not(#home-screen):not(#xhs-app) > #shopping-action-bar {
+  .screen:not(#home-screen):not(#xhs-app) > #shopping-action-bar,
+  .screen:not(#home-screen):not(#xhs-app) > #product-detail-footer {
     left: 50% !important;
     right: auto !important;
     transform: translateX(-50%);
     width: 100%;
     max-width: var(--desk-content);
     box-sizing: border-box;
+  }
+
+  /* 聊天页：输入栏是绝对定位的整宽条，同样收进内容栏，
+     否则会出现「顶栏 900px、输入栏 1440px」的宽度不一致 */
+  #chat-input-area {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%);
+    width: 100% !important;
+    max-width: var(--desk-content);
+    box-sizing: border-box;
+  }
+
+  /* 消息流限宽，长行不至于横跨整个屏幕 */
+  #chat-interface-screen #chat-messages {
+    max-width: var(--desk-content);
+    margin-left: auto;
+    margin-right: auto;
   }
 }
 
