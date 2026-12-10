@@ -123,6 +123,14 @@
  * 桌面（≥900px）保留 desktop.css 的限宽 900px 与 28px 内边距，
  *   只把高度固定为 62px，保证同一套坐标关系。
  *
+ * ⚠️ 顶栏有三种宿主，缺一类就会「同一颗返回键换页面换坐标」：
+ *   1. .screen        —— 主应用页面（消息、相册、设置……）
+ *   2. .char-screen   —— TA 的手机里的应用（QQ、相册、浏览器、备忘录……）
+ *   3. .chat-list-view—— QQ 内的标签页（消息 / 动态 / 回忆 / 收藏 / NPC）
+ *   以前只写了第 1 类，后两类完全没被覆盖：桌面端它们铺满 1440、
+ *   高 93px、返回键在 20px，而 QQ 主界面的返回键在 298px，
+ *   点一下「收藏」按钮就横跳 278px、栏体也高 31px。
+ *
  * 说明：只改尺寸与对齐，不改配色、不改 DOM 结构。
  * ============================================================ */
 
@@ -132,7 +140,10 @@
     .screen > .gr-header,
     .screen > .mail-header,
     .screen > .mail-detail-header,
-    .screen > .x-top-bar {
+    .screen > .x-top-bar,
+    .char-screen > .header,
+    .chat-list-view > .header,
+    .chat-list-view > .qzone-header {
         box-sizing: border-box !important;
         height: 93px !important;
         min-height: 93px !important;
@@ -148,17 +159,25 @@
     .screen > .gr-header,
     .screen > .mail-header,
     .screen > .mail-detail-header,
-    .screen > .x-top-bar {
+    .screen > .x-top-bar,
+    .char-screen > .header,
+    .chat-list-view > .header,
+    .chat-list-view > .qzone-header {
         box-sizing: border-box !important;
         height: 62px !important;
         min-height: 62px !important;
+        /* 内容栏宽度与居中：以前只有 .screen 的顶栏被 desktop.css 收进
+           900px 内容栏，另外两类宿主仍是满宽，切换时整条栏体横向跳变 */
+        width: 100% !important;
+        max-width: 900px !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
         align-items: center !important;
         flex-shrink: 0 !important;
         /* desktop.css 给内容栏留的是 28px，但 gr-header / mail-header 在
            style.css 里带 !important 的 `padding: 15px 20px`，把 28px 顶掉了，
            导致这两类顶栏比其它顶栏窄 8px。这里统一按 28px。 */
-        padding-left: 28px !important;
-        padding-right: 28px !important;
+        padding: 14px 28px !important;
     }
 }
 
@@ -166,7 +185,9 @@
    原规则带 translateX(calc(-50% - 2px))，是早期为了补偿 ‹ 字形
    视觉重量加的；各模块有的继承有的覆盖，导致 193 / 195 两种中心。
    这里统一成 195，不再做视觉偏移。 */
-.screen > .header > span:nth-child(2) {
+.screen > .header > span:nth-child(2),
+.char-screen > .header > span:nth-child(2),
+.chat-list-view > .header > span:nth-child(2) {
     /* 必须显式声明 position：购物车页的 #cart-title 被别处改回 static，
        只改 left/transform 会让标题被 translateX 推歪 38px */
     position: absolute !important;
@@ -242,6 +263,15 @@
     align-self: center !important;
 }
 
+/* 4.6b 邮箱页：大标题左右各 20px，搜索框却是 16px，左边缘差 4px。
+   手机端把搜索框并到 20px（桌面端由 desktop.css 统一按 28px）。 */
+@media (max-width: 899.98px) {
+    #email-screen .mail-search-bar {
+        margin-left: 20px !important;
+        margin-right: 20px !important;
+    }
+}
+
 /* 4.7 理财市场：头部本该是品牌蓝 #1677ff + 白字（.fund-header-area），
    被 clarity-fix 的 `.header { background:#f7f7f7 !important }` 刷成浅灰，
    白字对比度只剩 1.07:1，标题「理财市场」在浅灰上几乎看不见。
@@ -255,4 +285,54 @@
 #fund-screen.theme-blackgold > .header {
     background-color: #1a1a1a !important;
     color: #d4af37 !important;
+}
+
+/* ============================================================
+ * 5) 支付宝顶栏：坐标并入同一套基准
+ * 背景：支付宝不是 .header，而是品牌蓝块 .alipay-header-area +
+ *   内部 .alipay-nav（padding 0 15px / 44px 高）。实测返回键在 15px、
+ *   标题中心 185.5px、右侧「充值」右边缘 375px、垂直中心 50px，
+ *   与其它页面的 20 / 195 / 370 / 61.5 全部差一截，
+ *   从理财市场返回支付宝时整排按钮会跳位。
+ * 做法：nav 收成 44px 高、左右 20px，上移量改用 margin-top 控制，
+ *   标题绝对居中；品牌蓝块本身仍是整幅出血，视觉不变。
+ * ============================================================ */
+#alipay-screen .alipay-nav {
+    position: relative !important;
+    /* border-box：桌面端 desktop.css 给的 max-width:900px 要含左右内边距，
+       否则会变成 900+40=940，返回键落到 270 而不是 298 */
+    box-sizing: border-box !important;
+    height: 44px !important;
+    padding: 0 20px !important;
+    margin-top: 14px !important;
+    align-items: center !important;
+}
+
+#alipay-screen .alipay-title {
+    position: absolute !important;
+    left: 50% !important;
+    top: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    white-space: nowrap !important;
+}
+
+/* 「充值」是胶囊按钮，内部 padding 4px 10px 会让文字离边远一点，
+   但按钮盒的右边缘要落在 370px，与其它页面的操作组右边缘对齐 */
+#alipay-screen .alipay-action {
+    padding-right: 10px !important;
+    margin-right: 0 !important;
+}
+
+/* 桌面端：支付宝导航条与其它顶栏同高 62px、同内边距 28px，
+   垂直中心落在 31px（手机端是 61px，靠 nav 的 margin-top 补齐） */
+@media (min-width: 900px) {
+    #alipay-screen .alipay-header-area {
+        padding-top: 0 !important;
+    }
+
+    #alipay-screen .alipay-nav {
+        height: 62px !important;
+        margin-top: 0 !important;
+        padding: 0 28px !important;
+    }
 }

@@ -239,6 +239,82 @@
     margin-left: auto;
     margin-right: auto;
   }
+
+  /* ---------- 顶栏与内容的「同宽」约束 ----------
+     顶栏被收进 900px 内容栏后，紧跟其后的内容条如果还是满宽，
+     就会出现「顶栏 900、下面的搜索栏/资产卡 1440」的断层。
+     这里把紧贴顶栏的那几类内容块一并收进同一条内容栏。 */
+
+  /* TA 的手机里的应用页（QQ / 相册 / 浏览器 / 备忘录 …）
+     char-home-screen 是拼贴式主页，保持原样 */
+  .char-screen:not(#char-home-screen) > *:not(.header) {
+    width: 100%;
+    max-width: var(--desk-content);
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+  }
+
+  /* QQ 的标签页（消息 / 动态 / 回忆 / 收藏 / NPC）内容同样收进内容栏 */
+  #chat-list-screen .chat-list-view > *:not(.header):not(.qzone-header) {
+    width: 100%;
+    max-width: var(--desk-content);
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+  }
+
+  /* 顶栏正下方的第一条内容条：宽度必须与顶栏一致 */
+  #search-history-screen > #search-bar,
+  #fund-screen > .fund-asset-card {
+    width: 100%;
+    max-width: var(--desk-content);
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+  }
+
+  /* 支付宝：品牌蓝块保持整幅出血，内部导航与卡片收进内容栏，
+     返回键才会落在 298px，与其它页面同一坐标 */
+  #alipay-screen .alipay-nav,
+  #alipay-screen .alipay-card-container,
+  #alipay-screen .alipay-bill-container {
+    width: 100%;
+    max-width: var(--desk-content);
+    margin-left: auto !important;
+    margin-right: auto !important;
+    box-sizing: border-box;
+  }
+
+  /* 邮箱：iOS 大标题（收件箱 + 搜索框）在顶栏下方，原本贴屏幕左边缘，
+     顶栏却是 900 居中 —— 桌面端大标题离左边框 0px、顶栏离 270px。
+     这里把大标题块也收进内容栏，左右 28px 与顶栏内边距对齐。 */
+  #email-screen > .mail-large-title-wrap {
+    width: 100%;
+    max-width: var(--desk-content);
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+  }
+
+  #email-screen .mail-large-title,
+  #email-screen .mail-search-bar {
+    margin-left: 28px !important;
+    margin-right: 28px !important;
+  }
+
+  /* 顶栏下方的分区标签条：宽度必须与顶栏一致。它们自带 1px 下边框，
+     满宽时会画出一条横贯整屏的线，和 900px 顶栏形成明显断层。 */
+  #world-book-tabs,
+  #preset-tabs,
+  #rules-tabs,
+  #world-book-content-container {
+    width: 100%;
+    max-width: var(--desk-content);
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+  }
 }
 
 /* ---------- 小红书：左侧导航栏 + 双列信息流 ---------- */
