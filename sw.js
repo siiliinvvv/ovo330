@@ -2,7 +2,7 @@
 // 依赖已全部本地化到 vendor/，这里只缓存同源资源，不再依赖外部 CDN。
 
 // 缓存版本号（每次发布核心文件有更新时 +1，会触发旧缓存清理）
-const CACHE_VERSION = 'v1.9.0';
+const CACHE_VERSION = 'v2.0.0';
 const CACHE_NAME = `ephone-cache-${CACHE_VERSION}`;
 
 // 安装时预缓存：只放体积小、首屏必需的文件
@@ -11,7 +11,7 @@ const PRECACHE = [
   './style.css',
   './white-base.css',
   './clarity-fix.css',
-  './frame.css',
+  './desktop.css',
   './splash.css',
   './splash.js',
   './auto-refresh.js',
@@ -34,7 +34,7 @@ const PRECACHE = [
 // 这样更新后能立刻拿到新的 index.html / 样式 / 脚本，而不是旧缓存。
 const NETWORK_FIRST = new Set([
   'index.html', 'style.css', 'script.js', 'white-base.css', 'clarity-fix.css',
-  'frame.css', 'splash.css', 'splash.js', 'auto-refresh.js', 'img-fallback.js',
+  'desktop.css', 'splash.css', 'splash.js', 'auto-refresh.js', 'img-fallback.js',
   'fanqie-bridge.css', 'fanqie-bridge.js', 'manifest.json',
   'xhs-app.css', 'xhs-bridge.js', 'xhs-core.js', 'xhs-icon.svg'
 ]);

@@ -1,0 +1,316 @@
+/* ============================================================
+ * desktop.css —— 桌面端（宽屏）布局
+ * 目标：不再模拟手机外框，应用铺满浏览器窗口，并按宽屏重排。
+ * 手机端（<900px）完全不加载本文件的任何规则。
+ * ============================================================ */
+
+@media (min-width: 900px) {
+  :root {
+    --desk-max: 1180px;
+    --desk-pad: 40px;
+    --desk-content: 900px;
+  }
+
+  html,
+  body {
+    overflow: hidden;
+    background: #faf7f2;
+  }
+
+  /* ---------- 首页：宽屏重排 ---------- */
+  #home-screen {
+    background: #faf7f2;
+  }
+
+  #home-screen-pages-container {
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  #home-screen-pages {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 100%;
+    flex-direction: column;
+    transform: none !important;
+  }
+
+  .home-screen-page {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0;
+    padding: 48px var(--desk-pad) 24px;
+    align-items: stretch;
+  }
+
+  #home-screen-pagination {
+    display: none;
+  }
+
+  #main-content-area {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+    width: 100%;
+    max-width: var(--desk-max);
+    margin: 0 auto;
+  }
+
+  #profile-widget {
+    max-width: none;
+    position: sticky;
+    top: 8px;
+  }
+
+  #desktop-layout {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 32px;
+  }
+
+  #desktop-app-container {
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    gap: 26px 12px;
+  }
+
+  .icon-bg-desktop {
+    width: 62px;
+    height: 62px;
+    border-radius: 16px;
+  }
+
+  #desktop-dock {
+    position: absolute;
+    left: 50%;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    margin: 0;
+    gap: 40px;
+    padding: 16px 30px;
+    background-color: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.18);
+    z-index: 5;
+  }
+
+  /* 给悬浮 Dock 留出高度，内容不会压在它下面 */
+  #home-screen-pages-container {
+    margin-bottom: 152px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%);
+  }
+
+  /* ---------- 首页第二屏：横向排成一条组件带 ---------- */
+  .home-screen-page:nth-child(2) {
+    padding-top: 8px;
+    max-width: var(--desk-max);
+    margin: 0 auto;
+  }
+
+  .polaroid-widget-container {
+    margin: 0 0 36px;
+    align-items: flex-start;
+  }
+
+  .polaroid-photo {
+    width: 104px;
+  }
+
+  #page-2-app-container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 44px;
+    padding-top: 0;
+  }
+
+  .left-column-stack,
+  .right-column-stack {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 32px;
+  }
+
+  .large-widget {
+    width: 155px;
+    flex-shrink: 0;
+  }
+
+  .left-app-grid,
+  .app-subgrid {
+    width: auto !important;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px 20px;
+    justify-items: start;
+  }
+
+  .vinyl-transparent-widget {
+    width: 155px !important;
+    height: 155px !important;
+    flex-shrink: 0;
+  }
+
+  /* ---------- 其余应用页：内容居中限宽，避免被拉伸 ---------- */
+  /* 顶栏：把左右两端收进内容栏，不再贴到屏幕两个角 */
+  .screen:not(#home-screen):not(#xhs-app) > .header,
+  .screen:not(#home-screen):not(#xhs-app) > .qzone-header,
+  .screen:not(#home-screen):not(#xhs-app) > .gr-header,
+  .screen:not(#home-screen):not(#xhs-app) > .mail-header,
+  .screen:not(#home-screen):not(#xhs-app) > .mail-detail-header,
+  .screen:not(#home-screen):not(#xhs-app) > .x-top-bar {
+    width: 100%;
+    max-width: var(--desk-content);
+    margin: 0 auto;
+    padding-left: 28px;
+    padding-right: 28px;
+    box-sizing: border-box;
+  }
+
+  /* 主内容区：限宽居中 */
+  .screen:not(#home-screen):not(#xhs-app) > .list-container,
+  .screen:not(#home-screen):not(#xhs-app) > .form-container,
+  .screen:not(#home-screen):not(#xhs-app) > .settings-container,
+  .screen:not(#home-screen):not(#xhs-app) > .qq-content,
+  .screen:not(#home-screen):not(#xhs-app) > #chat-list,
+  .screen:not(#home-screen):not(#xhs-app) > #todo-list-container,
+  .screen:not(#home-screen):not(#xhs-app) > #email-list,
+  .screen:not(#home-screen):not(#xhs-app) > #product-grid,
+  .screen:not(#home-screen):not(#xhs-app) > #cart-items-list,
+  .screen:not(#home-screen):not(#xhs-app) > .gr-content-area,
+  .screen:not(#home-screen):not(#xhs-app) > .x-pages-container,
+  .screen:not(#home-screen):not(#xhs-app) > .todo-date-navigator,
+  .screen:not(#home-screen):not(#xhs-app) > #product-category-tabs,
+  .screen:not(#home-screen):not(#xhs-app) > .mail-detail-content,
+  .screen:not(#home-screen):not(#xhs-app) > #product-detail-content {
+    width: 100%;
+    max-width: var(--desk-content);
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+  }
+
+  /* 底部固定条：同样居中限宽 */
+  .screen:not(#home-screen):not(#xhs-app) > #chat-list-bottom-nav,
+  .screen:not(#home-screen):not(#xhs-app) > #mail-action-bar,
+  .screen:not(#home-screen):not(#xhs-app) > #cart-footer,
+  .screen:not(#home-screen):not(#xhs-app) > #shopping-action-bar {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: var(--desk-content);
+    box-sizing: border-box;
+  }
+}
+
+/* ---------- 小红书：左侧导航栏 + 双列信息流 ---------- */
+@media (min-width: 1024px) {
+  #xhs-app {
+    --xhs-rail: 76px;
+  }
+
+  /* 底部标签栏 → 左侧竖向导航栏 */
+  #xhs-app .xhs-bottom-nav {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    width: var(--xhs-rail);
+    height: auto;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 2px;
+    padding: 10px 0 0;
+    border-top: none;
+    border-right: 1px solid #f0f0f0;
+  }
+
+  #xhs-app .xhs-tab {
+    flex: 0 0 auto;
+    width: 100%;
+    height: 54px;
+  }
+
+  #xhs-app .xhs-tab i,
+  #xhs-app .xhs-tab svg {
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+  }
+
+  /* 内容区让出导航栏宽度 */
+  #xhs-app .xhs-content-view {
+    left: var(--xhs-rail);
+    bottom: 0;
+  }
+
+  #xhs-app #xhsTopNavBar {
+    left: var(--xhs-rail);
+  }
+
+  /* #xhsScreen 自身也带 .page，必须还原成整幅，只给它的子页面让出导航栏宽度 */
+  #xhs-app #xhsScreen {
+    left: 0 !important;
+    width: 100% !important;
+  }
+
+  #xhs-app #xhsScreen .page {
+    left: var(--xhs-rail);
+    width: calc(100% - var(--xhs-rail));
+  }
+
+  /* 空态在双列网格里要横跨整行 */
+  #xhs-app .xhs-empty {
+    grid-column: 1 / -1;
+  }
+
+  #xhs-app #newPostFab {
+    right: 28px;
+    bottom: 28px;
+  }
+
+  /* 信息流：双列卡片 */
+  #xhs-app .xhs-timeline-container.active {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-content: start;
+    padding: 12px 20px 32px;
+  }
+
+  #xhs-app .post-item {
+    border: 1px solid #f0f0f0;
+    border-radius: 14px;
+    padding: 14px;
+  }
+
+  /* 详情 / 私信正文栏限宽，长文不铺满整屏 */
+  #xhs-app #xhsDetailContent,
+  #xhs-app #xhsDMDetailContent,
+  #xhs-app #trendDetailContent {
+    padding-left: max(20px, calc((100% - 760px) / 2));
+    padding-right: max(20px, calc((100% - 760px) / 2));
+    box-sizing: border-box;
+  }
+
+  #xhs-app #xhsMeView .xhs-profile-container,
+  #xhs-app #xhsMeView .xhs-profile-header-wrap {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  /* 底部回复栏跟随内容栏宽度 */
+  #xhs-app .bottom-reply-bar {
+    left: var(--xhs-rail);
+    right: 0;
+  }
+}
+
+@media (min-width: 1400px) {
+  #xhs-app .xhs-timeline-container.active {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

@@ -54,7 +54,7 @@
 }
 
 #xhs-app .page > .qq-content {
-  padding-top: 74px;
+  padding-top: calc(var(--xhs-safe-top, 0px) + var(--xhs-nav-h, 44px) + 8px);
   height: 100%;
   overflow-y: auto;
 }
@@ -1287,8 +1287,8 @@
   border-bottom-color: #f0f0f0 !important;
 }
 /* ===== 桥接补充 ===== */
-/* 顶部安全区：状态栏高度 + 系统安全区 + 10px 呼吸位（与 EPHONE 自带 header 的留白一致） */
-#xhs-app { --xhs-status-h: 0px; --xhs-safe-top: calc(var(--xhs-status-h) + env(safe-area-inset-top, 0px) + 10px); --xhs-brand: #ff2442; }
+/* 顶部安全区：状态栏高度 + 系统安全区（不再额外加 10px，否则导航栏上方会露出底色带） */
+#xhs-app { --xhs-status-h: 0px; --xhs-safe-top: calc(var(--xhs-status-h) + env(safe-area-inset-top, 0px)); --xhs-nav-h: 52px; --xhs-brand: #ff2442; }
 /* 模块内统一 border-box：表单/输入框的 width:100% 不再被 padding 撑出容器 */
 #xhs-app .form-input,
 #xhs-app .form-textarea,
@@ -1296,8 +1296,14 @@
 #xhs-app .modal-textarea,
 #xhs-app .modal-btn,
 #xhs-app .xhs-empty { box-sizing: border-box; }
-#xhs-app .nav-bar { top: var(--xhs-safe-top, 0px) !important; }
-#xhs-app .xhs-content-view { top: calc(var(--xhs-safe-top, 0px) + 44px); }
+/* 导航栏从 0 开始、自己覆盖安全区，顶部不再留缝 */
+#xhs-app .nav-bar {
+  top: 0 !important;
+  height: calc(var(--xhs-safe-top, 0px) + var(--xhs-nav-h, 44px));
+  padding: var(--xhs-safe-top, 0px) 8px 0;
+  box-sizing: border-box;
+}
+#xhs-app .xhs-content-view { top: calc(var(--xhs-safe-top, 0px) + var(--xhs-nav-h, 44px)); }
 #xhs-app .modal { position: absolute; }
 #xhs-app { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; }
 #xhs-app .modal.show { display: flex; }
@@ -1637,21 +1643,21 @@
   background-size: cover; background-position: center; background-repeat: no-repeat;
 }
 /* 私信页：避开内部导航栏 */
-#xhs-app #xhsMessagesView { top: var(--xhs-safe-top, 0px); padding-top: 44px; box-sizing: border-box; }
+#xhs-app #xhsMessagesView { top: 0; padding-top: calc(var(--xhs-safe-top, 0px) + var(--xhs-nav-h, 44px)); box-sizing: border-box; }
 #xhs-app #xhsMessagesView .nav-bar { top: 0 !important; }
 /* 私信会话行间距 */
 #xhs-app .dm-list-item { padding: 12px 15px; }
 #xhs-app .dm-preview { font-size: 13px; margin-top: 2px; }
-/* 帖子详情页：为顶部导航让位 */
-#xhs-app #xhsDetailContent { padding-top: calc(var(--xhs-safe-top, 0px) + 44px); box-sizing: border-box; }
+/* 帖子详情页：为顶部导航让位（!important 覆盖 HTML 里的内联 74px） */
+#xhs-app #xhsDetailContent { padding-top: calc(var(--xhs-safe-top, 0px) + var(--xhs-nav-h, 44px) + 8px) !important; box-sizing: border-box; }
 #xhs-app .xhs-detail-main-post .post-header .post-avatar { flex-shrink: 0; }
 /* 通知页导航栏 */
 #xhs-app #xhsNotificationsView .nav-bar { position: relative; top: 0 !important; }
 #xhs-app #xhsNotificationsView,
 #xhs-app #xhsSearchView,
-#xhs-app #xhsMeView { top: var(--xhs-safe-top, 0px); }
+#xhs-app #xhsMeView { top: 0; }
 /* 私信详情页内容避让 */
-#xhs-app #xhsDMDetailContent { padding-top: calc(var(--xhs-safe-top, 0px) + 44px); }
+#xhs-app #xhsDMDetailContent { padding-top: calc(var(--xhs-safe-top, 0px) + var(--xhs-nav-h, 44px) + 8px) !important; }
 /* 热搜首条大卡片：无配图时用渐变兜底 */
 #xhs-app .featured-trend-item {
   min-height: 152px;
