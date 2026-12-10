@@ -285,7 +285,7 @@
 }
 
 #xhs-app .modal-btn-confirm {
-  background: #007aff;
+  background: var(--xhs-brand, #ff2442);
   color: white;
 }
 
@@ -327,7 +327,7 @@
 }
 
 #xhs-app input:checked + .toggle-slider {
-  background-color: #007aff;
+  background-color: var(--xhs-brand, #ff2442);
 }
 
 #xhs-app input:checked + .toggle-slider:before {
@@ -617,7 +617,7 @@
 #xhs-app .xhs-profile-header {
   position: relative;
   height: 150px;
-  background-color: #1da1f2;
+  background-color: #f4efe9;
   background-size: cover;
   background-position: center;
 }
@@ -684,7 +684,7 @@
 #xhs-app .xhs-profile-info .verified-badge {
   width: 20px;
   height: 20px;
-  fill: #1da1f2;
+  fill: var(--xhs-brand, #ff2442);
   margin-left: 5px;
 }
 
@@ -733,7 +733,7 @@
   transform: translateX(-50%);
   width: 50px;
   height: 4px;
-  background: #1da1f2;
+  background: var(--xhs-brand, #ff2442);
   border-radius: 2px;
 }
 
@@ -905,7 +905,7 @@
   transform: translateX(-50%);
   width: 56px;
   height: 4px;
-  background-color: #1d9bf0;
+  background-color: var(--xhs-brand, #ff2442);
   border-radius: 9999px;
 }
 
@@ -1051,7 +1051,7 @@
 }
 
 #xhs-app .post-actions .post-action-btn:hover {
-  color: #1d9bf0;
+  color: var(--xhs-brand, #ff2442);
 }
 
 #xhs-app .comment-thread-item {
@@ -1265,7 +1265,7 @@
   padding: 8px 16px;
   border: none;
   border-radius: 9999px;
-  background-color: #1d9bf0;
+  background-color: var(--xhs-brand, #ff2442);
   color: white;
   font-weight: bold;
   cursor: pointer;
@@ -1288,7 +1288,14 @@
 }
 /* ===== 桥接补充 ===== */
 /* 顶部安全区：状态栏高度 + 系统安全区 + 10px 呼吸位（与 EPHONE 自带 header 的留白一致） */
-#xhs-app { --xhs-status-h: 0px; --xhs-safe-top: calc(var(--xhs-status-h) + env(safe-area-inset-top, 0px) + 10px); }
+#xhs-app { --xhs-status-h: 0px; --xhs-safe-top: calc(var(--xhs-status-h) + env(safe-area-inset-top, 0px) + 10px); --xhs-brand: #ff2442; }
+/* 模块内统一 border-box：表单/输入框的 width:100% 不再被 padding 撑出容器 */
+#xhs-app .form-input,
+#xhs-app .form-textarea,
+#xhs-app .modal-input,
+#xhs-app .modal-textarea,
+#xhs-app .modal-btn,
+#xhs-app .xhs-empty { box-sizing: border-box; }
 #xhs-app .nav-bar { top: var(--xhs-safe-top, 0px) !important; }
 #xhs-app .xhs-content-view { top: calc(var(--xhs-safe-top, 0px) + 44px); }
 #xhs-app .modal { position: absolute; }
@@ -1301,6 +1308,47 @@
 #xhs-app .xhs-timeline-container.active { display: block; }
 #xhs-app .post-item { display: flex; gap: 10px; padding: 12px 15px; border-bottom: 1px solid var(--border-light, #eee); cursor: pointer; background: #fff; }
 #xhs-app .post-item:active { background: #fafafa; }
+
+/* ===== 空态 ===== */
+#xhs-app .xhs-empty {
+  padding: 64px 24px 40px;
+  text-align: center;
+}
+#xhs-app .xhs-empty-ic {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: #f6f6f8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  color: #c9c9ce;
+}
+#xhs-app .xhs-empty-t {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 6px;
+}
+#xhs-app .xhs-empty-d {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #9a9a9f;
+}
+#xhs-app .xhs-empty-btn {
+  margin-top: 18px;
+  padding: 9px 22px;
+  border: none;
+  border-radius: 9999px;
+  background: var(--xhs-brand, #ff2442);
+  color: #fff;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+}
+#xhs-app .xhs-empty-btn:active { opacity: .85; }
 
 
 /* ===== 私信气泡（源 09-undercover.css） ===== */
@@ -1405,7 +1453,7 @@
 }
 
 #xhs-app .dm-bubble.sent {
-  background-color: #1d9bf0;
+  background-color: var(--xhs-brand, #ff2442);
   color: white;
   border-radius: 22px 22px 4px 22px;
 }
@@ -1490,7 +1538,7 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background-color: #1d9bf0; /* 推特蓝 */
+  background-color: var(--xhs-brand, #ff2442); /* 品牌红 */
   color: #ffffff; /* 白图标 */
   display: flex;
   align-items: center;
@@ -1568,7 +1616,7 @@
 }
 
 #xhs-app .dm-regen-btn:hover {
-  color: #1d9bf0;
+  color: var(--xhs-brand, #ff2442);
 }
 
 #xhs-app .dm-bubble-row {

@@ -10,7 +10,7 @@
   const esc = function (s) { return window.escapeHtml(s); };
 
   /* ============================ 小工具 ============================ */
-  const COLORS = ['#1da1f2', '#f91880', '#7856ff', '#00ba7c', '#ff7a00', '#536471', '#e0245e', '#17bf63'];
+  const COLORS = ['#1da1f2', '#ff2442', '#7856ff', '#00ba7c', '#ff7a00', '#536471', '#e0245e', '#17bf63'];
 
   function hashColor(str) {
     let h = 0;
@@ -209,15 +209,15 @@
           '<span>' + fmtNum(post.reposts != null ? post.reposts : stableNum(post.id, 60)) + '</span>' +
         '</span>' +
         '<span class="post-action-btn" onclick="event.stopPropagation();toggleLikePost(event,\'' + post.id + '\')">' +
-          '<i class="' + (liked ? 'ri-heart-3-fill' : 'ri-heart-3-line') + '" style="font-size:19px;' + (liked ? 'color:#f91880;' : '') + '"></i>' +
-          '<span id="likes-count-' + post.id + '" style="' + (liked ? 'color:#f91880;' : '') + '">' + fmtNum(post.likes) + '</span>' +
+          '<i class="' + (liked ? 'ri-heart-3-fill' : 'ri-heart-3-line') + '" style="font-size:19px;' + (liked ? 'color:#ff2442;' : '') + '"></i>' +
+          '<span id="likes-count-' + post.id + '" style="' + (liked ? 'color:#ff2442;' : '') + '">' + fmtNum(post.likes) + '</span>' +
         '</span>' +
         '<span class="post-action-btn">' +
           '<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M8.75 21V3h2v18h-2zM18 21V8.5h2V21h-2zM4 21l.004-6h2v6h-2.004zM13.25 21l.004-11h2v11h-2.004z"></path></svg>' +
           '<span>' + fmtNum(post.views) + '</span>' +
         '</span>' +
         '<span class="post-action-btn" onclick="event.stopPropagation();toggleBookmarkPost(event,\'' + post.id + '\')">' +
-          '<i class="' + (post.bookmarked ? 'ri-bookmark-fill' : 'ri-bookmark-line') + '" style="font-size:19px;' + (post.bookmarked ? 'color:#1d9bf0;' : '') + '"></i>' +
+          '<i class="' + (post.bookmarked ? 'ri-bookmark-fill' : 'ri-bookmark-line') + '" style="font-size:19px;' + (post.bookmarked ? 'color:#ff2442;' : '') + '"></i>' +
         '</span>' +
         '<span class="post-action-btn" onclick="event.stopPropagation();openSharePostModal(event,\'' + post.id + '\')">' +
           '<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M12 2.59l5.7 5.7-1.41 1.42L13 6.41V16h-2V6.41l-3.3 3.3-1.41-1.42L12 2.59zM21 15l-.02 3.51c0 1.38-1.12 2.49-2.5 2.49H5.5C4.11 21 3 19.88 3 18.5V15h2v3.5c0 .28.22.5.5.5h12.98c.28 0 .5-.22.5-.5L19 15h2z"></path></svg>' +
@@ -253,7 +253,7 @@
         '</div>' +
         '<div class="post-text">' + esc(post.content).replace(/\n/g, '<br>') + '</div>' +
         (post.image ? '<div style="margin-top:10px;max-width:220px;"><img src="' + post.image + '" style="width:100%;border-radius:12px;"></div>' : '') +
-        (post.tag ? '<div style="margin-top:8px;color:#1d9bf0;font-size:13px;">#' + esc(post.tag) + '#</div>' : '') +
+        (post.tag ? '<div style="margin-top:8px;color:#ff2442;font-size:13px;">#' + esc(post.tag) + '#</div>' : '') +
         postActionsHtml(post) +
       '</div>';
     return item;
@@ -269,8 +269,17 @@
         .sort(function (a, b) { return b.timestamp - a.timestamp; });
       box.innerHTML = '';
       if (!posts.length) {
-        box.innerHTML = '<div style="padding:50px 20px;text-align:center;color:#888;font-size:13px;line-height:1.8;">' +
-          '这里还空空如也<br>点右上角 ↻ 让角色们发点内容</div>';
+        const meta = {
+          recommended: ['推荐里还没有内容', '让角色们先发几条，看看他们会聊些什么'],
+          following: ['关注的人还没发帖', '去「推荐」逛逛，或者让角色们发点内容'],
+          gossip: ['暂时没有八卦', '让角色们聊聊最近的小道消息']
+        }[kind] || ['还没有内容', '点下面的按钮试试'];
+        box.innerHTML = '<div class="xhs-empty">' +
+          '<div class="xhs-empty-ic"><i class="ri-compass-3-line"></i></div>' +
+          '<div class="xhs-empty-t">' + meta[0] + '</div>' +
+          '<div class="xhs-empty-d">' + meta[1] + '</div>' +
+          '<button class="xhs-empty-btn" type="button" onclick="refreshXhsTimeline()">生成内容</button>' +
+          '</div>';
       } else {
         posts.forEach(function (p) { box.appendChild(createPostEl(p)); });
       }
@@ -318,7 +327,7 @@
     const c = document.getElementById('likes-count-' + id);
     if (c) {
       c.textContent = fmtNum(p.likes);
-      c.style.color = p.liked ? '#f91880' : '';
+      c.style.color = p.liked ? '#ff2442' : '';
     }
     persist();
   }
@@ -1156,7 +1165,7 @@
         '<div style="font-weight:600;font-size:14px;">' + esc(w.name) + '</div>' +
         '<div style="font-size:12px;color:#888;margin-top:4px;line-height:1.5;">' + esc(String(w.description || '').slice(0, 60)) + '</div>' +
         '<div style="margin-top:6px;font-size:12px;">' +
-          '<span style="color:#1d9bf0;margin-right:14px;" onclick="event.stopPropagation();openWorldviewEditor(\'' + w.id + '\')">编辑</span>' +
+          '<span style="color:#ff2442;margin-right:14px;" onclick="event.stopPropagation();openWorldviewEditor(\'' + w.id + '\')">编辑</span>' +
           '<span style="color:#e0245e;" onclick="event.stopPropagation();deleteWorldview(\'' + w.id + '\')">删除</span>' +
         '</div>' +
       '</div>';
@@ -1275,7 +1284,7 @@
         '<div style="font-weight:600;font-size:14px;">' + esc(r.name) + '</div>' +
         '<div style="font-size:12px;color:#888;margin-top:4px;line-height:1.5;">' + esc(r.description) + '</div>' +
         '<div style="margin-top:6px;font-size:12px;">' +
-          '<span style="color:#1d9bf0;margin-right:14px;" onclick="openXhsRuleEditor(\'' + r.id + '\')">编辑</span>' +
+          '<span style="color:#ff2442;margin-right:14px;" onclick="openXhsRuleEditor(\'' + r.id + '\')">编辑</span>' +
           '<span style="color:#e0245e;" onclick="deleteXhsRule(\'' + r.id + '\')">删除</span>' +
         '</div>' +
       '</div>';
