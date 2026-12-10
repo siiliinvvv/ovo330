@@ -1,0 +1,73 @@
+/* ============================================================
+ * img-fallback.js —— 图片加载失败兜底
+ * 背景：部分历史演示图托管在已失效的图床（postimg / imgur / catbox），
+ *       一旦加载失败，界面上会出现浏览器默认的「裂图」图标，破坏整体观感。
+ * 做法：捕获图片 error（capture 阶段），把失败的 <img> 换成同色调的
+ *       本地占位图，保持原有尺寸与 object-fit，不影响任何布局。
+ * 说明：只替换「加载失败」的图片；能正常加载的图片（含用户自己上传的）
+ *       完全不受影响。可随时删除本文件与 index.html 中的引用回滚。
+ * ============================================================ */
+(function () {
+  'use strict';
+  // 以脚本自身位置为基准，主页与 fanqie 子页都能正确找到资源
+  var BASE = (function () {
+    var s = document.currentScript && document.currentScript.src;
+    if (!s) return '';
+    return s.replace(/[^/]*$/, '');
+  })();
+
+  var PLACEHOLDER = BASE + 'assets/demo/placeholder.svg';
+
+  // 已知失效的图床：按用途映射到本地同风格资源，避免统一变成灰色占位
+  var RULES = [
+    { test: /default-cover/i, src: BASE + 'assets/demo/photo-window.svg' },
+    { test: /(avatar|anime|portrait)/i, src: BASE + 'assets/demo/avatar-a.svg' }
+  ];
+
+  function pick(url, el) {
+    // 先看元素用途：头像/封面用对应风格的本地图，观感更自然
+    const hint = ((el && el.id ? el.id : '') + ' ' + (el && el.className ? el.className : '')).toLowerCase();
+    if (/avatar|头像/.test(hint)) return BASE + 'assets/demo/avatar-a.svg';
+    if (/cover|banner|封面/.test(hint)) return BASE + 'assets/demo/photo-window.svg';
+    for (var i = 0; i < RULES.length; i++) {
+      if (RULES[i].test.test(url)) return RULES[i].src;
+    }
+    return PLACEHOLDER;
+  }
+
+  function isImg(el) {
+    return el && el.tagName === 'IMG';
+  }
+
+  function handle(el) {
+    if (!isImg(el)) return;
+    if (el.dataset && el.dataset.fallbackApplied === '1') return;
+    // 用户明确清空 src 的情况不处理
+    var src = el.getAttribute('src');
+    if (!src) return;
+    if (el.dataset) el.dataset.fallbackApplied = '1';
+    el.classList.add('img-fallback');
+    el.src = pick(src, el);
+  }
+
+  document.addEventListener('error', function (event) {
+    handle(event.target);
+  }, true);
+
+  // 兜底：脚本晚于图片加载完成时，扫描一遍已失败的图片
+  function sweep() {
+    var imgs = document.images || [];
+    for (var i = 0; i < imgs.length; i++) {
+      var img = imgs[i];
+      if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) {
+        handle(img);
+      }
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(sweep, 1500); });
+  } else {
+    setTimeout(sweep, 1500);
+  }
+})();

@@ -1,0 +1,3206 @@
+.uc-mode-btn {
+    padding: 10px 18px;
+    border: 1px solid #e0e0e0;
+    background: #f9f9f9;
+    color: #666;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    flex: 1;
+    text-align: center;
+}
+
+.uc-mode-btn.active {
+    background: #000;
+    color: #fff;
+    border-color: #000;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    transform: scale(1.05);
+}
+
+/* =========================================
+   谁是卧底 - 2.0 完整蓝白修复版 (含布局与配色)
+   ========================================= */
+
+/* --- 1. 游戏主容器与背景 --- */
+#undercoverGameScreen {
+    background-color: #f0f7ff !important; /* 很淡的蓝色背景 */
+    background-image: linear-gradient(180deg, #eef6ff 0%, #f0f7ff 100%) !important;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* --- 2. 顶部导航栏 (蓝白风) --- */
+#undercoverGameScreen .nav-bar {
+    background: #ffffff !important;
+    border-bottom: 1px solid #e6eff5 !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02) !important;
+}
+#undercoverGameScreen .nav-title {
+    color: #333 !important;
+    font-weight: bold;
+}
+#undercoverGameScreen .nav-btn {
+    color: #333 !important;
+}
+
+/* --- 3. 内容区域布局 (修复崩溃的关键) --- */
+#undercoverGameScreen .qq-content {
+    flex: 1; /* 占满剩余高度 */
+    display: flex !important; /* 开启Flex布局 */
+    flex-direction: column !important;
+    padding-top: 74px !important; /* 避开导航栏 */
+    padding-bottom: 0 !important;
+    overflow: hidden !important;
+    background: transparent !important;
+}
+
+/* --- 4. 顶部“我的词”吊牌 --- */
+.uc-word-board-container {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 10px;
+    position: relative;
+    z-index: 50;
+    flex-shrink: 0; /* 防止被压缩 */
+}
+
+.uc-word-board {
+    background: #ffffff !important;
+    color: #64a1ff !important; /* 亮蓝色文字 */
+    padding: 8px 30px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: 2px;
+    box-shadow: 0 4px 15px rgba(0, 122, 255, 0.15) !important;
+    border: 1px solid #dbeafe !important;
+    position: relative;
+    transform-origin: top center;
+    animation: board-swing 3s ease-in-out infinite;
+}
+
+/* 吊牌绳子 */
+.uc-word-board::before, .uc-word-board::after {
+    content: '';
+    position: absolute;
+    top: -80px;
+    width: 2px;
+    height: 80px;
+    background: rgba(0, 122, 255, 0.2) !important;
+}
+.uc-word-board::before { left: 15px; }
+.uc-word-board::after { right: 15px; }
+
+/* --- 5. 游戏座位区域 (核心布局修复) --- */
+.uc-game-area {
+    flex: 1;
+    display: flex !important; /* 左右分列 */
+    justify-content: space-between !important;
+    padding: 0 25px;
+    position: relative;
+    overflow-y: auto;
+}
+
+/* 左右两列 */
+.uc-column {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 25px; /* 头像间距 */
+    padding-top: 10px;
+    width: 80px; /* 固定列宽 */
+}
+
+/* --- 6. 玩家卡片样式 --- */
+.uc-player-card {
+    position: relative;
+    width: 70px;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+}
+
+/* 头像 */
+.uc-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 14px;
+    background-color: #fff;
+    border: 3px solid #fff !important;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05) !important;
+    background-size: cover;
+    background-position: center;
+    position: relative;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #999;
+    font-weight: bold;
+    font-size: 20px;
+}
+
+/* 编号球 */
+.uc-num-tag {
+    position: absolute;
+    top: -5px;
+    left: -5px;
+    background: #64a1ff !important; /* 蓝色编号 */
+    color: #fff !important;
+    font-size: 12px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 20px;
+    border: 2px solid #fff;
+    font-weight: bold;
+    z-index: 5;
+    box-shadow: 0 2px 5px rgba(0, 122, 255, 0.3);
+}
+
+/* 谁是卧底 - 玩家名字样式修正版 */
+.uc-name {
+    font-size: 10px;           /* 字体保持小巧 */
+    color: #555 !important;
+    margin-top: 4px;
+    background: rgba(255, 255, 255, 0.9) !important;
+    padding: 2px 4px;          /* 稍微减小内边距 */
+    border-radius: 6px;
+    border: 1px solid #eef2f7 !important;
+    font-weight: 500;
+    
+    /* --- 核心修改开始 --- */
+    width: 100%;               /* 宽度占满父容器 */
+    white-space: normal;       /* 【关键】允许换行！不再强制一行 */
+    word-break: break-all;     /* 允许在任意字符间换行 */
+    line-height: 1.2;          /* 行高紧凑一点 */
+    
+    /* 限制最多显示 2 行，超出才省略 */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    
+    text-align: center;        /* 文字居中 */
+    min-height: 16px;          /* 保持最小高度，防止名字太短时排版跳动 */
+    /* --- 核心修改结束 --- */
+}
+
+/* 发言中高亮 */
+.uc-player-card.speaking .uc-avatar {
+    border-color: #64a1ff !important;
+    box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.2) !important;
+    transform: scale(1.05);
+}
+
+/* 死亡状态 */
+.uc-avatar.dead {
+    filter: grayscale(100%);
+    opacity: 0.7;
+}
+
+/* --- 7. 发言气泡 (位置修复) --- */
+.uc-bubble {
+    position: absolute;
+    top: 0;
+    background: #fff !important;
+    color: #333 !important;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+    width: 150px;
+    z-index: 100;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08) !important;
+    border: 1px solid #eef2f7 !important;
+    opacity: 0;
+    transform: scale(0.8);
+    transition: all 0.3s;
+    pointer-events: none;
+    font-weight: 500;
+}
+
+/* 左列气泡向右弹出 */
+.uc-column.left .uc-bubble {
+    left: 80px; /* 距离头像 80px */
+    border-top-left-radius: 2px;
+}
+.uc-column.left .uc-bubble::before {
+    content: ''; position: absolute; left: -8px; top: 0;
+    border-top: 10px solid #fff; 
+    border-left: 10px solid transparent;
+}
+
+/* 右列气泡向左弹出 */
+.uc-column.right .uc-bubble {
+    right: 80px; /* 距离头像 80px */
+    border-top-right-radius: 2px;
+}
+.uc-column.right .uc-bubble::before {
+    content: ''; position: absolute; right: -8px; top: 0;
+    border-top: 10px solid #fff; 
+    border-right: 10px solid transparent;
+}
+
+.uc-bubble.show {
+    opacity: 1;
+    transform: scale(1);
+}
+
+/* --- 8. 中间状态提示 (下移不挡脸) --- */
+.uc-center-status {
+    position: absolute;
+    top: 90%; /* 【关键】下移到 60% 的位置 */
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    pointer-events: none;
+    width: 100%;
+    z-index: 40;
+}
+
+.uc-status-text {
+    color: #64a1ff !important;
+    font-size: 14px;
+    background: rgba(100, 161, 255, 0.08) !important;
+    padding: 10px 24px;
+    border-radius: 30px;
+    display: inline-block;
+    box-shadow: 0 5px 20px rgba(0, 122, 255, 0.15) !important;
+    border: 1px solid rgba(100, 161, 255, 0.2) !important;
+    font-weight: 500;
+}
+
+/* --- 9. 底部操作面板 (全白去黑) --- */
+.uc-bottom-panel {
+    height: 260px;
+    background: #ffffff !important;
+    border-top: 1px solid #eef2f7 !important;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -5px 30px rgba(0,0,0,0.02);
+    z-index: 60;
+}
+
+/* 聊天记录区 */
+.uc-log-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 15px 20px;
+    background: #fafcff !important; /* 极淡的蓝灰底 */
+    border-bottom: 1px solid #eef2f7;
+}
+
+.uc-log-row { 
+    margin-bottom: 8px; 
+    font-size: 11px; 
+    color: #666 !important; 
+    line-height: 1.6; 
+}
+.uc-log-row b { 
+    color: #000 !important;
+    font-weight: bold !important;
+    margin-right: 5px; 
+}
+.uc-log-sys { 
+    color: #999 !important; 
+    text-align: center; 
+    margin: 15px 0; 
+    font-size: 12px; 
+}
+
+/* 操作栏 */
+.uc-action-bar {
+    padding: 15px 20px;
+    background: #ffffff !important;
+    min-height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 输入框 */
+.uc-input-wrapper {
+    display: flex; width: 100%; gap: 12px;
+}
+.uc-input {
+    flex: 1; 
+    background: #f2f4f7 !important; 
+    border: 1px solid #e6e8eb !important;
+    color: #333 !important; 
+    padding: 12px 15px; 
+    border-radius: 20px; 
+    outline: none;
+    font-size: 15px;
+}
+.uc-input::placeholder { color: #bbb; }
+
+/* 按钮 */
+.uc-btn {
+    background: #64a1ff !important; 
+    color: #fff !important; 
+    border: none;
+    padding: 0 24px; 
+    border-radius: 20px; 
+    font-weight: bold; 
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0, 122, 255, 0.3);
+}
+
+/* 等待文字 */
+#ucWaitArea {
+    color: #999 !important;
+}
+
+/* 投票提示 */
+.uc-vote-tip { 
+    color: #ff3b30 !important; 
+    font-weight: bold; 
+    background: #fff0f0;
+    padding: 8px 20px;
+    border-radius: 20px;
+}
+
+/* --- 10. 你的身份词弹窗 (蓝白风) --- */
+#undercoverWordModal .modal-content {
+    background: #ffffff !important; /* 改为白底 */
+    border-radius: 24px !important;
+    border: none !important;
+    box-shadow: 0 20px 60px rgba(0, 122, 255, 0.2) !important;
+    color: #333 !important;
+    text-align: center;
+    padding: 40px 30px !important;
+}
+
+/* "你的身份词是" */
+#undercoverWordModal .modal-content div:first-child {
+    color: #888 !important;
+    font-size: 15px !important;
+}
+
+/* 词语文字 */
+#ucUserWordDisplay {
+    color: #007aff !important; /* 蓝色大字 */
+    font-size: 42px !important;
+    text-shadow: none !important;
+    margin: 25px 0 35px !important;
+}
+
+/* "记住了"按钮 */
+#undercoverWordModal .modal-btn {
+    background: #007aff !important;
+    color: #fff !important;
+    border-radius: 30px !important;
+    padding: 15px 0 !important;
+    font-size: 16px !important;
+    box-shadow: 0 5px 15px rgba(0, 122, 255, 0.3) !important;
+    width: 100% !important;
+}
+
+
+
+/* 2. 在 CSS 最末尾添加这个动画定义 */
+@keyframes board-swing {
+    0% { transform: rotate(0deg); }
+    25% { transform: rotate(3deg); } /* 向右摆 */
+    50% { transform: rotate(0deg); }
+    75% { transform: rotate(-3deg); } /* 向左摆 */
+    100% { transform: rotate(0deg); }
+}
+
+/* 谁是卧底-底部日志样式优化 */
+.uc-log-item {
+    /* 1. 字体改小 (原来可能是13px或14px) */
+    font-size: 13px !important; 
+    
+    /* 2. 增加每条消息之间的间距 */
+    margin-bottom: 8px !important; 
+    
+    /* 3. 增加行高，让文字不挤在一起 */
+    line-height: 1.6 !important;
+    
+    /* 4. 确保内容文字也是深色 */
+    color: #333 !important;
+}
+
+/* 投票标记容器：放在头像旁边（气泡的位置） */
+.uc-vote-marks-container {
+    position: absolute;
+    top: 0;
+    /* 根据左右列不同，放在头像的左边或右边 */
+    left: 80px; /* 左列玩家的标记在右侧 */
+    width: 100px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    pointer-events: none;
+    z-index: 101;
+}
+
+/* 右列玩家的标记容器特殊处理 */
+.uc-column.right .uc-vote-marks-container {
+    left: auto;
+    right: 80px;
+    justify-content: flex-end;
+}
+
+/* 单个投票号码标 */
+.uc-vote-tag {
+    background-color: #64a1ff; /* 醒目的红色 */
+    color: white;
+    font-size: 10px;
+    padding: 2px 5px;
+    border-radius: 4px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    font-weight: bold;
+    animation: popIn 0.3s ease; /* 弹入动画 */
+}
+
+/* 1. 缩小列宽 */
+.uc-column {
+    width: 60px; /* 原来是 80px */
+}
+
+/* 2. 缩小单个玩家卡片容器 */
+.uc-player-card {
+    width: 55px; /* 原来是 70px */
+}
+
+/* 3. 缩小头像尺寸 */
+.uc-avatar {
+    width: 48px;  /* 原来是 64px */
+    height: 48px; /* 原来是 64px */
+    border-radius: 10px; /* 圆角稍微调小一点 */
+    font-size: 16px; /* 文字头像字体调小 */
+}
+
+/* 4. 调整名字条宽度，防止超出 */
+.uc-name {
+    max-width: 55px;
+    font-size: 10px; /* 字体改小 */
+    margin-top: 4px;
+}
+
+/* --- 修复底部日志滑动吃力的问题 --- */
+.uc-log-container {
+    /* 1. 开启 iOS 惯性滚动，让滑动像原生App一样丝滑 */
+    -webkit-overflow-scrolling: touch !important;
+    
+    /* 2. 明确告诉浏览器这个区域只允许垂直滑动，防止手势冲突 */
+    touch-action: pan-y !important;
+    
+    /* 3. 开启硬件加速，防止被其他动画拖慢 */
+    transform: translateZ(0);
+}
+
+/* --- 优化中间状态提示，防止动画卡顿 --- */
+.uc-center-status {
+    /* 确保它绝对不会拦截手指的点击和滑动事件 */
+    pointer-events: none !important;
+}
+
+/* 如果中间有旋转图标，给它加上硬件加速，防止拖慢页面 */
+.uc-center-status i, 
+.ri-loader-4-line {
+    will-change: transform;
+    transform: translateZ(0);
+}
+
+/* 游戏悬浮球样式 */
+#gameFloatBall {
+    position: fixed;
+    top: 120px; /* 默认位置靠上一点 */
+    right: 0;   /* 贴边 */
+    width: 40px;
+    height: 40px;
+    background: rgba(0, 0, 0, 0.6); /* 半透明黑底 */
+    color: white;
+    border-radius: 20px 0 0 20px; /* 左圆角，半圆效果 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    z-index: 9999; /* 保证在最上层 */
+    cursor: pointer;
+    box-shadow: -2px 2px 10px rgba(0,0,0,0.1);
+    backdrop-filter: blur(5px);
+    transition: opacity 0.3s;
+}
+#gameFloatBall:active {
+    background: rgba(0, 0, 0, 0.8);
+}
+
+/* --- 谁是卧底：沉浸式内心复盘 UI (蓝白风) --- */
+
+/* 1. 复盘大卡片 (每个角色一张) */
+.uc-replay-card {
+    background: #ffffff;
+    border-radius: 16px;
+    margin-bottom: 30px;
+    box-shadow: 0 8px 24px rgba(24, 144, 255, 0.12); /* 蓝色系投影 */
+    overflow: hidden;
+    border: 1px solid #e6f7ff;
+}
+
+/* 2. 角色头部信息 */
+.uc-replay-header {
+    background: linear-gradient(135deg, #e6f7ff 0%, #ffffff 100%);
+    padding: 15px 20px;
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid #bae7ff;
+}
+
+.uc-replay-avatar {
+    width: 50px; height: 50px; border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 2px 8px rgba(24, 144, 255, 0.2);
+    margin-right: 12px;
+    background-size: cover; background-position: center;
+    background-color: #eee;
+}
+
+.uc-replay-role-info { flex: 1; }
+.uc-replay-name { font-size: 17px; font-weight: 800; color: #0050b3; }
+.uc-replay-identity { 
+    font-size: 12px; padding: 2px 8px; border-radius: 10px; margin-left: 5px; font-weight: normal;
+}
+.uc-replay-identity.civilian { background: #e6f7ff; color: #1890ff; border: 1px solid #91d5ff; }
+.uc-replay-identity.spy { background: #fff1f0; color: #ff4d4f; border: 1px solid #ffccc7; }
+
+/* 3. 时间轴容器 */
+.uc-timeline {
+    padding: 20px 15px;
+    position: relative;
+}
+/* 左侧轴线 */
+.uc-timeline::before {
+    content: ''; position: absolute; left: 25px; top: 20px; bottom: 20px;
+    width: 2px; background: #e6f7ff;
+}
+
+/* 4. 单个事件项 */
+.uc-timeline-item {
+    position: relative;
+    margin-bottom: 25px;
+    padding-left: 45px; /* 给轴线留位置 */
+}
+
+/* 轴线上的点 */
+.uc-timeline-dot {
+    position: absolute; left: 19px; top: 0;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #1890ff;
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 1px #1890ff;
+    z-index: 2;
+}
+
+/* 游戏发生的事件 (客观事实) */
+.uc-event-box {
+    font-size: 13px;
+    color: #666;
+    background: #f7f9fa;
+    padding: 6px 10px;
+    border-radius: 8px;
+    display: inline-block;
+    margin-bottom: 8px;
+    border: 1px solid #eee;
+}
+.uc-event-tag { font-weight: bold; color: #333; margin-right: 5px; }
+
+/* 内心戏气泡 (主观想法) */
+.uc-thought-bubble {
+    background: #e6f7ff; /* 淡蓝色背景 */
+    color: #003a8c;       /* 深蓝色文字 */
+    padding: 12px 16px;
+    border-radius: 0 16px 16px 16px;
+    font-size: 15px;
+    line-height: 1.6;
+    position: relative;
+    box-shadow: 0 2px 8px rgba(24, 144, 255, 0.05);
+}
+/* 气泡小三角 */
+.uc-thought-bubble::before {
+    content: ''; position: absolute; top: 0; left: -8px;
+    width: 0; height: 0;
+    border-top: 10px solid #e6f7ff;
+    border-left: 10px solid transparent;
+}
+
+/* 5. 赛后采访区域 */
+.uc-interview-section {
+    background: #fff;
+    border-top: 2px dashed #bae7ff;
+    padding: 20px;
+    position: relative;
+}
+.uc-interview-title {
+    font-size: 14px; font-weight: bold; color: #1890ff;
+    margin-bottom: 10px; text-align: center;
+    letter-spacing: 2px;
+}
+.uc-interview-content {
+    font-size: 15px; color: #333; line-height: 1.8;
+    text-align: justify; font-style: italic;
+}
+
+/* 暗色模式适配 */
+.qq-dark-mode .uc-replay-card { background: #1c1c1e; border-color: #333; }
+.qq-dark-mode .uc-replay-header { background: #2c2c2e; border-color: #333; }
+.qq-dark-mode .uc-replay-name { color: #fff; }
+.qq-dark-mode .uc-timeline::before { background: #333; }
+.qq-dark-mode .uc-event-box { background: #2c2c2e; color: #999; border-color: #444; }
+.qq-dark-mode .uc-event-tag { color: #ccc; }
+.qq-dark-mode .uc-thought-bubble { background: #1f3d5c; color: #a6c8ff; } /* 深蓝模式 */
+.qq-dark-mode .uc-thought-bubble::before { border-top-color: #1f3d5c; }
+.qq-dark-mode .uc-interview-section { background: #1c1c1e; border-color: #333; }
+.qq-dark-mode .uc-interview-content { color: #ddd; }
+
+/* --- 修复悬浮球层级问题 (终极版) --- */
+
+/* 1. 将悬浮球的层级设为全站最高 (比报错弹窗的 10000 高很多) */
+#gameFloatBall {
+    z-index: 99999 !important; /* 强制置顶 */
+    position: fixed !important; /* 确保是固定定位 */
+}
+
+/* 2. 游戏API设置弹窗必须比悬浮球还高，否则点开会被球挡住 */
+#gameApiSettingsModal {
+    z-index: 100000 !important; 
+}
+
+/* 3. 确保设置弹窗的遮罩层也能盖住报错弹窗 */
+#gameApiSettingsModal.show {
+    background: rgba(0, 0, 0, 0.5) !important; /* 确保有背景遮罩 */
+}
+
+/* --- 修复预设弹窗层级 (确保在游戏设置弹窗之上) --- */
+
+/* 1. 选择预设弹窗 */
+#gameApiPresetSelectModal {
+    z-index: 100001 !important; /* 比游戏设置弹窗(100000)高 */
+}
+
+/* 2. 通用名称输入弹窗 (保存预设时弹出的那个小框) */
+#nameInputModal {
+    z-index: 100002 !important; /* 必须最高，确保保存时能看见输入框 */
+}
+
+/* 拉黑状态下的感叹号图标 */
+.blocked-error-icon {
+    width: 20px;
+    height: 20px;
+    background-color: #ff3b30;
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: bold;
+    margin-left: 8px; /* 紧跟在气泡右侧 */
+    align-self: center;
+    flex-shrink: 0;
+}
+
+/* --- 修复版：拉黑状态下的布局 --- */
+
+/* 1. 让容器允许换行 */
+.message.received.is-blocked .message-body {
+    display: flex !important;
+    flex-direction: row !important; /* 横向排列气泡和感叹号 */
+    flex-wrap: wrap !important;     /* 【关键】允许内部元素换行 */
+    align-items: center;
+}
+
+/* 2. 气泡和感叹号的顺序 */
+.message.received.is-blocked .message-content {
+    order: 1; /* 气泡排在第一位 */
+}
+
+.message.received.is-blocked .blocked-error-icon {
+    order: 2; /* 感叹号排在第二位（气泡右侧） */
+    margin-left: 8px; /* 与气泡保持间距 */
+}
+
+/* 3. 强制时间戳换行到下方 */
+.message.received.is-blocked .message-footer-container {
+    order: 3;        /* 排序最后 */
+    width: 100%;     /* 【关键】强制占满整行，从而被挤到下一行显示 */
+    display: flex;
+    justify-content: flex-start; /* 靠左对齐（跟随接收消息方向） */
+    margin-top: 5px;
+}
+
+/* 禁用按钮的样式：变淡且不可点击 */
+.chat-btn.btn-disabled {
+    opacity: 0.3 !important;
+    pointer-events: none !important;
+    filter: grayscale(100%);
+}
+
+/* --- 公告弹窗专属美化与加宽 --- */
+
+/* 1. 强制加宽公告弹窗 */
+#announcementModal .modal-content {
+    max-width: 480px !important; /* 宽度从 320px 增加到 480px */
+    width: 92% !important;
+    padding: 35px 25px !important;
+    border-radius: 28px !important;
+}
+
+/* 2. 标题美化 */
+#announcementModal .modal-title {
+    font-size: 22px !important;
+    font-weight: 900 !important;
+    letter-spacing: 2px;
+    margin-bottom: 30px !important;
+    text-transform: uppercase;
+    border-bottom: 2px solid #f0f0f0;
+    padding-bottom: 15px;
+}
+
+/* 3. 栏目区块样式 */
+.update-section {
+    margin-bottom: 25px;
+    text-align: left; /* 强制左对齐 */
+}
+
+.update-subtitle {
+    font-size: 16px;
+    font-weight: 800;
+    color: #000;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* 4. 列表样式优化 */
+.update-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.update-list li {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #444;
+    margin-bottom: 10px;
+    padding-left: 5px;
+    text-align: justify; /* 两端对齐 */
+    border-bottom: 1px solid #f9f9f9;
+    padding-bottom: 8px;
+}
+
+.update-list li:last-child {
+    border-bottom: none;
+}
+
+/* 5. 确认按钮微调 */
+#announcementModal .modal-btn-confirm {
+    margin-top: 10px !important;
+    background-color: #000 !important;
+    height: 48px !important;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1) !important;
+}
+
+/* 适配暗色模式 */
+.qq-dark-mode #announcementModal .update-subtitle {
+    color: #fff;
+}
+.qq-dark-mode #announcementModal .update-list li {
+    color: #bbb;
+    border-bottom-color: #2c2c2e;
+}
+
+/* 声明框容器样式 */
+.announcement-notice {
+    background-color: #fcfcfc !important; /* 极淡的背景 */
+    border: 1.5px dashed #000 !important; /* 黑色虚线边框，像一张剪纸票据 */
+    padding: 12px 15px !important;
+    margin-bottom: 18px !important;
+    border-radius: 12px !important;
+    font-size: 13px !important;
+    line-height: 1.6 !important;
+    color: #444 !important;
+    text-align: justify;
+    position: relative;
+}
+
+/* 声明框内的加粗重点文字 */
+.announcement-notice b {
+    color: #000 !important;
+    font-weight: 800 !important;
+    text-decoration: underline; /* 增加下划线，强调重点 */
+    padding: 0 2px;
+}
+
+/* 暗色模式下的声明框适配 */
+.qq-dark-mode .announcement-notice {
+    background-color: #2c2c2e !important;
+    border-color: #555 !important;
+    color: #bbb !important;
+}
+.qq-dark-mode .announcement-notice b {
+    color: #fff !important;
+}
+
+/* --- 新增：心声历史记录样式 --- */
+
+/* 历史记录卡片 */
+.voice-history-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 15px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    border: 1px solid #f0f0f0;
+    position: relative;
+}
+
+/* 顶部时间 */
+.voice-history-time {
+    font-size: 12px;
+    color: #999;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed #eee;
+    display: flex;
+    justify-content: space-between;
+}
+
+/* 核心内容区 */
+.voice-history-content {
+    font-size: 14px;
+    color: #333;
+    line-height: 1.6;
+}
+
+.voice-history-item {
+    margin-bottom: 6px;
+    display: flex;
+}
+
+.voice-history-label {
+    color: #999;
+    min-width: 60px; /* 标签宽度固定，对齐好看 */
+    flex-shrink: 0;
+}
+
+.voice-history-text {
+    flex: 1;
+    font-weight: 500;
+}
+
+/* 那个大大的颜文字 */
+.voice-history-emoji {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    font-size: 24px;
+    opacity: 0.2; /* 淡一点作为背景装饰 */
+    pointer-events: none;
+}
+
+/* 查看历史按钮样式 (放在弹窗里的) */
+.view-history-btn {
+    margin-top: 15px;
+    width: 100%;
+    padding: 10px;
+    background-color: #f0f2f5;
+    color: #666;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.view-history-btn:active {
+    background-color: #e5e5e5;
+}
+
+/* --- [最终合并版] 视频通话专属样式 --- */
+
+/* 1. 视频通话主容器 */
+#videoCallScreen, #incomingVideoCallScreen {
+    background-color: #000 !important;
+    z-index: 2000;
+    color: #fff;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    /* 【布局修复】让头部和底部按钮自动分开，解决按钮跑上面的问题 */
+    justify-content: space-between; 
+    /* 【布局修复】增加内边距，确保内容不贴边 */
+    padding: 60px 0 40px; 
+}
+
+#videoCallScreen.active, #incomingVideoCallScreen.active {
+    display: flex;
+}
+
+/* 2. 全屏对方画面 (背景) */
+.video-full-bg {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background-size: cover;
+    background-position: center;
+    /* 【颜色修复】只保留亮度压暗(让字看清)，删除了 grayscale(黑白滤镜)，恢复彩色 */
+    filter: brightness(0.7); 
+    z-index: 0;
+}
+
+/* 3. 我的画面 (画中画) */
+.video-self-preview {
+    position: absolute;
+    top: 60px; 
+    right: 20px;
+    width: 90px;
+    height: 120px;
+    background-color: #333;
+    border: 2px solid rgba(255,255,255,0.5);
+    border-radius: 8px;
+    background-size: cover;
+    background-position: center;
+    /* 【颜色修复】删除了滤镜，恢复彩色 */
+    filter: none;
+    z-index: 10;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+}
+
+/* 4. 顶部信息栏 (通话中) */
+.video-top-bar {
+    position: relative;
+    z-index: 10;
+    padding: 0 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start; /* 名字靠左 */
+    text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+    margin-top: 0;
+}
+
+.video-status-text {
+    font-size: 14px;
+    color: rgba(255,255,255,0.8);
+    margin-top: 5px;
+    font-family: monospace;
+}
+
+/* 5. 头部信息容器 (来电界面) */
+#incomingVideoCallScreen .voice-call-header {
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 60px;
+}
+
+/* --- 修复版：视频通话日志区域 --- */
+.video-log-container {
+    position: relative;
+    z-index: 10;
+    flex: 1; /* 占据剩余空间 */
+    
+    /* 【安卓滚动修复核心】 */
+    height: 0 !important; /* 强制高度为0，由flex撑开，触发滚动 */
+    min-height: 0 !important; 
+    overflow-y: auto !important; /* 必须是 auto */
+    -webkit-overflow-scrolling: touch !important; /* iOS 惯性滚动 */
+    touch-action: pan-y !important; /* 允许垂直触摸操作 */
+    
+    /* 顶部留白，避开头像 */
+    padding-top: 220px !important; 
+    padding-bottom: 20px;
+    padding-left: 20px;
+    padding-right: 20px;
+    
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start; /* 改为从上往下排，防止安卓回弹问题 */
+    gap: 15px;
+    
+    /* 顶部渐变遮罩 */
+    mask-image: linear-gradient(to bottom, transparent 0%, black 15%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 15%);
+}
+
+/* 【新增】强制显示滚动条 (Webkit) */
+.video-log-container::-webkit-scrollbar {
+    width: 4px;
+    display: block; /* 强制显示 */
+}
+.video-log-container::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 2px;
+}
+
+/* 7. 视频通话气泡 */
+.video-bubble {
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.5;
+    max-width: 80%;
+    backdrop-filter: blur(2px);
+    border: 1px solid rgba(255,255,255,0.1);
+    align-self: flex-start;
+}
+
+.video-bubble.user {
+    align-self: flex-end;
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255,255,255,0.2);
+}
+
+/* 8. 旁白 (居中) */
+.video-narration {
+    align-self: center;
+    text-align: center;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.7);
+    font-style: italic;
+    margin: 10px 0;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+    max-width: 90%;
+}
+
+/* 9. 底部操作栏 (通话中) */
+.video-controls {
+    position: relative;
+    z-index: 20;
+    padding: 20px;
+    padding-bottom: 0;
+    display: flex;
+    justify-content: space-around;
+    background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+}
+
+/* 10. 底部按钮容器 (来电界面) */
+.incoming-call-actions {
+    z-index: 10;
+    width: 100%;
+    display: flex;
+    justify-content: space-around;
+    padding: 0 40px;
+    margin-bottom: 50px;
+}
+
+/* --- 海龟汤游戏专属样式 (清新绿白版 V2) --- */
+
+/* 1. 游戏主界面背景 (纯白/浅灰) */
+#turtleSoupGameScreen {
+    background-color: #f7f9f8 !important; 
+    color: #333;
+}
+
+/* 2. 顶部汤面区域 (清新浅绿卡片 + 固定高度滚动) */
+.soup-header-card {
+    background: #fff2ec; /* 极浅的薄荷绿背景 */
+    color: #c9411f;      /* 深绿色文字，保证对比度 */
+    padding: 20px;
+    margin: 15px;
+    border-radius: 16px;
+    box-shadow: 0 4px 10px rgba(255, 122, 69, 0.1); /* 淡淡的绿色阴影 */
+    position: relative;
+    z-index: 10;
+    border: 1px solid #ffe0d0;
+}
+
+.soup-tags {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.soup-tag {
+    font-size: 11px;
+    background: #fff;
+    color: #ff7a45;
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid #ffc9a9;
+    font-weight: bold;
+}
+
+/* 【核心修改】限制高度 + 内部滚动 */
+.soup-content {
+    font-size: 15px;
+    line-height: 1.7;
+    font-weight: 500;
+    color: #b83418;
+    
+    /* 限制高度，大约显示 4-5 行 */
+    max-height: 120px; 
+    overflow-y: auto;  /* 超出允许滚动 */
+    
+    /* 增加内边距，防止滚动条遮挡文字 */
+    padding-right: 5px;
+}
+
+/* 滚动条美化 */
+.soup-content::-webkit-scrollbar { width: 4px; }
+.soup-content::-webkit-scrollbar-thumb { background: #ffc9a9; border-radius: 4px; }
+
+.soup-host-info {
+    display: flex;
+    align-items: center;
+    margin-top: 15px;
+    font-size: 12px;
+    color: #ffa26b;
+    border-top: 1px dashed #ffe0d0;
+    padding-top: 10px;
+}
+
+.soup-host-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    margin-right: 8px;
+    background-size: cover;
+    background-position: center;
+    border: 1px solid #fff;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+/* 3. 中间聊天区 */
+.soup-chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 15px 20px;
+}
+
+/* 游戏内的系统消息 */
+.soup-system-msg {
+    text-align: center;
+    font-size: 12px;
+    color: #999;
+    margin: 10px 0;
+    background: #fff;
+    padding: 4px 12px;
+    border-radius: 12px;
+    align-self: center;
+    display: inline-block;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+/* 4. 底部操作栏 (白底) */
+.soup-bottom-bar {
+    background: #ffffff;
+    padding: 10px 15px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-top: 1px solid #f0f0f0;
+}
+
+.soup-action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #666; /* 默认灰色 */
+    background: none;
+    border: none;
+    font-size: 10px;
+    width: 40px;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.soup-action-btn:active { color: #ff7a45; }
+
+.soup-action-btn i {
+    font-size: 22px;
+    margin-bottom: 2px;
+}
+
+.soup-input {
+    flex: 1;
+    background: #f5f5f5;
+    border: none;
+    border-radius: 20px;
+    padding: 10px 15px;
+    color: #333;
+    font-size: 15px;
+    outline: none;
+}
+
+.soup-send-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #ff7a45; /* 按钮保持绿色 */
+    color: #fff;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 2px 8px rgba(255, 122, 69, 0.3);
+}
+
+/* 5. 选题列表样式 (图2复刻 - 白底) */
+.soup-select-list {
+    padding: 15px;
+    background: #f7f9f8;
+    min-height: 100%;
+}
+
+.soup-item-card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 15px;
+    border: 1px solid #f0f0f0;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    cursor: pointer;
+}
+
+.soup-item-card:active { background: #fafafa; }
+
+.soup-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.soup-item-title {
+    font-size: 16px;
+    font-weight: bold;
+    color: #333;
+}
+
+.soup-item-tag {
+    background: #fff2ec;
+    color: #c9411f;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 500;
+}
+
+.soup-item-preview {
+    font-size: 14px;
+    color: #666;
+    line-height: 1.6;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 12px;
+}
+
+.soup-item-footer {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #999;
+    border-top: 1px solid #f9f9f9;
+    padding-top: 8px;
+}
+
+/* 6. 汤底/线索弹窗 (黑白通用风格) */
+.soup-answer-modal {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 85%;
+    max-width: 320px;
+    background: #fff; /* 白底 */
+    border-radius: 16px;
+    padding: 25px;
+    z-index: 3000;
+    display: none;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+    color: #333;
+}
+.soup-answer-modal.show { display: block; }
+
+.soup-answer-title { 
+    font-size: 18px; 
+    font-weight: 800; 
+    margin-bottom: 15px; 
+    color: #000; 
+    text-align: center; 
+}
+
+.soup-answer-content { 
+    font-size: 15px; 
+    line-height: 1.8; 
+    white-space: pre-wrap; 
+    margin-bottom: 25px; 
+    color: #444;
+}
+
+.soup-clue-item { 
+    background: #f5f5f5; 
+    padding: 12px; 
+    margin-bottom: 10px; 
+    border-radius: 8px; 
+    cursor: pointer;
+    font-size: 14px;
+    color: #333;
+    transition: background 0.2s;
+}
+.soup-clue-item:active { background: #e0e0e0; }
+
+/* 7. 设置弹窗内部样式 (覆盖默认) */
+/* 不需要额外写，直接使用通用 .modal 样式即可实现黑白风格 */
+
+/* 8. 模式选择按钮 (黑白风) */
+.uc-mode-btn {
+    padding: 10px 18px;
+    border: 1px solid #e0e0e0;
+    background: #f9f9f9;
+    color: #666;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    flex: 1;
+    text-align: center;
+}
+.uc-mode-btn.active {
+    background: #000;
+    color: #fff;
+    border-color: #000;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    transform: scale(1.02);
+}
+
+/* --- 真心话大冒险 (Truth or Dare) 专属样式 --- */
+
+/* 1. 游戏主页面容器：纯白背景 */
+#truthDareGameScreen .qq-content {
+    background-color: #ffffff !important;
+    background-image: none !important;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding-bottom: 0 !important;
+    overflow: hidden;
+}
+
+/* 2. 上半部分：游戏操作盘 */
+.td-game-board {
+    background: #ffffff;
+    padding: 10px 0 !important; /* 减小内边距 */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border-bottom: 1px dashed #ffe4e1; /* 极淡的粉色虚线 */
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+    flex-shrink: 0;
+    z-index: 10;
+}
+
+/* 3. 顶部控制行与霓虹灯牌 */
+.td-header-row {
+    position: relative; 
+    display: flex; 
+    justify-content: center; 
+    align-items: center; 
+    width: 100%; 
+    margin-bottom: 5px;
+}
+
+.td-neon-sign {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 0;
+    background: #fff;
+    padding: 6px 20px;
+    border-radius: 30px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    border: 1px solid #f0f0f0;
+    transform: scale(0.9);
+    z-index: 1;
+}
+
+.neon-text {
+    font-weight: normal;
+    font-size: 15px;
+    color: #dcdcdc; /* 未选中灰色 */
+    transition: all 0.3s ease;
+}
+
+.neon-text.active {
+    font-weight: 500;
+    transform: scale(1.1);
+}
+
+.neon-text.active.pink { color: #FFB7B2; } /* 真心话选中色 */
+.neon-text.active.blue { color: #A2C2E0; } /* 大冒险选中色 */
+
+.neon-divider { color: #ffd700; font-size: 14px; }
+
+/* 4. 抽取按钮 (骰子图标) */
+.td-draw-icon-btn.small {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+    color: white;
+    border: none;
+    box-shadow: 0 2px 6px rgba(255, 105, 180, 0.3);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform 0.2s;
+    margin-top: 2px;
+    /* 绝对定位逻辑在HTML内联样式中处理，配合margin-left实现偏移 */
+}
+
+.td-draw-icon-btn.small i { font-size: 16px; }
+.td-draw-icon-btn.small:active { transform: scale(0.9); }
+.td-draw-icon-btn.small:disabled { background: #f0f0f0; color: #ccc; box-shadow: none; }
+
+/* 5. 圆盘区域与头像 */
+.td-turntable-container {
+    position: relative;
+    width: 240px;
+    height: 240px;
+    margin: 5px auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    /* 缩小并上移，给聊天腾空间 */
+    transform: scale(0.85); 
+    margin-top: -20px !important; 
+    margin-bottom: -15px !important;
+}
+
+.td-avatar-circle {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 50%;
+    border: none !important;
+    box-sizing: border-box;
+    z-index: 1;
+}
+
+.td-game-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    position: absolute;
+    background-size: cover;
+    background-position: center;
+    border: 2px solid #fff;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: #fff;
+    font-weight: bold;
+    background-color: #ffc0cb;
+    z-index: 10;
+    transform: translate(-50%, -50%);
+}
+
+.td-game-avatar.selected {
+    border-color: #ff1493;
+    box-shadow: 0 0 0 4px rgba(255, 20, 147, 0.2);
+    z-index: 20;
+    transform: translate(-50%, -50%) scale(1.2);
+}
+
+/* 6. 酒瓶样式 */
+.td-bottle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 60px;
+    height: 100px;
+    margin-left: -30px;
+    margin-top: -50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 5;
+    transition: transform 3s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+.td-bottle img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 5px 10px rgba(0,0,0,0.1));
+    transform: rotate(0deg); 
+}
+
+/* 7. 状态提示条 */
+.td-status-bar {
+    font-size: 13px;
+    color: #d63384;
+    text-align: center;
+    background: #fff5f8;
+    padding: 4px 15px;
+    border-radius: 12px;
+    margin-top: 5px;
+    font-weight: 500;
+    border: 1px solid #fff0f5;
+}
+
+/* 8. 聊天区域 */
+#tdChatArea {
+    flex: 1;
+    background: transparent !important;
+    padding: 10px 15px;
+    overflow-y: auto;
+    padding-bottom: 20px;
+}
+
+/* 聊天气泡样式覆盖 */
+#tdChatArea .message-content {
+    background-color: #ffffff !important;
+    border: 1px solid #f0f0f0;
+    color: #333 !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    padding: 6px 12px !important;
+}
+
+/* 我发的消息：白底 + 浅粉边框 */
+#tdChatArea .message.sent .message-content {
+    background-color: #ffffff !important;
+    border-color: #ffeef5;
+    color: #333 !important;
+}
+
+/* 动作旁白样式 (居中、灰色、斜体) */
+.td-narration {
+    text-align: center;
+    font-size: 13px;
+    color: #999;
+    font-style: italic;
+    margin: 8px auto;
+    padding: 4px 10px;
+    background-color: rgba(0,0,0,0.03);
+    border-radius: 8px;
+    max-width: 80%;
+    line-height: 1.5;
+}
+
+/* 9. 底部输入框样式 */
+#truthDareGameScreen .chat-input {
+    background: #ffffff !important;
+    border-top: 1px solid #f5f5f5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 15px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+    width: 100%;
+    box-sizing: border-box;
+    position: relative;
+}
+
+#truthDareGameScreen .chat-input input {
+    flex: 1;
+    height: 38px;
+    border-radius: 20px;
+    border: 1px solid transparent;
+    padding: 0 15px;
+    background: #f7f8fa;
+    outline: none;
+    font-size: 15px;
+    color: #333;
+    transition: all 0.2s;
+}
+
+#truthDareGameScreen .chat-input input:focus {
+    background: #fff;
+    border-color: #ffb6c1;
+}
+
+#truthDareGameScreen .chat-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    flex-shrink: 0;
+}
+
+/* 暗色模式适配 */
+.qq-dark-mode .game-card { background-color: #1c1c1e; border-color: #333; }
+.qq-dark-mode .game-card-icon, .qq-dark-mode .game-card-title { color: #fff; }
+.qq-dark-mode .game-card-desc { color: #666; }
+.qq-dark-mode .td-narration { color: #777; background-color: rgba(255,255,255,0.05); }
+
+/* --- 心声记录多选模式样式 --- */
+
+/* 1. 复选框样式 */
+.voice-history-card .message-checkbox {
+    left: 10px; /* 距离左边 10px */
+    display: none; /* 默认隐藏 */
+    z-index: 10;
+    background-color: #fff; /* 确保背景不透明 */
+}
+
+/* 2. 选中状态 */
+.voice-history-card.selected .message-checkbox {
+    background: #ff6b35;
+    border-color: #ff6b35;
+}
+.voice-history-card.selected .message-checkbox::after {
+    content: '✓';
+    color: white;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 12px;
+}
+
+/* 3. 进入选择模式时 */
+.hearts-voice-select-mode .voice-history-card {
+    padding-left: 45px; /* 给内容腾出空间放复选框 */
+    cursor: pointer;
+}
+
+.hearts-voice-select-mode .voice-history-card .message-checkbox {
+    display: block; /* 显示复选框 */
+}
+
+/* 4. 调整卡片过渡效果 */
+.voice-history-card {
+    transition: padding-left 0.3s ease;
+    /* 确保相对定位，以便复选框定位 */
+    position: relative; 
+}
+
+/* --- 修复心声记录页面的底部操作栏位置 --- */
+#heartsVoiceToolbar {
+    /* 强制固定在最底部，覆盖默认的 bottom: 50px */
+    bottom: 0 !important;
+    /* 适配 iPhone 底部小黑条 */
+    padding-bottom: env(safe-area-inset-bottom) !important;
+    /* 增加一点高度，让按钮不至于太贴底 */
+    height: auto !important;
+    min-height: 60px;
+    padding-top: 10px;
+    background: #f7f7f7; /* 保持背景色一致 */
+}
+
+/* 微调全选/删除按钮的样式，让它们在底部更好看 */
+#heartsVoiceToolbar .multi-select-btn {
+    margin-bottom: 5px; 
+}
+
+/* --- 🎁 礼物功能专属样式 (优化版) --- */
+
+/* 1. 核心：强制去除聊天气泡的默认背景和阴影 */
+.message-content.has-gift-card {
+    padding: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+    overflow: visible !important; /* 允许阴影显示 */
+}
+
+/* 2. 卡片本体：更小巧精致 */
+.gift-message-card {
+    width: 200px; /* 宽度减小 */
+    background: #ffffff;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #ffe4e1; 
+    box-shadow: 0 2px 8px rgba(255, 192, 203, 0.3); /* 更柔和的阴影 */
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.gift-message-card:active {
+    transform: scale(0.98);
+}
+
+/* 顶部装饰条 */
+.gift-card-header {
+    background: linear-gradient(90deg, #fff0f5 0%, #fff5f7 100%);
+    padding: 10px 12px; /* 减小内边距 */
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px dashed #ffdae0;
+}
+
+.gift-card-icon {
+    width: 30px; /* 图标变小 */
+    height: 30px;
+    background: #fff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ff69b4;
+    font-size: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.gift-card-title {
+    font-size: 12px; /* 字体变小 */
+    font-weight: bold;
+    color: #d63384;
+}
+
+/* 中间内容区 */
+.gift-card-body {
+    padding: 12px;
+    text-align: center;
+}
+
+.gift-item-name {
+    font-size: 15px; /* 字体变小 */
+    font-weight: 700;
+    color: #333;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.gift-item-price {
+    font-size: 13px;
+    color: #ff69b4;
+    font-family: -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    font-weight: 500;
+}
+
+/* 底部标签 */
+.gift-card-footer {
+    background: #fff;
+    padding: 6px 12px;
+    font-size: 10px;
+    color: #aaa;
+    text-align: right;
+    border-top: 1px solid #fcfcfc;
+    display: flex;
+    justify-content: space-between;
+}
+
+/* 弹窗按钮样式保持不变 */
+#giftInputModal .modal-btn-confirm {
+    background-color: #ff69b4 !important;
+    color: white !important;
+    box-shadow: 0 4px 10px rgba(255, 105, 180, 0.3) !important;
+}
+
+/* 小红书底部导航栏图标样式 */
+.xhs-tab i {
+    font-size: 26px; /* 推特图标比较大 */
+    margin-bottom: 2px;
+    color: inherit;  /* 跟随父元素颜色（选中变黑，未选中变灰） */
+}
+
+/* 隐藏可能残留的SVG */
+.xhs-tab svg {
+    display: none !important;
+}
+
+/* --- 仿推特帖子底部图标栏样式 --- */
+.post-actions {
+    display: flex;
+    justify-content: space-between; /* 图标组之间自动等距分布 */
+    align-items: center;
+    width: 100%;
+    margin-top: 12px;
+    padding-right: 10px; /* 右侧留一点空隙 */
+}
+
+.post-action-btn {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    color: #536471; /* 推特经典的深灰色 */
+    font-size: 13px; /* 数字字体大小 */
+    transition: color 0.2s;
+}
+
+.post-action-btn i {
+    font-size: 18px; /* 图标统一大小 */
+    margin-right: 4px; /* 图标和数字之间的间距 */
+    font-weight: normal;
+}
+
+/* 夜间模式适配 (自动变浅灰) */
+.qq-dark-mode .post-action-btn {
+    color: #71767b;
+}
+
+/* --- 小红书私信列表项样式 (仿推特) --- */
+.dm-list-item {
+    display: flex;
+    padding: 15px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+.dm-list-item:active {
+    background-color: #f7f7f7;
+}
+.dm-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background-size: cover;
+    background-position: center;
+    margin-right: 12px;
+    flex-shrink: 0;
+}
+.dm-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.dm-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 2px;
+    font-size: 15px;
+}
+.dm-name {
+    font-weight: 700;
+    color: #0f1419;
+    margin-right: 5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.dm-handle, .dm-date {
+    color: #536471;
+    font-weight: 400;
+    font-size: 14px;
+}
+.dm-handle {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.dm-preview {
+    color: #536471;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.dm-preview.unread {
+    color: #0f1419;
+    font-weight: 600; /* 未读加粗 */
+}
+
+/* --- 私信聊天详情页气泡 (高度仿推特P2) --- */
+.dm-bubble-row {
+    display: flex;
+    margin-bottom: 8px; /* 气泡间距更紧密 */
+    padding: 0 15px;
+}
+.dm-bubble-row.received {
+    justify-content: flex-start;
+}
+.dm-bubble-row.sent {
+    justify-content: flex-end;
+}
+
+.dm-bubble {
+    max-width: 75%;
+    padding: 12px 16px;
+    font-size: 15px;
+    line-height: 1.4;
+    word-wrap: break-word;
+    position: relative;
+}
+
+/* 接收方样式 (灰色，左下角直角) */
+.dm-bubble.received {
+    background-color: #eff3f4;
+    color: #0f1419;
+    border-radius: 22px 22px 22px 4px; 
+}
+
+/* 发送方样式 (推特蓝，右下角直角) */
+.dm-bubble.sent {
+    background-color: #1d9bf0;
+    color: white;
+    border-radius: 22px 22px 4px 22px;
+}
+
+/* 连续发送时的圆角微调 (可选细节) */
+.dm-bubble-row + .dm-bubble-row {
+    margin-top: 2px;
+}
+
+/* 暗色模式适配 */
+.qq-dark-mode .dm-list-item:active { background-color: #202327; }
+.qq-dark-mode .dm-name { color: #e7e9ea; }
+.qq-dark-mode .dm-handle, .qq-dark-mode .dm-date, .qq-dark-mode .dm-preview { color: #71767b; }
+.qq-dark-mode .dm-preview.unread { color: #e7e9ea; }
+.qq-dark-mode .dm-bubble.received { background-color: #2f3336; color: #e7e9ea; }
+.qq-dark-mode .dm-bubble.sent { background-color: #1d9bf0; color: white; }
+.qq-dark-mode #xhsMessagesView .nav-bar, 
+.qq-dark-mode #xhsDMDetailView .nav-bar,
+.qq-dark-mode #xhsDMDetailView .bottom-reply-bar { 
+    background: rgba(0,0,0,0.85); border-bottom-color: #2f3336; 
+}
+.qq-dark-mode #xhsDMDetailView .bottom-reply-bar input { background: #202327; color: #fff; }
+.qq-dark-mode #xhsDMDetailContent { background: #000 !important; }
+
+/* --- 修复私信页面布局 (完美对齐版) --- */
+
+/* 1. 页面容器：强制占满全屏，提供白色背景 */
+#xhsMessagesView {
+    position: relative;
+    top: 0 !important;       
+    height: 100% !important;
+    padding-top: 0 !important;
+    background-color: #fff !important; /* 关键：用白底填充顶部的状态栏区域 */
+}
+
+/* 2. 导航栏：回归标准位置 (Standard Layout) */
+/* 这里的数值 30px 和 44px 是 ovoii 系统的标准参数 */
+#xhsMessagesView .xhs-nav-bar {
+    position: absolute;
+    top: 30px !important;   /* 【关键】距离顶部 30px，留出状态栏的位置 */
+    left: 0;
+    width: 100%;
+    z-index: 10;
+    
+    height: 44px !important;   /* 【关键】标准导航栏高度 */
+    padding-top: 0 !important; /* 【关键】去掉之前加的内边距，让文字垂直居中 */
+    
+    background: rgba(255,255,255,0.98) !important; 
+    border-bottom: 1px solid #eff3f4;
+    box-sizing: border-box;
+    display: flex;             /* 确保 Flex 布局生效 */
+    align-items: center;       /* 垂直居中 */
+}
+
+/* 3. 列表容器：避让顶部总高度 (30+44=74px) */
+#xhsDMListContainer {
+    height: 100%;
+    overflow-y: auto;       
+    
+    /* 顶部避让 = 状态栏(30) + 导航栏(44) */
+    padding-top: 74px !important;  
+    
+    /* 底部避让 = 底部导航栏高度 + 安全距离 */
+    padding-bottom: 90px !important; 
+    
+    box-sizing: border-box;
+}
+
+/* 4. 刷新按钮动画 */
+.rotate-anim {
+    animation: spin 1s linear infinite;
+}
+
+/* --- 小红书私信详情页：推特风格复刻 (V3) --- */
+
+/* 1. 顶部导航栏 (仿图1) */
+#xhsDMDetailView .nav-bar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    height: 54px !important; /* 稍微增高一点 */
+    padding: 0 15px !important;
+    background-color: rgba(255, 255, 255, 0.95) !important;
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid #eff3f4 !important;
+    box-shadow: none !important;
+}
+
+/* 导航栏中间：双行文字 */
+.dm-nav-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.25;
+}
+.dm-nav-name {
+    font-weight: 800;
+    font-size: 17px;
+    color: #0f1419;
+}
+.dm-nav-handle {
+    font-size: 13px;
+    color: #536471;
+    font-weight: normal;
+}
+
+/* 导航栏图标 */
+#xhsDMDetailView .nav-btn {
+    color: #0f1419 !important;
+    padding: 8px !important;
+}
+
+/* 2. 底部输入栏 (完美复刻图2) */
+.dm-bottom-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    /* 顶部细边框 */
+    border-top: 1px solid #eff3f4; 
+    padding: 8px 12px;
+    /* 适配 iPhone 底部黑条 */
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    gap: 10px; /* 元素间距 */
+    z-index: 100;
+}
+
+/* 左侧加号按钮 (灰色圆形) */
+.dm-btn-plus {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background-color: #eff3f4; /* 浅灰底 */
+    color: #0f1419; /* 黑字 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.2s;
+}
+.dm-btn-plus:active {
+    background-color: #e1e3e5;
+}
+
+/* 中间输入框 (浅灰圆角长条) */
+.dm-input {
+    flex: 1; /* 占满剩余空间 */
+    height: 36px;
+    background-color: #eff3f4; /* 浅灰底 */
+    border: none;
+    border-radius: 20px; /* 圆润胶囊状 */
+    padding: 0 16px;
+    font-size: 15px;
+    color: #0f1419;
+    outline: none;
+}
+.dm-input::placeholder {
+    color: #536471;
+}
+
+/* 右侧发送按钮 (蓝色圆形 + 白色箭头) */
+.dm-btn-send {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background-color: #1d9bf0; /* 推特蓝 */
+    color: #ffffff; /* 白图标 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.1s, background-color 0.2s;
+}
+.dm-btn-send:active {
+    transform: scale(0.95);
+    background-color: #1a8cd8;
+}
+
+/* 3. 加载中气泡 (三个点动画) */
+.dm-loading-bubble {
+    background-color: #eff3f4;
+    padding: 12px 18px;
+    /* 接收方气泡圆角：左下角尖 */
+    border-radius: 20px 20px 20px 4px;
+    width: fit-content;
+    margin-bottom: 8px;
+    margin-left: 15px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 20px;
+}
+/* 动画小点 */
+.dot-flashing {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: #536471;
+    animation: dotFlashing 0.8s infinite alternate;
+}
+.dot-flashing:nth-child(1) { animation-delay: 0s; }
+.dot-flashing:nth-child(2) { animation-delay: 0.2s; }
+.dot-flashing:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes dotFlashing {
+    0% { opacity: 0.3; transform: translateY(0); }
+    100% { opacity: 1; transform: translateY(-2px); }
+}
+
+/* 暗色模式适配 */
+.qq-dark-mode #xhsDMDetailView .nav-bar,
+.qq-dark-mode .dm-bottom-bar {
+    background-color: #000 !important;
+    border-color: #2f3336 !important;
+}
+.qq-dark-mode .dm-nav-name,
+.qq-dark-mode #xhsDMDetailView .nav-btn { color: #e7e9ea !important; }
+.qq-dark-mode .dm-nav-handle { color: #71767b; }
+.qq-dark-mode .dm-input,
+.qq-dark-mode .dm-btn-plus { 
+    background-color: #202327; color: #fff; 
+}
+.qq-dark-mode .dm-loading-bubble { background-color: #2f3336; }
+.qq-dark-mode .dot-flashing { background-color: #71767b; }
+
+/* --- 新增：小红书私信顶部板块切换栏 --- */
+.dm-type-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    padding: 10px 0;
+    background-color: #fff;
+    /* 保持在导航栏下方 */
+    position: sticky;
+    top: 0; 
+    z-index: 9;
+    border-bottom: 1px solid #eff3f4;
+}
+
+.dm-type-btn {
+    padding: 6px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #536471;
+    border-radius: 20px; /* 圆润的黑色小块风格 */
+    background-color: #f0f2f5;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.dm-type-btn.active {
+    background-color: #000000; /* 选中变黑 */
+    color: #ffffff; /* 文字变白 */
+}
+
+/* 暗色模式适配 */
+.qq-dark-mode .dm-type-tabs {
+    background-color: #000;
+    border-bottom-color: #2f3336;
+}
+.qq-dark-mode .dm-type-btn {
+    background-color: #202327;
+    color: #71767b;
+}
+.qq-dark-mode .dm-type-btn.active {
+    background-color: #fff;
+    color: #000;
+}
+
+/* --- 修复私信详情页底部遮挡问题 --- */
+#xhsDMDetailContent {
+    /* 原来可能是 60px，现在增加到 100px */
+    /* 这样可以确保最后一条消息完全露出，并且还有一点留白 */
+    padding-bottom: 100px !important;
+    
+    /* 针对 iPhone X 等全面屏机型的额外适配 */
+    padding-bottom: calc(100px + env(safe-area-inset-bottom)) !important;
+}
+
+/* 小红书私信重回按钮样式 */
+.dm-regen-btn {
+    position: absolute;
+    right: -30px; /* 显示在气泡右侧外面 */
+    bottom: 0;
+    width: 24px;
+    height: 24px;
+    display: none; /* 默认隐藏 */
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #999;
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    font-size: 14px;
+    z-index: 10;
+}
+.dm-regen-btn:hover {
+    color: #1d9bf0;
+}
+.dm-bubble-row {
+    overflow: visible !important; /* 允许按钮显示在容器外 */
+}
+
+.diary-bottom-nav {
+    position: absolute;
+    bottom: 0; left: 0; width: 100%; height: 60px;
+    background: #ffffff;
+    border-top: 1px solid #f0f0f0;
+    display: flex; justify-content: space-around; align-items: center;
+    z-index: 100;
+}
+.diary-tab {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #999; cursor: pointer; font-size: 10px; transition: all 0.2s;
+}
+.diary-tab i { font-size: 24px; margin-bottom: 2px; }
+.diary-tab.active { color: #000; font-weight: 600; }
+/* 暗色模式适配 */
+.qq-dark-mode .diary-bottom-nav { background: #1c1c1e; border-top-color: #333; }
+.qq-dark-mode .diary-tab.active { color: #fff; }
+
+/* 日记正文中有批注的句子 (修改版：灰色虚线) */
+.diary-annotated-sentence {
+    border-bottom: 2px dashed #999; /* 核心修改：从 #ff69b4(粉) 改为 #999(灰) */
+    cursor: pointer;
+    transition: background-color 0.2s;
+    position: relative;
+}
+
+/* 鼠标悬停 or 点击时的高亮 (修改版：灰色背景) */
+.diary-annotated-sentence:active,
+.diary-annotated-sentence:hover {
+    background-color: rgba(0, 0, 0, 0.05); /* 核心修改：从粉色背景改为淡淡的黑灰色 */
+}
+
+/* 底部留言区域的容器 */
+.diary-footer-comment-area {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid #eee;
+    display: flex;
+    justify-content: center;
+}
+
+/* 底部长条纸条样式 (修改版：纯白) */
+.diary-footer-note {
+    width: 90%;
+    background-color: #ffffff !important; /* 核心修改：改为纯白，并强制生效 */
+    border: 1px solid #f0f0f0; /* 建议：加一个很淡的边框，白纸在白背景上更好看 */
+    padding: 20px;
+    box-shadow: 2px 3px 8px rgba(0,0,0,0.05); /* 阴影调淡一点 */
+    font-family: var(--diary-note-font, 'Ma Shan Zheng', cursive); /* 确保使用自定义字体变量 */
+    font-size: 16px;
+    color: #333; /* 文字颜色加深一点点 */
+    position: relative;
+    transform: rotate(0deg); /* 建议：去掉旋转，看起来更整洁，或者保留 rotate(1deg) */
+}
+
+/* 纸条上的图钉装饰 */
+.diary-footer-note::before {
+    content: '';
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 12px;
+    height: 12px;
+    background: #ff4d4d;
+    border-radius: 50%;
+    box-shadow: 1px 2px 3px rgba(0,0,0,0.2);
+}
+
+/* --- 新增：日记纸条字体变量绑定 --- */
+:root {
+    /* 默认使用手写体，如果设置了自定义URL，JS会覆盖这个变量 */
+    --diary-note-font: 'Ma Shan Zheng', cursive; 
+}
+
+/* 底部大留言纸条 */
+.diary-footer-note {
+    /* 强制使用自定义字体变量 */
+    font-family: var(--diary-note-font) !important; 
+}
+
+/* 点击句子弹出的批注纸条 */
+#annotationPaper {
+    /* 强制使用自定义字体变量 */
+    font-family: var(--diary-note-font) !important;
+}
+
+/* --- 表情包分组导航栏样式 --- */
+.sticker-tabs-scroll {
+    display: flex;
+    align-items: center;
+    overflow-x: auto;
+    background: #ffffff;
+    padding: 10px 15px;
+    border-bottom: 1px solid #f0f0f0;
+    gap: 10px;
+    /* 适配导航栏高度，让它在导航栏下面 */
+    margin-top: 74px; 
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+    position: sticky; /* 吸顶效果 (可选) */
+    z-index: 10;
+}
+
+/* 隐藏滚动条 */
+.sticker-tabs-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+/* 单个分组标签 */
+.sticker-group-tab {
+    padding: 6px 16px;
+    font-size: 14px;
+    border-radius: 20px;
+    background-color: #f5f5f5;
+    color: #666;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+    flex-shrink: 0; /* 防止被压缩 */
+}
+
+/* 选中状态：黑底白字 */
+.sticker-group-tab.active {
+    background-color: #000000;
+    color: #ffffff;
+    font-weight: 500;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+
+/* 添加按钮 (+) */
+.sticker-group-add {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: #ffffff;
+    border: 1px dashed #999;
+    color: #666;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    cursor: pointer;
+    flex-shrink: 0;
+    margin-left: 5px;
+}
+
+.sticker-group-add:active {
+    background-color: #f0f0f0;
+}
+
+/* 修正表情包列表的 padding，因为上面加了 margin-top */
+#stickerLibraryScreen .qq-content {
+    padding-top: 0 !important; 
+}
+
+/* --- 绑定表情包弹窗专属样式 --- */
+
+/* 顶部全局设置卡片 */
+.binding-global-card {
+    background: #f0f2f5;
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 15px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 2px solid transparent;
+    transition: all 0.2s;
+}
+.binding-global-card.active {
+    background: #e6f7ff;
+    border-color: #007aff;
+}
+.binding-global-title {
+    font-weight: bold;
+    color: #333;
+    font-size: 15px;
+}
+.binding-global-desc {
+    font-size: 11px;
+    color: #999;
+    margin-top: 4px;
+}
+
+/* 横向头像栏 */
+.binding-avatar-bar {
+    display: flex;
+    overflow-x: auto;
+    gap: 15px;
+    padding: 10px 5px;
+    margin-bottom: 15px;
+    scrollbar-width: none; /* 隐藏滚动条 */
+}
+.binding-avatar-bar::-webkit-scrollbar { display: none; }
+
+.binding-avatar-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    opacity: 0.6;
+    transition: all 0.2s;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.binding-avatar-item.active {
+    opacity: 1;
+    transform: scale(1.05);
+}
+.binding-avatar-img {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background-color: #eee;
+    background-size: cover;
+    background-position: center;
+    border: 2px solid transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: bold;
+    color: #666;
+}
+.binding-avatar-item.active .binding-avatar-img {
+    border-color: #007aff;
+    box-shadow: 0 4px 10px rgba(0,122,255,0.2);
+}
+.binding-avatar-name {
+    font-size: 10px;
+    color: #333;
+    max-width: 50px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 分组开关列表 */
+.binding-group-list {
+    max-height: 250px;
+    overflow-y: auto;
+    border-top: 1px solid #eee;
+}
+.binding-group-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 5px;
+    border-bottom: 1px solid #f9f9f9;
+}
+.binding-group-name {
+    font-size: 15px;
+    color: #333;
+}
+.binding-group-count {
+    font-size: 12px;
+    color: #999;
+    margin-left: 5px;
+}
+
+/* 底部小字提示 */
+.binding-footer-hint {
+    font-size: 11px;
+    color: #aaa;
+    margin-top: 10px;
+    text-align: center;
+    line-height: 1.4;
+}
+
+/* --- 聊天窗口内的表情包分组标签栏 --- */
+.chat-emoji-tabs {
+    display: flex;
+    overflow-x: auto;
+    white-space: nowrap;
+    padding: 8px 12px;
+    background: var(--bg-primary, white);
+    border-bottom: 1px solid var(--border-color, #e0e0e0);
+    gap: 10px;
+    /* 隐藏滚动条 */
+    scrollbar-width: none; 
+    -ms-overflow-style: none;
+}
+.chat-emoji-tabs::-webkit-scrollbar { 
+    display: none; 
+}
+
+/* 单个标签样式 */
+.chat-emoji-tab {
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-size: 12px;
+    background: var(--bg-hover, #f5f5f5);
+    color: var(--text-secondary, #666);
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+    flex-shrink: 0;
+}
+
+/* 选中状态：黑底白字 */
+.chat-emoji-tab.active {
+    background: #000;
+    color: #fff;
+    font-weight: 500;
+}
+
+/* 调整表情区域的高度，防止标签栏挤占表情显示空间 */
+.chat-input-area.emoji-open .emoji-picker {
+    display: flex;
+    flex-direction: column;
+    height: 320px; /* 稍微增高一点 */
+    max-height: 320px; 
+}
+
+/* 让表情网格自动填满剩余空间并允许滚动 */
+.emoji-picker .emoji-grid {
+    flex: 1;
+    overflow-y: auto;
+    padding-top: 10px;
+    height: auto; 
+    max-height: none; 
+}
+
+/* --- 仿QQ资料页 V2 (修正布局 & 完整版) --- */
+#qqProfileScreen {
+    background-color: #f2f2f2;
+}
+
+/* 1. 顶部背景图 */
+.qq-header-bg {
+    width: 100%;
+    height: 200px;
+    background-size: cover;
+    background-position: center;
+    position: relative;
+    background-color: #ccc;
+}
+
+/* 背景图上的点赞数 */
+.qq-header-like {
+    position: absolute;
+    bottom: 35px; /* 稍微调整位置，适应圆角 */
+    right: 20px;
+    color: white;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    font-weight: bold;
+    z-index: 10;
+}
+.qq-header-like i { font-size: 20px; margin-bottom: 2px; }
+
+/* 2. 白色圆角卡片主体 */
+.qq-content-card {
+    background: #fff;
+    border-radius: 20px 20px 0 0; /* 只有上面有圆角 */
+    margin-top: -20px; /* 稍微向上一点点，盖住背景图边缘即可 */
+    position: relative;
+    padding: 0 20px;
+    min-height: calc(100vh - 200px);
+    z-index: 5;
+    /* 【关键修改】增加顶部内边距，给头像留出位置，不再挤到背景图上 */
+    padding-top: 20px; 
+}
+
+/* 3. 头部布局：头像 + 名字 */
+.qq-profile-header {
+    display: flex;
+    align-items: center; /* 垂直居中对齐 */
+    position: relative;
+    /* 【关键修改】移除负边距，让头像完全位于白色卡片内部 */
+    top: 0;
+    margin-bottom: 10px;
+}
+
+.qq-avatar-v2 {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    /* 【关键修改】背景已经是白色的了，所以不需要粗白边，改用细灰边 */
+    border: 1px solid #f0f0f0; 
+    background-color: #fff;
+    background-size: cover;
+    background-position: center;
+    margin-right: 15px;
+    /* 移除悬浮阴影，保持平面简洁 */
+    box-shadow: none; 
+    flex-shrink: 0;
+}
+
+.qq-header-right {
+    padding-bottom: 0; /* 移除底部填充 */
+    flex: 1; /* 占满剩余宽度 */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+/* 名字行 */
+.qq-name-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 4px;
+}
+
+.qq-nickname-v2 {
+    font-size: 22px;
+    font-weight: 900;
+    color: #000;
+    line-height: 1.2;
+}
+
+.qq-level-icon {
+    font-size: 10px;
+    background: #f0ad4e;
+    color: white;
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-weight: bold;
+    transform: scale(0.9);
+}
+
+/* ID 行 */
+.qq-id-row {
+    font-size: 12px;
+    color: #999;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.qq-id-badge {
+    border: 1px solid #ccc;
+    border-radius: 2px;
+    padding: 0 2px;
+    font-size: 10px;
+    transform: scale(0.9);
+}
+
+/* 4. 基础信息行 (女 | 14岁 ...) */
+.qq-basic-info-row {
+    margin-top: 15px;
+    font-size: 13px;
+    color: #333;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.qq-gender-icon {
+    color: #ff69b4;
+    font-weight: bold;
+    margin-right: 2px;
+}
+
+/* 5. 个性签名 */
+.qq-signature-v2 {
+    margin-top: 12px;
+    font-size: 15px;
+    color: #000;
+    line-height: 1.6;
+    white-space: pre-wrap;
+}
+
+/* 6. 标签行 */
+.qq-tags-v2 {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 15px;
+}
+
+.qq-tag-pill {
+    background: #f2f2f7;
+    color: #333;
+    padding: 4px 12px;
+    border-radius: 14px;
+    font-size: 12px;
+}
+
+/* 分割线 */
+.qq-divider {
+    height: 1px;
+    background: #f0f0f0;
+    margin: 20px 0;
+}
+
+/* --- 7. 通用菜单行 (修正版) --- */
+.qq-menu-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 0;
+    color: #333;
+    font-size: 16px; /* 字体稍微调大 */
+    font-weight: 500;
+}
+.qq-menu-left { display: flex; align-items: center; }
+.qq-menu-right { color: #ccc; display: flex; align-items: center; gap: 5px; font-size: 13px; }
+
+/* --- 8. 照片横向滚动 (QQ空间 - 变大版) --- */
+.qq-photo-scroll {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 15px;
+    scrollbar-width: none;
+}
+.qq-photo-scroll::-webkit-scrollbar { display: none; }
+
+.qq-scroll-img {
+    /* 【修改点】尺寸变大 */
+    width: 110px;
+    height: 110px;
+    border-radius: 8px;
+    background-color: #f5f5f5;
+    background-size: cover;
+    background-position: center;
+    flex-shrink: 0;
+    border: 1px solid #eee;
+}
+
+/* --- 9. 精选照片 (样式统一化) --- */
+.qq-featured-grid {
+    display: flex;
+    gap: 8px; /* 间距与上面保持一致 */
+    overflow-x: auto; /* 允许横向滚动，防止挤压 */
+    padding-bottom: 5px;
+    scrollbar-width: none;
+}
+.qq-featured-grid::-webkit-scrollbar { display: none; }
+
+.qq-feat-img {
+    /* 【修改点】尺寸和样式与 QQ 空间完全一致 */
+    width: 110px;
+    height: 110px;
+    border-radius: 8px;
+    background-color: #f5f5f5;
+    background-size: cover;
+    background-position: center;
+    flex-shrink: 0;
+    border: 1px solid #eee;
+}
+
+/* 【已删除】 .qq-img-text-overlay 样式已移除，不再需要 */
+
+/* 10. 底部按钮栏 V2 */
+.qq-bottom-bar-v2 {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: #fff;
+    padding: 10px 15px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+    display: flex;
+    gap: 10px;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+    z-index: 100;
+}
+
+.qq-btn-white {
+    flex: 1;
+    height: 40px;
+    border: 1px solid #ddd;
+    background: #fff;
+    color: #333;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.qq-btn-blue {
+    flex: 1.5; /* 稍微宽一点 */
+    height: 40px;
+    border: none;
+    background: #0099ff;
+    color: #fff;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 153, 255, 0.3);
+}
+
+/* --- 暗色模式适配 --- */
+.qq-dark-mode #qqProfileScreen { background-color: #000; }
+.qq-dark-mode .qq-content-card { background-color: #1c1c1e; }
+.qq-dark-mode .qq-nickname-v2 { color: #fff; }
+.qq-dark-mode .qq-basic-info-row { color: #ccc; }
+.qq-dark-mode .qq-signature-v2 { color: #ddd; }
+.qq-dark-mode .qq-tag-pill { background-color: #333; color: #ccc; }
+.qq-dark-mode .qq-divider { background-color: #333; }
+.qq-dark-mode .qq-menu-row { color: #ddd; }
+.qq-dark-mode .qq-bottom-bar-v2 { background-color: #1c1c1e; border-top-color: #333; }
+.qq-dark-mode .qq-btn-white { background-color: #333; border-color: #444; color: #fff; }
+
+/* --- 匿名提问页样式 (黑白风) --- */
+
+/* 头部装饰 */
+.qa-header-banner {
+    background-color: #000;
+    color: #fff;
+    padding: 30px 20px;
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+/* 问答卡片 */
+.qa-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 15px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    border: 1px solid #f0f0f0;
+    position: relative;
+    overflow: hidden;
+}
+
+/* 提问部分 */
+.qa-question-section {
+    margin-bottom: 15px;
+}
+
+.qa-question-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.qa-asker-avatar {
+    width: 24px;
+    height: 24px;
+    background: #000;
+    color: #fff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.qa-asker-name {
+    font-size: 12px;
+    color: #999;
+}
+
+.qa-question-text {
+    font-size: 16px;
+    font-weight: bold;
+    color: #000;
+    line-height: 1.5;
+    padding-left: 32px; /* 对齐头像 */
+}
+
+/* 回答部分 */
+.qa-answer-section {
+    background: #f9f9f9;
+    padding: 15px;
+    border-radius: 8px;
+    border-left: 3px solid #000; /* 黑条装饰 */
+}
+
+.qa-answer-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.qa-answer-avatar {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background-size: cover;
+    background-position: center;
+    border: 1px solid #ddd;
+}
+
+.qa-answer-text {
+    font-size: 14px;
+    color: #444;
+    line-height: 1.6;
+}
+
+.qa-meta {
+    margin-top: 10px;
+    font-size: 11px;
+    color: #ccc;
+    text-align: right;
+}
+
+/* 仿QQ资料页入口样式 */
+.qq-entry-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 0;
+    color: #333;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+}
+.qq-entry-row:active {
+    opacity: 0.6;
+}
+
+/* --- 直播 App 样式 (更新版) --- */
+
+/* 激活直播App时隐藏系统状态栏 */
+.phone.live-app-active .status-bar {
+    display: none !important;
+}
+
+/* 顶部标签栏：改为纯色背景，位于最顶层 */
+.live-top-tabs {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 50px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    z-index: 100;
+    background-color: #121212; /* 改为纯黑背景，不再透明悬浮 */
+    border-bottom: 1px solid #222;
+}
+
+.live-tab-item {
+    font-size: 16px;
+    color: rgba(255, 255, 255, 0.6);
+    font-weight: 600;
+    position: relative;
+    cursor: pointer;
+    transition: all 0.3s;
+    height: 100%;
+    display: flex;
+    align-items: center;
+}
+
+.live-tab-item.active {
+    color: #fff;
+    font-size: 17px;
+}
+
+.live-tab-item.active::after {
+    content: '';
+    position: absolute;
+    bottom: 5px; /* 下划线位置微调 */
+    left: 50%;
+    transform: translateX(-50%);
+    width: 16px;
+    height: 3px;
+    background: #ff4d4d;
+    border-radius: 2px;
+}
+
+/* 直播列表网格 */
+.live-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px; /* 给网格一点外边距 */
+    align-items: start; 
+}
+
+/* 单个直播卡片 */
+.live-card {
+    position: relative;
+    background-color: #1a1a1a;
+    border-radius: 6px;
+    overflow: hidden;
+    cursor: pointer;
+    aspect-ratio: 3/4;
+}
+
+/* 直播中标签 */
+.live-tag-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 4px;
+    padding: 2px 5px;
+    font-size: 10px;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    backdrop-filter: blur(2px);
+    z-index: 2;
+}
+
+.live-pulse-dot {
+    width: 5px;
+    height: 5px;
+    background-color: #ff4d4d;
+    border-radius: 50%;
+    animation: livePulse 1.5s infinite;
+}
+
+/* 底部信息区 */
+.live-info-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    padding: 10px 8px;
+    background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);
+    color: #fff;
+}
+
+.live-title {
+    font-size: 13px;
+    margin-bottom: 6px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.4;
+}
+
+.live-author-row {
+    display: flex;
+    align-items: center;
+    font-size: 11px;
+    color: #ccc;
+}
+
+.live-author-avatar {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background-size: cover;
+    background-position: center;
+    margin-right: 5px;
+    border: 1px solid rgba(255,255,255,0.2);
+}
+
+/* 观看人数统计 */
+.live-viewer-count {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+
+/* 底部导航栏：修复文字超出问题 */
+.live-bottom-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    /* 增加高度，确保文字垂直居中不被切 */
+    height: 55px; 
+    background: #0d0d0d;
+    border-top: 1px solid #222;
+    display: flex;
+    align-items: center; /* 垂直居中 */
+    justify-content: center;
+    z-index: 100;
+    /* 适配底部安全区 */
+    padding-bottom: env(safe-area-inset-bottom);
+    box-sizing: content-box; /* 确保 padding 不吃掉 height */
+}
+
+.live-nav-item {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    cursor: pointer;
+    opacity: 0.5;
+    transition: opacity 0.2s;
+}
+
+.live-nav-item.active {
+    opacity: 1;
+}
+
+.live-nav-text {
+    font-size: 16px;
+    font-weight: bold;
+    color: #fff;
+    /* 确保文字垂直对齐 */
+    line-height: 1; 
+    display: block;
+}
+
+/* --- 直播顶部导航栏样式修正 --- */
+
+/* 1. 顶部栏容器 */
+.live-top-tabs {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 50px;
+    display: flex;
+    justify-content: center; /* 让中间的“关注/推荐”居中 */
+    align-items: center;
+    z-index: 100;
+    background-color: #121212;
+    border-bottom: 1px solid #222;
+}
+
+/* 2. 左侧按钮 (设置) */
+.live-header-btn-left {
+    position: absolute;
+    left: 15px;
+    font-size: 22px;
+    color: #fff;
+    cursor: pointer;
+    z-index: 101;
+    padding: 5px; /* 增加点击区域 */
+}
+
+/* 3. 【核心修改】右侧按钮组容器 (刷新 + 返回) */
+.live-header-right-group {
+    position: absolute;
+    right: 15px;
+    display: flex;
+    align-items: center;
+    gap: 15px; /* 两个按钮之间的间距 */
+    z-index: 101;
+}

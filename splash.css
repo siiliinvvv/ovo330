@@ -1,0 +1,105 @@
+/* ============================================================
+   ovoii 开屏 · 手绘粗黑偏矩形 ovoii + 心电图进度
+   底色：纯白 #FFFFFF
+   ============================================================ */
+#loadingOverlay {
+    width: 100%; height: 100vh;
+    background: #FFFFFF !important;
+    display: flex; justify-content: center; align-items: center;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow: hidden; position: fixed; inset: 0; z-index: 10000;
+}
+/* 仅统一盒模型，不重置 margin/padding，避免覆盖下方各板块间距 */
+#loadingOverlay * { box-sizing: border-box; }
+
+.splash-container {
+    position: relative; z-index: 2;
+    display: flex; flex-direction: column; align-items: center;
+    text-align: center;
+    /* 按参考图排布：字样偏上，进度线靠下 */
+    align-self: stretch; padding-top: 24vh;
+}
+
+/* ---- 参考图式粗黑手绘 ovoii：两个 O 为略歪的圆角矩形，笔画一笔一画 ---- */
+.splash-word-wrap {
+    width: min(70vw, 300px);
+    display: flex; justify-content: center; align-items: center;
+}
+.splash-logo {
+    width: 100%; height: auto; overflow: visible;
+    opacity: 0;
+    animation: ovoii_ink_appear .34s ease-out .05s forwards;
+}
+.splash-stroke {
+    fill: none; stroke: #111111;
+    stroke-width: 11; stroke-linecap: round; stroke-linejoin: round;
+}
+.splash-stroke:nth-child(1) { transform: rotate(-2.2deg); transform-origin: 40px 50px; }
+.splash-stroke:nth-child(2) { transform: rotate(2.6deg);  transform-origin: 106px 52px; }
+.splash-stroke:nth-child(3) { transform: rotate(-1.4deg); transform-origin: 175px 50px; }
+.splash-stroke:nth-child(4) { transform: rotate(4deg);    transform-origin: 231px 56px; }
+.splash-stroke:nth-child(5) { transform: rotate(-3deg);   transform-origin: 269px 58px; }
+@keyframes ovoii_ink_appear {
+    from { opacity: 0; filter: blur(5px); transform: translateY(10px) scale(.96); }
+    to   { opacity: 1; filter: blur(0);   transform: translateY(0) scale(1); }
+}
+
+/* ---- 字样下方 AI⭐ ---- */
+#loadingOverlay .ai-tag {
+    margin-top: 28px;
+    display: flex; align-items: center; gap: 5px;
+    font-family: 'Inter', -apple-system, sans-serif;
+    font-size: 15px; color: #9a9a9a; letter-spacing: 3px;
+    opacity: 0; animation: ovoii_splash_fade .28s ease-out .24s forwards;
+}
+#loadingOverlay .ai-star { font-size: 16px; letter-spacing: 0; line-height: 1; }
+
+/* ---- 心电图进度 ---- */
+.progress-wrapper {
+    position: relative; width: min(78vw, 320px);
+    margin-top: clamp(120px, 25vh, 280px);
+}
+/* 打字文案与提示保留 DOM 供脚本使用，但不占据视觉，保持参考图干净 */
+#loadingOverlay .loading-text,
+#loadingOverlay .status-hints { display: none; }
+
+#loadingOverlay .percentage {
+    position: absolute; top: clamp(-150px, -13vh, -60px); right: 0;
+    font-family: 'Caveat', 'Gochi Hand', cursive;
+    font-size: 20px; font-weight: 700; color: #111111;
+    opacity: 0; animation: ovoii_splash_fade .25s ease-out .3s forwards;
+}
+.progress-container { position: relative; width: 100%; height: 48px; }
+.ecg-svg {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%; overflow: visible;
+}
+.ecg-track path {
+    fill: none; stroke: #EAEAEA; stroke-width: 2;
+    vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round;
+}
+.ecg-fill { z-index: 1; clip-path: inset(0 100% 0 0); }
+.ecg-fill path {
+    fill: none; stroke: #1a1a1a; stroke-width: 2.4;
+    vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round;
+    filter: drop-shadow(0 0 2px rgba(0, 0, 0, .18));
+}
+.ecg-dot {
+    position: absolute; z-index: 2; left: 0; top: 62.5%;
+    width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px;
+    border-radius: 50%; background: #FF4D4F;
+    box-shadow: 0 0 0 3px rgba(255, 77, 79, .14), 0 0 10px rgba(255, 77, 79, .55);
+    animation: ovoii_ecg_blink .55s ease-in-out infinite;
+}
+@keyframes ovoii_ecg_blink { 50% { opacity: .45; transform: scale(.78); } }
+
+@keyframes ovoii_splash_fade { to { opacity: 1 } }
+#loadingOverlay .fade-out { animation: ovoii_splash_fadeout .18s ease-out forwards; }
+@keyframes ovoii_splash_fadeout { to { opacity: 0; visibility: hidden; } }
+
+@media (max-width: 768px) {
+    .splash-container { padding-top: 22vh; }
+    .splash-word-wrap { width: 74vw; }
+    .progress-wrapper { width: 80vw; }
+}
+/* ============================================================ */

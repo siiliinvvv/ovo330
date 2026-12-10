@@ -1,0 +1,838 @@
+/* =================================================================== */
+/* START: V2 - 主屏幕分页滑动 (壁纸/Dock栏固定) */
+/* =================================================================== */
+
+/* 1. 主屏幕总容器 (.home-screen) */
+/* 这是修改后的 .home-screen 样式，请用它替换旧的 */
+.home-screen {
+    height: 100%;
+    background-size: cover;
+    background-position: center;
+    padding: 0;
+    display: flex;
+    flex-direction: column; /* 垂直堆叠：滑动区 -> 小圆点 -> Dock栏 */
+    margin-top: 0;
+    position: relative;
+    overflow: hidden; /* 隐藏所有超出部分 */
+}
+
+/* 2. 滑动区域容器 (#home-screen-pager) */
+/* 这是修改后的 #home-screen-pager 样式，请用它替换旧的 */
+#home-screen-pager {
+    flex-grow: 1; /* 关键：让滑动区域占据所有剩余空间 */
+    width: 100%;
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+#home-screen-pager::-webkit-scrollbar {
+    display: none;
+}
+
+/* 3. 单个页面 (.home-screen-page) */
+/* 这是修改后的 .home-screen-page 样式，请用它替换旧的 */
+.home-screen-page {
+    width: 100%;
+    height: 100%;
+    flex-shrink: 0;
+    scroll-snap-align: start;
+    overflow-y: auto; /* 让每一页可以独立上下滚动 */
+    overflow-x: hidden;
+    padding-top: 30px; /* 避开顶部状态栏 */
+}
+/* 单独为第一页添加一些内边距，使其布局更美观 */
+.home-screen-page:first-child {
+    padding-bottom: 20px;
+}
+
+
+/* 4. 分页小圆点 (#home-screen-dots) */
+/* 这是修改后的 #home-screen-dots 样式，请用它替换旧的 */
+
+#home-screen-dots {
+    position: absolute; /* 核心修改1：让小圆点“浮”起来 */
+    bottom: 120px;      /* 核心修改2：精确定位它在屏幕上的垂直位置 */
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    padding: 0; /* 不再需要用padding来控制位置 */
+    z-index: 1;
+}
+
+#home-screen-dots .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.2);
+    transition: background 0.3s ease;
+}
+.qq-dark-mode #home-screen-dots .dot {
+    background: rgba(255, 255, 255, 0.3);
+}
+#home-screen-dots .dot.active {
+    background: black;
+}
+.qq-dark-mode #home-screen-dots .dot.active {
+    background: white;
+}
+
+/* 5. 底部Dock栏 (.bottom-dock) */
+/* 这是修改后的 .bottom-dock 样式，请用它替换旧的 */
+.bottom-dock {
+    /* 移除 position: absolute 和 transform */
+    width: calc(100% - 30px);
+    max-width: 380px;
+    height: 95px;
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    border-radius: 40px;
+    padding: 10px 20px;
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    align-items: center;
+    z-index: 50;
+    flex-shrink: 0; /* 防止被压缩 */
+    margin: 0 auto 0px auto; /* 底部外边距20px，左右自动居中 */
+}
+
+/* =================================================================== */
+/* END: V2 样式结束 */
+/* =================================================================== */
+
+/* =================================================================== */
+/* START: 这是从 桌面.txt 移植并隔离后的完整 CSS */
+/* =================================================================== */
+
+/* 
+ * 核心修改说明:
+ * 1. 原本作用于 <body> 的样式，现在作用于 ID 为 #desktop-page-2 的页面容器。
+ * 2. 移除了不再需要的 #phone-screen 样式。
+ * 3. 为所有其他样式规则添加了 #desktop-page-2 前缀，以防止与 ovoii 项目的原有样式冲突。
+*/
+
+#desktop-page-2 {
+    display: flex;
+    flex-direction: column;
+    gap: 20px; /* 让组件之间有间距 */
+    min-height: 100%;
+    margin: 0;
+    background-color: transparent;
+    font-family: var(--font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+    padding: 43px 20px 20px 20px; /* 为整个页面提供内边距 */
+    box-sizing: border-box;
+}
+
+#desktop-page-2 .card-style {
+    background-color: #f7f7f9;
+    border-radius: 22px;
+    border: 1px solid #f0f0f0;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+}
+
+#desktop-page-2 .placeholder {
+    border: 2px dashed #dcdce1;
+    background-color: transparent;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #b0b0b8;
+    font-size: 14px;
+    box-sizing: border-box;
+}
+
+#desktop-page-2 .image-gallery-placeholder {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    height: 110px;
+}
+
+#desktop-page-2 .placeholder-image {
+    border-radius: 12px;
+    cursor: pointer; /* 新增：让鼠标变成小手形状 */
+    background-size: cover; /* 新增：让背景图铺满 */
+    background-position: center; /* 新增：让背景图居中显示 */
+    transition: transform 0.2s ease; /* 新增：添加一个简单的交互动画 */
+}
+
+#desktop-page-2 .placeholder-image:hover {
+    transform: scale(1.05); /* 新增：鼠标悬停时轻微放大 */
+}
+
+#desktop-page-2 .icon-grid-placeholder {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    justify-items: center;
+}
+
+#desktop-page-2 .spacer {
+    flex-grow: 1;
+}
+
+#desktop-page-2 .custom-widget {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    height: 80px;
+    padding: 0 25px;
+    background-color: #ffffff;
+    border-radius: 40px;
+    border: 1px solid #f0f0f0;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+    box-sizing: border-box;
+}
+
+#desktop-page-2 .widget-input {
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 16px;
+    color: #555;
+    width: 100%;
+    flex-grow: 1;
+    font-family: var(--font-family); 
+}
+
+#desktop-page-2 .widget-input::placeholder {
+    color: #888;
+}
+
+#desktop-page-2 .widget-icons {
+    display: flex;
+    gap: 18px;
+    padding-left: 20px;
+    color: #555;
+    font-size: 22px;
+    align-self: flex-end; /* 修正对齐 */
+    margin-bottom: 8px; /* 修正对齐 */
+}
+
+#desktop-page-2 .widget-icons i {
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+#desktop-page-2 .widget-icons i:hover {
+    color: #000;
+}
+
+#desktop-page-2 .user-profile-area {
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+    padding: 5px 0;
+}
+
+#desktop-page-2 .placeholder-avatar {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+#desktop-page-2 .bio-textarea {
+    flex-grow: 1;
+    height: 80px;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    resize: none;
+    font-family: var(--font-family);
+    font-size: 16px;
+    line-height: 1.6;
+    color: #333;
+}
+
+#desktop-page-2 .bio-textarea::placeholder {
+    color: #888;
+    line-height: 1.6;
+}
+
+#desktop-page-2 .music-search-widget {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    height: 60px;
+    padding: 0 10px;
+    background-color: #ffffff; 
+    border-radius: 30px;
+    border: 1px solid #f0f0f0;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+    box-sizing: border-box;
+}
+
+#desktop-page-2 .music-avatar-placeholder {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+#desktop-page-2 .music-input-area {
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 100%;
+}
+
+#desktop-page-2 .music-input-area textarea {
+    width: 100%;
+    height: 1.5em;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    resize: none;
+    font-family: var(--font-family);
+    font-size: 15px;
+    color: #555;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+#desktop-page-2 .music-input-area textarea::placeholder {
+    color: #888;
+}
+
+#desktop-page-2 .music-input-area i {
+    font-size: 20px;
+    color: #888;
+    cursor: pointer;
+}
+
+/* =================================================================== */
+/* END: 移植的 CSS 结束 */
+/* =================================================================== */
+
+/* --- 这是新增的代码 --- */
+
+/* 
+ * 核心样式：设置第二页图标的大小和颜色
+ * 这个选择器会精确地找到我们新添加的 <i> 标签
+*/
+#desktop-page-2 .icon-grid-placeholder .app-icon-container i {
+    font-size: 25px; /* 控制图标的大小，你可以微调这个数值 */
+    color: #333;   /* 设置图标的颜色 */
+}
+
+/* 
+ * 暗色模式适配：当开启夜间模式时，让图标颜色变为白色
+*/
+.qq-dark-mode #desktop-page-2 .icon-grid-placeholder .app-icon-container i {
+    color: #eee;
+}
+
+/* --- 这是新增的代码 --- */
+
+/*
+ * 核心修复：为第二页的图标容器（.app）设置一个固定的、更小的宽度。
+ * 这会迫使其内部的“白色背景”(app-icon-container)也相应缩小。
+*/
+#desktop-page-2 .icon-grid-placeholder .app {
+    width: 60px;
+}
+
+/* --- 这是新增的代码 --- */
+
+/*
+ * 核心修复：为第二页的四个图标背景强制设置纯白色。
+ * 这个选择器比 .card-style 更具体，所以它的样式会覆盖掉原来的浅灰色。
+*/
+#desktop-page-2 .icon-grid-placeholder .app-icon-container {
+    background-color: white;
+}
+
+/* --- 这是新增的代码 --- */
+
+/*
+ * 核心功能：当图标容器被JS加上了背景图片后，
+ * 就自动隐藏它内部的 <i> 字体图标。
+*/
+#desktop-page-2 .app-icon-container[style*="background-image"] i {
+    display: none;
+}
+
+/* --- 新增：修复热搜详情页的背景颜色 --- */
+
+/* 1. 在亮色模式下，强制背景为纯白色 */
+#xhsTrendDetailView,
+#trendDetailContent {
+    background-color: #ffffff !important;
+}
+
+/* 2. 在暗色模式下，使用主题的深色背景，保持统一 */
+.qq-dark-mode #xhsTrendDetailView,
+.qq-dark-mode #trendDetailContent {
+    background-color: var(--theme-bg, #1c1c1e) !important;
+}
+
+/* --- 新增：修复热搜详情页的导航栏背景颜色 --- */
+
+/* 1. 在亮色模式下，强制导航栏背景为纯白色，并统一下边框颜色 */
+#xhsTrendDetailView .nav-bar {
+    background-color: #ffffff !important;
+    border-bottom-color: #f0f0f0 !important;
+}
+
+/* 2. 在暗色模式下，使用主题的深色导航栏背景和边框，保持统一 */
+.qq-dark-mode #xhsTrendDetailView .nav-bar {
+    background-color: var(--nav-bg, #2c2c2e) !important;
+    border-bottom-color: var(--border-color, #3a3a3c) !important;
+}
+
+/* --- 新增：统一所有导航栏刷新按钮的加载动画 --- */
+.nav-btn.loading svg {
+    animation: spin 1s linear infinite;
+}
+
+/* --- ▼▼▼ 从这里开始粘贴新增的 CSS 代码 ▼▼▼ --- */
+
+/* 时间戳的通用样式 */
+.message-timestamp {
+    font-size: 11px;
+    color: var(--text-secondary, #999);
+    margin-top: 5px;
+    padding: 0 2px;
+}
+
+/* “头像下面”样式所需的包裹容器 */
+.avatar-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+}
+.message.sent .avatar-container {
+    margin: 0 0 0 8px;
+    order: 2;
+}
+.message.received .avatar-container {
+    margin: 0 8px 0 0;
+}
+
+/* 当选择“头像下面”样式时，把原生的头像外边距去掉，交给新容器管理 */
+.avatar-container .chat-avatar {
+    margin: 0 !important;
+}
+
+/* “气泡下面”样式的对齐方式 */
+.message.sent .message-body {
+    align-items: flex-end;
+}
+.message.received .message-body {
+    align-items: flex-start;
+}
+/* --- ▲▲▲ 粘贴到这里结束 ▲▲▲ --- */
+
+/* [V2 修复版] 强制修正用户侧时间戳的显示顺序 */
+.message.sent .avatar-container .chat-avatar {
+    order: 1;
+}
+.message.sent .avatar-container .message-timestamp {
+    order: 2;
+}
+
+/* ▼▼▼ 将这段新增的CSS代码粘贴到 <style> 区域的末尾 ▼▼▼ */
+.avatar-timestamp-seconds-active .avatar-container .message-timestamp {
+    font-size: 9px;                      /* 1. 缩小字体 */
+    width: var(--chat-avatar-size);      /* 2. 宽度与头像保持一致 */
+    text-align: center;                  /* 3. 文本居中 */
+    padding: 0;                          /* 4. 移除左右内边距，确保空间足够 */
+    white-space: nowrap;                 /* 5. 防止意外换行 */
+    overflow: hidden;                    /* 6. 隐藏任何可能溢出的部分 */
+    box-sizing: border-box;
+}
+/* ▲▲▲ 添加到此结束 ▲▲▲ */
+
+/* 新增：用于包裹时间和已读状态的容器 */
+.message-footer-container {
+    display: flex;
+    align-items: center;
+    gap: 0px; /* 控制时间和“已读”之间的间距 */
+    margin-top: 5px; /* 与气泡保持一点距离 */
+}
+
+/* 让我方（sent）发送的消息，时间和已读状态也靠右对齐 */
+.message.sent .message-footer-container {
+    justify-content: flex-end;
+}
+
+/* 确保“已读”和时间戳使用相同的样式 */
+.message-footer-container .message-timestamp {
+    margin-top: 0; /* 移除单个元素的多余边距 */
+}
+
+/* --- [新增] 隐藏头像的核心CSS --- */
+
+/* 隐藏双方头像 */
+#chatScreen.hide-avatars-both .chat-avatar,
+#chatScreen.hide-avatars-both .avatar-container {
+    display: none !important;
+}
+
+/* 只隐藏好友（对方）的头像 */
+#chatScreen.hide-avatars-received .message.received .chat-avatar,
+#chatScreen.hide-avatars-received .message.received .avatar-container {
+    display: none !important;
+}
+
+/* 只隐藏我方（自己）的头像 */
+#chatScreen.hide-avatars-sent .message.sent .chat-avatar,
+#chatScreen.hide-avatars-sent .message.sent .avatar-container {
+    display: none !important;
+}
+
+/* --- [新增] 隐藏头像后的布局微调，防止消息错位 --- */
+#chatScreen.hide-avatars-both .message-body,
+#chatScreen.hide-avatars-received .message.received .message-body,
+#chatScreen.hide-avatars-sent .message.sent .message-body {
+    max-width: 100% !important; /* 允许消息内容占满整行 */
+}
+
+#fanqieApp * {
+
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+#fanqieApp body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, "PingFang SC", "Hirago no Sans GB", sans-serif;
+    background: #f4f5f7;
+    /* padding-top and padding-bottom removed for app integration */
+    min-height: 100vh;
+}
+
+/* 顶部导航容器 */
+#fanqieApp .top-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    background: white;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    transition: transform 0.3s ease-in-out;
+}
+
+#fanqieApp .top-header.hidden {
+    transform: translateY(-100%);
+}
+
+/* Logo和刷新区域 */
+#fanqieApp .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    border-bottom: 1px solid #e8e8e8;
+}
+
+#fanqieApp .logo {
+    font-size: 20px;
+    font-weight: 700;
+    color: #ff6b35;
+    letter-spacing: 0.5px;
+}
+
+#fanqieApp .header-actions {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+}
+
+#fanqieApp .refresh-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #ff6b35;
+    color: white;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 2px 8px rgba(255, 107, 53, 0.3);
+}
+
+#fanqieApp .refresh-btn:active {
+    transform: rotate(180deg);
+    background: #e8512f;
+}
+
+#fanqieApp .search-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #f4f5f7;
+    color: #666;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+#fanqieApp .search-btn:active {
+    background: #e8e8e8;
+}
+
+/* 顶部标签栏 */
+#fanqieApp .top-nav {
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+    background: white;
+    position: relative;
+}
+
+#fanqieApp .top-nav::-webkit-scrollbar {
+    display: none;
+}
+
+#fanqieApp .top-nav-content {
+    display: inline-flex;
+    padding: 0 15px;
+    min-width: 100%;
+    align-items: center;
+}
+
+#fanqieApp .tag-item {
+    padding: 14px 18px;
+    color: #666;
+    text-decoration: none;
+    display: inline-block;
+    font-size: 15px;
+    transition: all 0.3s;
+    position: relative;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+#fanqieApp .tag-item.active {
+    color: #ff6b35;
+    font-weight: 600;
+}
+
+#fanqieApp .tag-item.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 24px;
+    height: 3px;
+    background: #ff6b35;
+    border-radius: 2px;
+}
+
+/* 添加标签按钮 */
+#fanqieApp .add-tag-btn {
+    padding: 8px 12px;
+    margin-left: 10px;
+    background: white;
+    border: 2px dashed #d0d0d0;
+    border-radius: 8px;
+    color: #999;
+    font-size: 14px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.3s;
+    flex-shrink: 0;
+}
+
+#fanqieApp .add-tag-btn:hover {
+    border-color: #ff6b35;
+    color: #ff6b35;
+}
+
+#fanqieApp .add-tag-btn i {
+    font-size: 16px;
+}
+
+/* 内容区域 */
+#fanqieApp .content {
+    padding: 15px;
+}
+
+#fanqieApp .post-card {
+    background: white;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    transition: all 0.3s;
+    cursor: pointer;
+}
+
+#fanqieApp .post-card:active {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+}
+
+#fanqieApp .post-header {
+    padding: 15px 18px;
+    display: flex;
+    align-items: center;
+}
+
+#fanqieApp .avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ff6b35 0%, #ff9d6b 100%);
+    margin-right: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 18px;
+    font-weight: 600;
+    overflow: hidden;
+}
+
+#fanqieApp .avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#fanqieApp .user-info {
+    flex: 1;
+}
+
+#fanqieApp .username {
+    font-size: 15px;
+    color: #333;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+#fanqieApp .post-time {
+    font-size: 12px;
+    color: #999;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+#fanqieApp .more-btn {
+    color: #ccc;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 5px;
+}
+
+#fanqieApp .post-content {
+    padding: 0 18px 15px;
+}
+
+#fanqieApp .post-title {
+    font-size: 17px;
+    color: #222;
+    margin-bottom: 10px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+#fanqieApp .post-text {
+    font-size: 14px;
+    color: #666;
+    line-height: 1.8;
+    margin-bottom: 12px;
+}
+
+#fanqieApp .post-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+#fanqieApp .tag {
+    background: #edf2ef;
+    color: #ff6b35;
+    padding: 5px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+#fanqieApp .post-actions {
+    padding: 12px 18px;
+    display: flex;
+    justify-content: space-around;
+    border-top: 1px solid #f5f5f5;
+}
+
+#fanqieApp .action-btn {
+    display: flex;
+    align-items: center;
+    color: #999;
+    font-size: 14px;
+    gap: 6px;
+    cursor: pointer;
+    padding: 8px 15px;
+    border-radius: 20px;
+    transition: all 0.3s;
+    font-weight: 500;
+}
+
+#fanqieApp .action-btn i {
+    font-size: 18px;
+}
+
+#fanqieApp .action-btn:active {
+    background: #f8f8f8;
+}
+
+#fanqieApp .action-btn.active {
+    color: #ff6b35;
+}
+
+/* 底部导航栏 */
+#fanqieApp .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid #e8e8e8; display: flex; justify-content: space-around; padding: 8px 0 12px; z-index: 100; box-shadow: 0 -2px 8px rgba(0,0,0,0.04); transition: transform 0.3s ease-in-out; }
+#fanqieApp .bottom-nav.hidden { transform: translateY(100px); }
+#fanqieApp .nav-item { flex: 1; text-align: center; text-decoration: none; color: #999; display: flex; flex-direction: column; align-items: center; padding: 5px 0; transition: all 0.3s; cursor: pointer; }
+#fanqieApp .nav-item.active { color: #ff6b35; }
+#fanqieApp .nav-icon { font-size: 22px; margin-bottom: 4px; transition: all 0.3s; }
+#fanqieApp .nav-item.active .nav-icon { transform: scale(1.1); }
+#fanqieApp .nav-label { font-size: 11px; font-weight: 500; }
+#fanqieApp .nav-item.publish { position: relative; }
+#fanqieApp .nav-item.publish .nav-icon { width: 50px; height: 50px; background: linear-gradient(135deg, #ff6b35 0%, #ff9d6b 100%); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-top: -30px; box-shadow: 0 4px 16px rgba(255, 107, 53, 0.35); border: 4px solid white; }
+#fanqieApp .nav-item.publish .nav-label { margin-top: 8px; }
+
+/* 动画 */
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+#fanqieApp .fa-spin { animation: spin 1s linear infinite; }
+#fanqieApp .refresh-btn.loading i { animation: spin 1s linear infinite; }
+
+/* 弹窗 */
+#fanqieApp .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+#fanqieApp .modal.show { display: flex; }
+#fanqieApp .modal-content { background: white; border-radius: 12px; padding: 24px; width: 85%; max-width: 400px; box-shadow: 0 8px 32px rgba(0,0,0,0.2); }
+#fanqieApp .modal-title { font-size: 18px; font-weight: 600; margin-bottom: 20px; color: #333; }
+#fanqieApp .modal-input { width: 100%; padding: 12px; border: 2px solid #e8e8e8; border-radius: 8px; font-size: 15px; margin-bottom: 20px; transition: all 0.3s; }
+#fanqieApp .modal-input:focus { outline: none; border-color: #ff6b35; }
+#fanqieApp .modal-buttons { display: flex; gap: 12px; }
+#fanqieApp .modal-btn { flex: 1; padding: 12px; border: none; border-radius: 8px; font-size: 15px; font-weight: 500; cursor: pointer; transition: all 0.3s; }
+#fanqieApp .modal-btn.cancel { background: #f4f5f7; color: #666; }
+#fanqieApp .modal-btn.confirm { background: #ff6b35; color: white; }
+#fanqieApp .modal-btn:active { transform: scale(0.98); }

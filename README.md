@@ -1,0 +1,103 @@
+# EPhone
+
+一个纯前端运行的「手机模拟器」网页应用：主屏小组件、聊天角色扮演、同人论坛、社交信息流（小红书）、邮件、记账、番茄钟等模块都装在这台「手机」里。所有数据存在浏览器本地，不需要后端。
+
+## 快速开始
+
+```bash
+# 任选一种方式启动静态服务（必须用 http，不要直接双击 index.html）
+python -m http.server 8080
+# 或
+npx serve .
+```
+
+打开 `http://127.0.0.1:8080/index.html`。
+
+> 直接 `file://` 打开会因为浏览器对 `localStorage` / `IndexedDB` / `Service Worker` 的同源限制而部分功能失效，建议始终走本地服务。
+
+## 目录结构
+
+```
+index.html            单页应用骨架（主屏 + 各功能屏）
+style.css             主样式（含各模块历史样式）
+white-base.css        纯白底色补丁
+clarity-fix.css       文字/边框清晰度修正
+frame.css             设备外框：桌面端居中呈现 390×844 手机，手机端全屏
+splash.css / .js      开屏动画
+script.js             主逻辑（混淆打包，勿手改）
+auto-refresh.js       Service Worker 更新检测（交互中不打断，改为提示刷新）
+img-fallback.js       图片加载失败兜底（换成本地同风格图）
+sw.js                 Service Worker：核心文件网络优先 + 静态资源缓存优先
+manifest.json         PWA 清单
+
+xhs/                  小红书模块
+  xhs-app.css         样式（全部 #xhs-app 作用域隔离）
+  xhs-bridge.js       适配层：状态/存储/AI 通道/弹窗
+  xhs-core.js         业务逻辑：时间线、详情、热搜、私信、个人主页
+  xhs-icon.svg        应用图标
+
+fanqie/               同人论坛（iframe 内嵌）
+vendor/               本地化的第三方依赖（见下）
+assets/               图标与演示图
+  app-icons/          应用图标（主屏用）
+  demo/               演示照片与头像（SVG，替换失效外链图床）
+```
+
+## 第三方依赖（全部本地化）
+
+早期版本从 jsDelivr / cdnjs / unpkg / GitHub Pages 加载依赖，其中 **jsDelivr 在部分网络环境下不可达**，会导致图标字体、图片压缩、X 应用整块失效。现在统一放在 `vendor/`：
+
+| 文件 | 用途 |
+|---|---|
+| `dexie.min.js` | IndexedDB 封装（聊天数据） |
+| `pp.js` | X（推特）风格社交应用（第三方，混淆） |
+| `html2canvas.min.js` / `jszip.min.js` | 导出、截图 |
+| `tone.js` | 音乐/音效 |
+| `mammoth.browser.min.js` | 导入 docx |
+| `crypto-js.min.js` | 加密工具 |
+| `browser-image-compression.js` | 上传图片压缩 |
+| `streamsaver.js` | 大文件下载 |
+| `echarts.min.js` / `pako.min.js` / `pinyin-pro.js` | 论坛图表、压缩、拼音 |
+| `remixicon/` | 图标字体（woff2 本地，CSS 已改写指向本地） |
+| `fontawesome/` | 论坛图标 |
+
+升级依赖时替换 `vendor/` 内文件即可，`index.html` / `fanqie/index.html` 只引用本地路径。
+
+## 数据存储
+
+| 数据 | 位置 |
+|---|---|
+| 小红书模块状态 | `localStorage['xhs_state_v1']` |
+| 聊天 / 角色 / API 配置 | IndexedDB（Dexie，表 `chats` / `apiConfig`） |
+| 其他应用设置 | `localStorage` 各命名空间 |
+
+**AI 配置**：在「API 设置」里填写 `proxyUrl`、`apiKey`、`model`，写入 Dexie 的 `apiConfig` 表（`id: 'main'`）。小红书模块启动时会自动读取这份配置。
+
+> 安全说明：`apiKey` 只保存在内存与 IndexedDB 中，**不会**被写进 `localStorage`（`xhs-bridge.js` 的 `storageSnapshot()` 会剔除）。早期版本曾把它明文复制到 localStorage，现已迁移并清除。
+
+## 小红书模块说明
+
+界面结构来自同系列的 OVOii 项目，数据层与 AI 层按 EPhone 的运行时重写：
+
+- 页面容器为 `#xhs-app`，与主应用的 `.screen` 切换机制兼容；
+- 样式全部加 `#xhs-app` 前缀，不会污染其他模块；
+- 帖子/评论/热搜/私信内容由 AI 生成，生成结果落 localStorage；
+- 匿名模式：发帖显示为「匿名用户」；角色自动发帖：停留在小红书页时每 5 分钟一条；
+- 图片上传先经 `browser-image-compression` 压缩（头像 ≤480px、配图 ≤1280px），避免超出 localStorage 配额；真的写不下时会自动压缩/降级并提示，不再静默丢数据。
+
+## 设备外框（frame.css）
+
+- 手机端（宽度 < 560px）：全屏铺满，和原生 App 一致；
+- 桌面/平板端：`body` 本身作为 390×844 的设备外框居中显示，所有 `.screen` 自动收敛进外框，固定定位的浮层也改为 `absolute`；
+- 不需要外框时，删除 `index.html` 里 `frame.css` 的 `<link>` 即可回滚。
+
+## 已知限制
+
+- `script.js` 为混淆产物，逻辑改动需在其源码工程进行；
+- `vendor/pp.js` 是第三方应用，内部仍有若干失效图床地址，由 `img-fallback.js` 兜底为本地占位图；
+- 小红书模块未迁移 OVOii 的离线小剧场、情侣联动等深度玩法；
+- 无 AI 生图能力，帖子只支持文字 + 用户上传图片。
+
+## 变更记录
+
+- **2026-12-10**：依赖全部本地化；修复图标字体、失效图片、`toast` 未定义、弹窗无遮罩、回复栏溢出、私信页头部重复、数字随机跳动、`apiKey` 落盘、IndexedDB 阻塞卡死、页面中途自动刷新；新增设备外框与图片兜底；清理 41 项备份/截图/死文件（移至同级 `03-330-清理备份-20261210`）。

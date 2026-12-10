@@ -1,0 +1,99 @@
+/* ============================================================
+   ovoii · 全局纯白底色补丁
+   独立模块：所有界面的“底色”统一为 #FFFFFF（含开屏与暗色模式）
+   可用入口文件里删除本 link 来整体撤销
+   ============================================================ */
+
+html, body {
+    background: #FFFFFF !important;
+}
+
+/* 手机外壳 / 全局容器 */
+.phone,
+.phone.qq-dark-mode,
+body.qq-dark-mode,
+#phoneApp,
+#app,
+.app-container {
+    background: #FFFFFF !important;
+}
+
+/* 基础色变量：所有使用 var(--theme-bg) 的界面随之变白 */
+:root {
+    --theme-bg: #FFFFFF !important;
+    --bg-primary: #FFFFFF !important;
+    --bg-default: #FFFFFF !important;
+    --nav-bg: #FFFFFF !important;
+    --chat-bg: #FFFFFF !important;
+    --lovers-acc-bg: #FFFFFF !important;
+}
+
+/* 暗色模式下同样保持纯白底，文字改回深色保证可读 */
+.qq-dark-mode {
+    --theme-bg: #FFFFFF !important;
+    --nav-bg: #FFFFFF !important;
+    --bg-primary: #FFFFFF !important;
+    --bg-default: #FFFFFF !important;
+    --bg-hover: #F5F5F5 !important;
+    --bg-selected: #EEEEEE !important;
+    --chat-bg: #FFFFFF !important;
+    --lovers-acc-bg: #FFFFFF !important;
+    --text-color: #000000 !important;
+    --text-secondary: #666666 !important;
+    --border-color: #E5E5E5 !important;
+    --border-light: #EEEEEE !important;
+}
+
+/* 各功能页面的底层容器 */
+.page,
+.screen,
+[id$="Screen"],
+.main-content,
+.content-area,
+.qq-content,
+.discover-content,
+.profile-content,
+.settings-content,
+.xhs-content,
+.chat-container,
+#qqApp.has-global-bg .page,
+.qq-dark-mode#qqApp.has-global-bg .page,
+.qq-dark-mode .page,
+.qq-dark-mode .screen,
+.qq-dark-mode [id$="Screen"],
+.qq-dark-mode .qq-content,
+.qq-dark-mode .discover-content,
+.qq-dark-mode .profile-content,
+.qq-dark-mode .settings-content {
+    background: #FFFFFF !important;
+}
+
+/* 暗色模式下常见硬编码深色底 */
+.qq-dark-mode .xhs-bottom-nav,
+.qq-dark-mode #xhsHomeView,
+.qq-dark-mode #xhsMeView,
+.qq-dark-mode .settings-content.bw-style,
+.qq-dark-mode .account-header,
+.qq-dark-mode .acc-bottom-nav,
+.qq-dark-mode .acc-input-panel,
+.qq-dark-mode #acc-stats-view,
+.qq-dark-mode .stats-header,
+.qq-dark-mode .bill-filter-bar,
+.qq-dark-mode .uc-replay-header,
+.qq-dark-mode .uc-interview-section {
+    background-color: #FFFFFF !important;
+}
+
+/* 开屏底色（内联样式之外的兜底） */
+#loadingOverlay { background: #FFFFFF !important; }
+
+/* ============================================================
+   移动端 QQ 界面整体上移 0.8cm
+   仅作用于承载 QQ 系界面的 .phone 容器；番茄/小红书等独立界面
+   在 .phone 之外，不受影响。开屏为兄弟节点，同样不受影响。
+   删除本段即可恢复原位。
+   ============================================================ */
+.phone {
+    transform: translateY(-0.8cm) !important;
+}
+

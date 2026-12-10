@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 460" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#D5E3EC"/><stop offset="0.55" stop-color="#F2E7D5"/><stop offset="1" stop-color="#FAF7F2"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.72" cy="0.28" r="0.42">
+      <stop offset="0" stop-color="#FFF6E4" stop-opacity="0.95"/><stop offset="1" stop-color="#FFF6E4" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shaft" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="460" fill="url(#sky)"/>
+  <rect width="1200" height="460" fill="url(#sun)"/>
+  <g stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="6">
+    <line x1="300" y1="0" x2="300" y2="460"/><line x1="0" y1="300" x2="1200" y2="300"/>
+  </g>
+  <polygon points="300,0 520,0 300,300 300,300" fill="url(#shaft)"/>
+  <polygon points="300,300 900,300 620,460 300,460" fill="url(#shaft)" opacity="0.7"/>
+  <g opacity="0.5" fill="#33312D">
+    <rect x="60" y="330" width="150" height="130" rx="6" fill="#E4D9C8"/>
+    <rect x="86" y="300" width="30" height="40" rx="6" fill="#D9CBB6"/>
+  </g>
+</svg>

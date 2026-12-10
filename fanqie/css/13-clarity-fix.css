@@ -1,0 +1,57 @@
+/* ============================================================
+ * clarity-fix.css —— 文字与容器边缘清晰度统一修正
+ * 原则：只改变"渲染方式"，不改变任何容器的尺寸、位移、布局。
+ * 成因：iOS Safari 上 backdrop-filter / 半透明合成层会把文字与
+ *       0.5px 边框栅格化，出现发虚、毛边。
+ * ============================================================ */
+
+/* 1) 全局字体抗锯齿：让字面更锐利，不影响盒模型 */
+html, body {
+    -webkit-font-smoothing: antialiased !important;
+    -moz-osx-font-smoothing: grayscale !important;
+    text-rendering: optimizeLegibility !important;
+}
+
+/* 2) 顶部栏 / 导航 / 卡片：移除毛玻璃合成层，保持原有纯白底 */
+#phone-screen .header,
+#phone-screen .qzone-header,
+#fanqieApp .header-top,
+#fanqieApp .top-nav,
+#fanqieApp .fq-search-box,
+#fanqieApp .fq-category-btn,
+#fanqieApp .tag-item,
+#fanqieApp .logo,
+#fanqieApp .header-actions,
+#x-social-screen .xs-header,
+#x-social-screen .xs-bottom-nav {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    -webkit-font-smoothing: antialiased !important;
+    -moz-osx-font-smoothing: grayscale !important;
+    text-rendering: optimizeLegibility !important;
+}
+
+/* 3) 0.5px 边框在移动端会渲染成半像素而发虚，改 1px（不改变外框尺寸） */
+.fanqie-board-bar {
+    border-bottom: 1px solid #e5e5e5 !important;
+}
+
+/* 4) 统一文字渲染细化，避免子像素模糊（不改变大小与位移） */
+#fanqieApp .fq-search-input,
+#fanqieApp .fq-search-input::placeholder,
+#fanqieApp .fq-search-icon,
+#fanqieApp .fq-category-btn,
+#fanqieApp .fq-category-btn i,
+#fanqieApp .logo,
+#fanqieApp .logo i {
+    -webkit-font-smoothing: antialiased !important;
+    -moz-osx-font-smoothing: grayscale !important;
+    text-rendering: geometricPrecision !important;
+}
+
+/* 5) 全局禁用毛玻璃合成层：项目底色为纯白，去掉后观感几乎不变，
+      但可彻底避免 iOS 上文字与边界被栅格化发虚。不改变任何尺寸与位移。 */
+* {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}

@@ -1,0 +1,94 @@
+/* ============================================================
+ * frame.css —— 设备外框与整体布局框架
+ *
+ * 解决的问题：
+ *   1) 手机端：保持全屏铺满（100% / 100vh 的原行为不变）。
+ *   2) 桌面/平板端：原来 #phone-screen 与所有 .screen 都是
+ *      width:100%; height:100vh，在 1280×800 上被拉伸成
+ *      "巨大的平板界面"，图标与字距全部失衡。
+ *      这里把 body 本身当作设备外框：给定 390×844 的尺寸与圆角，
+ *      由于 .screen 全部是 body 的绝对定位子元素，它们会自动
+ *      收敛进外框，无需改动任何 DOM 结构。
+ *   3) 固定定位的浮层（弹窗/开屏/论坛）在外框模式下改为 absolute，
+ *      避免"浮层跑出手机"。
+ *
+ * 撤销方式：删除 index.html 中对本文件的 <link> 即可回到原状。
+ * ============================================================ */
+
+:root {
+    --device-w: 390px;
+    --device-h: 844px;
+    --device-radius: 34px;
+    --device-bezel: #f7f6f3;
+}
+
+/* 只在"足够大"的视口启用外框，手机竖屏仍为全屏 */
+@media (min-width: 560px) and (min-height: 600px) {
+    html {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background:
+            radial-gradient(120% 80% at 50% -10%, #FBFAF7 0%, #F0EEE9 45%, #E4E1DA 100%);
+    }
+
+    body {
+        position: relative;
+        width: min(var(--device-w), calc(100vw - 72px));
+        height: min(var(--device-h), calc(100vh - 72px));
+        border-radius: var(--device-radius);
+        overflow: hidden;
+        background: #ffffff;
+        isolation: isolate;
+        /* 1px 内描边 + 轻投影 + 大范围柔光，模拟真实设备而非"网页卡片" */
+        box-shadow:
+            0 0 0 1px rgba(0, 0, 0, 0.07),
+            0 1px 2px rgba(0, 0, 0, 0.04),
+            0 24px 48px -16px rgba(0, 0, 0, 0.22),
+            0 60px 120px -40px rgba(0, 0, 0, 0.28);
+    }
+
+    /* 外框内的页面铺满外框，而不是铺满视口 */
+    #phone-screen {
+        height: 100%;
+        border-radius: inherit;
+    }
+
+    /* 所有 .screen 是 body 的绝对定位子元素，外框即它们的容器 */
+    .screen {
+        border-radius: 30px;
+    }
+
+    /* 固定定位的浮层：收敛到外框内 */
+    #loadingOverlay,
+    #custom-modal-overlay,
+    #transfer-modal,
+    #fanqie-board-overlay,
+    #battery-alert-modal,
+    #photo-viewer-modal,
+    #character-profile-modal,
+    #update-notice-modal {
+        position: absolute !important;
+    }
+
+    /* 同人论坛内嵌页：跟随外框尺寸，不再撑到视口 */
+    .fanqie-board-shell {
+        width: min(390px, 100%);
+        height: min(820px, 100%);
+        border-radius: 22px;
+    }
+
+    /* 外框模式下隐藏浏览器滚动条带来的视觉噪点 */
+    html,
+    body {
+        overflow: hidden;
+    }
+}
+
+/* 极矮的桌面窗口（如分屏）：退化为全屏，避免外框被压成一条 */
+@media (min-width: 560px) and (max-height: 599px) {
+    html,
+    body {
+        background: #ffffff;
+    }
+}

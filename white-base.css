@@ -1,0 +1,43 @@
+/* ============================================================
+   EPhone · 全局纯白底色补丁（浅色模式）
+   目标：所有界面「底色」默认为纯白 #FFFFFF（含主页）。
+   原则：
+   1) 只改「页面级底色」，不改输入框/按钮/图标盒等组件背景，
+      以保留界面层次与可读性；
+   2) 不改 .dark-mode 夜间模式——那是用户主动选择的外观，属自定义范畴；
+   3) 不覆盖用户自定义壁纸：主页壁纸由脚本写内联 backgroundImage，
+      优先级高于本文件的普通 CSS 规则，自定义照常生效；
+   4) 整体可撤销：从 index.html 删除本文件的 <link> 即可。
+   ============================================================ */
+
+/* 手机外框区域 / 根容器底色 */
+html, body { background-color: #ffffff !important; }
+#phone-screen { background-color: #ffffff; }
+
+/* 主页：脚本已写内联纯白；这里仅作兜底，不覆盖内联自定义壁纸 */
+#home-screen {
+    background-color: #ffffff;
+    background-image: none;
+}
+
+/* 各类设置页 / 内容页的页面级底色（浅色模式） */
+#chat-settings-screen,
+#chat-settings-screen .header,
+#api-settings-screen.ios-settings-screen,
+#api-settings-screen .header,
+#wallpaper-screen,
+#wallpaper-screen .header,
+#character-selection-screen,
+#char-browser-article-screen,
+#char-memo-list,
+#char-diary-list,
+#char-memo-detail-screen .form-container,
+#char-diary-detail-screen {
+    background-color: #ffffff !important;
+}
+
+/* 浏览器页面底色 */
+#browser-screen,
+#browser-content {
+    background-color: #ffffff;
+}
