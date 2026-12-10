@@ -2,6 +2,12 @@
  * desktop.css —— 桌面端（宽屏）布局
  * 目标：不再模拟手机外框，应用铺满浏览器窗口，并按宽屏重排。
  * 手机端（<900px）完全不加载本文件的任何规则。
+ *
+ * 结构：
+ *   第 1 节  首页宽屏重排
+ *   第 2 节  应用页内容栏（900px）与顶栏同宽约束
+ *   第 3 节  桌面端「应用面板」外壳（v3 新增）
+ *   第 4 节  小红书左侧导航 + 双列信息流
  * ============================================================ */
 
 @media (min-width: 900px) {
@@ -314,6 +320,117 @@
     margin-left: auto;
     margin-right: auto;
     box-sizing: border-box;
+  }
+
+  /* ==========================================================
+   * 第 3 节 桌面端「应用面板」外壳
+   *
+   * 问题：应用页只是「手机版塞进 900px 竖条、居中浮在白纸上」。
+   *   窗口两侧是纯白、内容栏也是纯白，栏体没有边界，视觉上就是
+   *   一根孤零零的工具条漂在空白里；空数据的页面更是「一片白 +
+   *   一行灰字」，完全不像桌面应用。
+   *
+   * 做法：页面铺浅灰底，900px 内容栏背后垫一张白纸（左右发丝线 +
+   *   柔和投影），顶栏成为这张纸的标题栏，底栏成为它的页脚。
+   *   整页因此读作「一个居中的应用窗口」，而不是「被拉宽的手机页」。
+   *
+   * 不套面板的页面：
+   *   #home-screen        桌面首页自己就是一整屏拼贴
+   *   #xhs-app            小红书有自己的左侧导航栏版式
+   *   #auction-screen     深色拍卖厅整幅出血
+   *   #werewolf-game-screen 深色游戏界面
+   *   #video-call-screen  全屏通话
+   * （支付宝的品牌蓝块仍是整幅出血，但蓝块以下的内容按面板走，
+   *   否则卡片区会落在灰底上、与其它页面不一致。）
+   * ========================================================== */
+
+  #phone-screen {
+    background: #e9ebef !important;
+  }
+
+  /* 白纸用「背景渐变」画在屏幕自己身上，而不是伪元素：
+     .screen 是盖在 #home-screen 之上的不透明层，把它改成透明会让
+     首页从下面透出来；用伪元素 + 负 z-index 又会被屏幕自身底色挡住。
+     硬停（hard stop）在 50%±450px 处切出「灰 | 白 | 灰」三段，
+     两条 1px 发丝线分别落在 451px 处，正好是内容栏的左右边界。 */
+  .screen:not(#home-screen):not(#xhs-app):not(#auction-screen):not(#werewolf-game-screen):not(#video-call-screen) {
+    background: linear-gradient(90deg,
+      #e9ebef 0,
+      #e9ebef calc(50% - 451px),
+      #e3e6ea calc(50% - 451px),
+      #e3e6ea calc(50% - 450px),
+      #ffffff calc(50% - 450px),
+      #ffffff calc(50% + 450px),
+      #e3e6ea calc(50% + 450px),
+      #e3e6ea calc(50% + 451px),
+      #e9ebef calc(50% + 451px),
+      #e9ebef 100%) !important;
+  }
+
+  /* 夜间模式：面板配色跟着翻深，否则深色内容压在白纸上会很刺眼 */
+  #phone-screen.dark-mode {
+    background: #0e0f11 !important;
+  }
+
+  #phone-screen.dark-mode .screen:not(#home-screen):not(#xhs-app):not(#auction-screen):not(#werewolf-game-screen):not(#video-call-screen) {
+    background: linear-gradient(90deg,
+      #0e0f11 0,
+      #0e0f11 calc(50% - 451px),
+      #2b2c30 calc(50% - 451px),
+      #2b2c30 calc(50% - 450px),
+      #1c1c1e calc(50% - 450px),
+      #1c1c1e calc(50% + 450px),
+      #2b2c30 calc(50% + 450px),
+      #2b2c30 calc(50% + 451px),
+      #0e0f11 calc(50% + 451px),
+      #0e0f11 100%) !important;
+  }
+
+  #phone-screen.dark-mode .screen:not(#home-screen):not(#xhs-app):not(#auction-screen):not(#werewolf-game-screen):not(#video-call-screen) > .header,
+  #phone-screen.dark-mode .screen:not(#home-screen):not(#xhs-app) > .qzone-header,
+  #phone-screen.dark-mode .screen:not(#home-screen):not(#xhs-app) > .gr-header,
+  #phone-screen.dark-mode .screen:not(#home-screen):not(#xhs-app) > .mail-header,
+  #phone-screen.dark-mode .screen:not(#home-screen):not(#xhs-app) > .mail-detail-header,
+  #phone-screen.dark-mode .screen:not(#home-screen):not(#xhs-app) > .x-top-bar {
+    border-bottom-color: #2b2c30;
+  }
+
+  /* 顶栏作为面板标题栏：补一条分隔线，和下方的白纸接住 */
+  .screen:not(#home-screen):not(#xhs-app):not(#auction-screen):not(#werewolf-game-screen):not(#video-call-screen) > .header,
+  .screen:not(#home-screen):not(#xhs-app) > .qzone-header,
+  .screen:not(#home-screen):not(#xhs-app) > .gr-header,
+  .screen:not(#home-screen):not(#xhs-app) > .mail-header,
+  .screen:not(#home-screen):not(#xhs-app) > .mail-detail-header,
+  .screen:not(#home-screen):not(#xhs-app) > .x-top-bar {
+    border-bottom: 1px solid #eceef1;
+  }
+
+  /* 邮箱列表容器在 style.css 里带 !important 的 margin:0，
+     会把上面这条「居中限宽」顶掉，导致桌面端列表贴在窗口左边 */
+  #email-list.mail-list-container {
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
+  /* QQ 各标签页自带不透明底色（收藏 #f9f9f9 等），会把面板的白纸盖掉，
+     整屏变成一片浅灰、看不出内容栏边界。桌面端统一让底色走面板。 */
+  #chat-list-screen .chat-list-view {
+    background: transparent !important;
+  }
+
+  /* TA 的手机里的各页同理：.char-screen 自带白底，会盖掉面板。
+     char-home-screen 是拼贴式主页，保留它自己的底色。 */
+  #character-phone-screen .char-screen:not(#char-home-screen) {
+    background: transparent !important;
+  }
+
+  /* 底栏作为面板页脚：和内容之间补一条发丝线 */
+  .screen:not(#home-screen):not(#xhs-app) > #chat-list-bottom-nav,
+  .screen:not(#home-screen):not(#xhs-app) > #mail-action-bar,
+  .screen:not(#home-screen):not(#xhs-app) > #cart-footer,
+  .screen:not(#home-screen):not(#xhs-app) > #shopping-action-bar,
+  .screen:not(#home-screen):not(#xhs-app) > #product-detail-footer {
+    border-top: 1px solid #eceef1;
   }
 }
 

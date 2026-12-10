@@ -554,7 +554,9 @@
   top: 74px;
   left: 0;
   right: 0;
-  bottom: calc(49px + env(safe-area-inset-bottom, 0px));
+  /* 底部让出的高度必须与底栏实际高度一致（52px + 安全区），
+     否则底栏与内容之间会露出一条空隙 */
+  bottom: calc(52px + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   background: var(--theme-bg, #f7f7f7);
   display: none;
@@ -1319,8 +1321,13 @@
 #xhs-app { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; }
 #xhs-app .modal.show { display: flex; }
 #xhs-app .xhs-content-view.active { display: block; }
-#xhs-app .xhs-bottom-nav { position: absolute; bottom: 0; left: 0; right: 0; height: 52px; display: flex; }
-#xhs-app #newPostFab { position: absolute; right: 16px; bottom: 66px; z-index: 30; }
+/* 底栏高度必须把底部安全区算进去。
+   原写法 height:52px 与上面的 padding-bottom:env(safe-area-inset-bottom)
+   叠加后，在 iPhone 上内容盒只剩 52-34=18px，五个图标被挤到栏体最上沿、
+   下方空出一整条 —— 就是「底部栏按钮太贴上侧」。
+   改成 calc 后：可用高度恒为 52px，安全区额外加在下方。 */
+#xhs-app .xhs-bottom-nav { position: absolute; bottom: 0; left: 0; right: 0; height: calc(52px + env(safe-area-inset-bottom, 0px)); display: flex; }
+#xhs-app #newPostFab { position: absolute; right: 16px; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); z-index: 30; }
 #xhs-app .xhs-timeline-container { display: none; }
 #xhs-app .xhs-timeline-container.active { display: block; }
 #xhs-app .post-item { display: flex; gap: 10px; padding: 12px 15px; border-bottom: 1px solid var(--border-light, #eee); cursor: pointer; background: #fff; }

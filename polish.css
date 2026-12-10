@@ -336,3 +336,128 @@
         padding: 0 28px !important;
     }
 }
+
+/* ============================================================
+ * 6) 空态：图标 + 标题 + 说明
+ *
+ * 背景：消息、相册、邮箱、待办、角色、世界书等列表在没有数据时，
+ *   容器里什么都没有（或只有一行灰色小字）。桌面端 900px 的内容栏
+ *   里只漂着一句话，看起来像「页面没渲染完」，是「桌面端不适配」的
+ *   主要观感来源。
+ *
+ * 结构由 empty-state.js 插入（<div class="es-empty">），这里只管样式：
+ *   容器变空时会被加上 .es-empty-host，改成纵向居中排列。
+ * ============================================================ */
+.es-empty-host {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 40px 24px !important;
+    min-height: 240px;
+    text-align: center;
+}
+
+/* 作为 flex 子项时自动吃掉剩余高度，空态在剩余空间里居中 */
+#chat-list.es-empty-host,
+#email-list.es-empty-host,
+#cart-items-list.es-empty-host,
+#todo-list-container.es-empty-host,
+#douban-posts-list.es-empty-host {
+    flex: 1 1 auto;
+}
+
+/* 作为普通块级子项时（父级高度确定），用 100% 撑满，
+   否则空态会贴在内容区顶部、下面留一大片白 */
+#album-grid-page.es-empty-host,
+#character-grid.es-empty-host,
+#world-book-content-container.es-empty-host,
+#char-amap-list.es-empty-host,
+#char-chat-list.es-empty-host {
+    min-height: max(240px, 100%);
+}
+
+.es-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+}
+
+.es-badge {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f4f5f7;
+    color: #c4c9d0;
+}
+
+.es-ic {
+    width: 28px;
+    height: 28px;
+}
+
+.es-title {
+    margin: 16px 0 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: #71777f;
+    letter-spacing: 0.01em;
+}
+
+.es-hint {
+    margin: 8px 0 0;
+    max-width: 280px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #a3a9b1;
+}
+
+/* 夜间模式：跟着深色底走，不要出现一块亮白圆 */
+#phone-screen.dark-mode .es-badge {
+    background: #26262a;
+    color: #5b6067;
+}
+
+#phone-screen.dark-mode .es-title {
+    color: #b6bbc2;
+}
+
+#phone-screen.dark-mode .es-hint {
+    color: #7c828a;
+}
+
+/* 桌面端：空态在整块内容区里垂直居中，不再贴着顶栏下面 */
+@media (min-width: 900px) {
+    .es-empty-host {
+        min-height: 420px;
+    }
+
+    #album-grid-page.es-empty-host,
+    #character-grid.es-empty-host,
+    #world-book-content-container.es-empty-host,
+    #char-amap-list.es-empty-host,
+    #char-chat-list.es-empty-host {
+        min-height: max(420px, 100%);
+    }
+
+    .es-badge {
+        width: 72px;
+        height: 72px;
+    }
+
+    .es-ic {
+        width: 32px;
+        height: 32px;
+    }
+
+    .es-title {
+        margin-top: 18px;
+        font-size: 16px;
+    }
+}
