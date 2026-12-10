@@ -1151,7 +1151,18 @@
   border-top-color: #f0f0f0 !important;
 }
 
-#xhs-app #xhsHomeView, #xhs-app #xhsMeView {
+/* 模块根容器与子页面统一白底：任何没被视图盖住的缝隙都不会再露出灰底，
+   否则在白色底栏上方会看到一条灰线，像是「底栏上侧有空隙」。 */
+#xhs-app .page {
+  background: #ffffff;
+}
+
+/* 五个主视图统一白底：底栏是白色，若内容区是灰底就会在底栏上方露出一条灰带 */
+#xhs-app #xhsHomeView,
+#xhs-app #xhsMeView,
+#xhs-app #xhsMessagesView,
+#xhs-app #xhsSearchView,
+#xhs-app #xhsNotificationsView {
   background-color: #ffffff !important;
 }
 
