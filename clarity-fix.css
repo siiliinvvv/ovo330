@@ -1,0 +1,137 @@
+/* ============================================================
+ * clarity-fix.css —— 文字与容器边缘清晰度统一修正
+ * 原则：只改变"渲染方式"，不改变任何容器的尺寸、位移、布局。
+ * 成因：iOS Safari 上 backdrop-filter / 半透明合成层会把文字与
+ *       0.5px 边框栅格化，出现发虚、毛边。
+ * ============================================================ */
+
+/* 1) 全局字体抗锯齿：让字面更锐利，不影响盒模型 */
+html, body {
+    -webkit-font-smoothing: antialiased !important;
+    -moz-osx-font-smoothing: grayscale !important;
+    text-rendering: optimizeLegibility !important;
+}
+
+/* 2) 顶部栏 / 导航 / 卡片：移除毛玻璃合成层，保持原有纯白底 */
+#phone-screen .header,
+#phone-screen .qzone-header,
+#fanqieApp .header-top,
+#fanqieApp .top-nav,
+#fanqieApp .fq-search-box,
+#fanqieApp .fq-category-btn,
+#fanqieApp .tag-item,
+#fanqieApp .logo,
+#fanqieApp .header-actions,
+#x-social-screen .xs-header,
+#x-social-screen .xs-bottom-nav {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    -webkit-font-smoothing: antialiased !important;
+    -moz-osx-font-smoothing: grayscale !important;
+    text-rendering: optimizeLegibility !important;
+}
+
+/* 3) 0.5px 边框在移动端会渲染成半像素而发虚，改 1px（不改变外框尺寸） */
+.fanqie-board-bar {
+    border-bottom: 1px solid #e5e5e5 !important;
+}
+
+/* 4) 统一文字渲染细化，避免子像素模糊（不改变大小与位移） */
+#fanqieApp .fq-search-input,
+#fanqieApp .fq-search-input::placeholder,
+#fanqieApp .fq-search-icon,
+#fanqieApp .fq-category-btn,
+#fanqieApp .fq-category-btn i,
+#fanqieApp .logo,
+#fanqieApp .logo i {
+    -webkit-font-smoothing: antialiased !important;
+    -moz-osx-font-smoothing: grayscale !important;
+    text-rendering: geometricPrecision !important;
+}
+
+/* 5) 全局禁用毛玻璃合成层：项目底色为纯白，去掉后观感几乎不变，
+      但可彻底避免 iOS 上文字与边界被栅格化发虚。不改变任何尺寸与位移。 */
+* {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* ============================================================
+ * 6) 悬浮栏实色化 —— 修复「顶部栏模糊遮挡」
+ * 背景：第 5 条把 backdrop-filter 全局关掉后，原本「半透明 + 毛玻璃」
+ *       的导航栏只剩半透明：滚动内容会以 10%~20% 的不透明度从栏体
+ *       下方透出来，形成一层擦不掉的「鬼影」，看起来像模糊遮挡。
+ * 处理：凡是覆盖在滚动内容之上的栏体，一律给实色（不透明）背景，
+ *       既彻底消除穿透，又让文字与背景对比稳定。
+ * 只改颜色，不改任何尺寸、位移、层级。
+ * ============================================================ */
+
+/* 通用头部（QQ / 消息 / 设置 / 角色机 / 相册 / 钱包 / 商城 等全部页面共用）
+   注意：shopping / product-detail / cart / x-social 四个界面在 #phone-screen 之外，
+   所以这里不能用 #phone-screen 限定。 */
+.header,
+.qzone-header {
+    background-color: #f7f7f7 !important;
+}
+
+/* 聊天页：输入栏 + 底部标签栏（两者都压在消息列表上方） */
+#chat-input-area {
+    background-color: #f7f7f7 !important;
+}
+
+#chat-list-bottom-nav {
+    background-color: #f7f7f7 !important;
+}
+
+/* 邮箱：列表页与详情页头部 */
+.mail-header {
+    background-color: #f2f2f7 !important;
+}
+
+.mail-detail-header {
+    background-color: #ffffff !important;
+}
+
+/* 弹层类：贴纸面板 / 歌单面板 / 音乐播放器窗口（压在聊天内容之上） */
+#sticker-panel,
+#music-playlist-panel {
+    background-color: #f2f2f7 !important;
+}
+
+.music-player-window {
+    background-color: #ffffff !important;
+}
+
+/* 通知横幅：贴顶下滑，压在页面内容之上 */
+#notification-bar {
+    background-color: #fafafa !important;
+}
+
+/* 桌面端 Dock 由 desktop.css 控制为 0.94 白，已足够实，无需在此覆盖 */
+
+/* ---------- 夜间模式对应实色，避免深色下同样出现穿透 ---------- */
+#phone-screen.dark-mode .header,
+#phone-screen.dark-mode .qzone-header {
+    background-color: #191919 !important;
+}
+
+#phone-screen.dark-mode #chat-input-area,
+#phone-screen.dark-mode #chat-list-bottom-nav {
+    background-color: #191919 !important;
+}
+
+#phone-screen.dark-mode .mail-header,
+#phone-screen.dark-mode .mail-detail-header {
+    background-color: #1c1c1e !important;
+}
+
+#phone-screen.dark-mode #sticker-panel,
+#phone-screen.dark-mode #music-playlist-panel,
+#phone-screen.dark-mode .music-player-window {
+    background-color: #1c1c1e !important;
+}
+
+/* 黑市拍卖：深色主题头部原本是 rgba(20,20,20,0.9)，同样会透出下方内容 */
+#auction-screen .header {
+    background-color: #141414 !important;
+}

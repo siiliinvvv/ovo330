@@ -1,0 +1,2007 @@
+/* ===== 小红书模块样式（自 03-OVOii 提取，作用域隔离到 #xhs-app） ===== */
+@keyframes xhs-spin { to { transform: rotate(360deg); } }
+#xhs-app .page {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--theme-bg, #f7f7f7);
+  display: none;
+  flex-direction: column;
+  padding-top: 0;
+  transition: transform 0.3s ease-in-out;
+  transform: translateX(100%);
+}
+
+#xhs-app .page.active {
+  display: flex;
+  transform: translateX(0);
+}
+
+#xhs-app .page:not(.active) {
+  transform: translateX(100%);
+}
+
+#xhs-app .nav-bar {
+  height: 44px;
+  background: var(--nav-bg, #f8f8f8);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 8px;
+  flex-shrink: 0;
+  position: absolute;
+  top: 30px !important;
+  left: 0;
+  right: 0;
+  z-index: 10;
+}
+
+#xhs-app .nav-title {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%,-50%);
+  text-align: center;
+  font-size: var(--nav-font-size, 17px);
+  font-weight: 600;
+  color: var(--text-color, #000);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 60%;
+}
+
+#xhs-app .page > .qq-content {
+  padding-top: calc(var(--xhs-safe-top, 0px) + var(--xhs-nav-h, 44px) + 8px);
+  height: 100%;
+  overflow-y: auto;
+}
+
+#xhs-app .nav-btn {
+  background: none;
+  border: none;
+  font-size: 20px;
+  color: var(--text-color, #000);
+  cursor: pointer;
+  padding: 4px 12px;
+  border-radius: var(--btn-radius, 6px);
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+#xhs-app .qq-content {
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: calc(49px + env(safe-area-inset-bottom, 0px));
+  background: var(--theme-bg, #f7f7f7);
+  transition: padding-bottom 0.3s ease;
+}
+
+#xhs-app .friend-list {
+  padding: 0;
+  background: var(--theme-bg, #f7f7f7);
+}
+
+#xhs-app .friend-item {
+  display: flex;
+  align-items: center;
+  padding: 12px 15px;
+  border-bottom: 1px solid var(--border-light, #f0f0f0);
+  cursor: pointer;
+  background: var(--bg-primary, white);
+  position: relative;
+}
+
+#xhs-app .friend-item:hover {
+  background: var(--bg-hover, #f5f5f5);
+}
+
+#xhs-app .friend-info {
+  flex: 1;
+  min-width: 0;
+}
+
+#xhs-app .friend-name {
+  font-size: var(--font-size, 16px);
+  color: var(--text-color, #333);
+  margin-bottom: 2px;
+  font-family: var(--font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#xhs-app .message-content {
+  max-width: 90%;
+  padding: 10px 14px;
+  font-size: var(--font-size, 15px);
+  line-height: 1.4;
+  word-wrap: break-word;
+  word-break: break-word;
+  font-family: var(--font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  cursor: pointer;
+  position: relative;
+  border-radius: var(--message-radius, 18px);
+  color: var(--text-color, #000000);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#xhs-app .message-content img {
+  max-width: 180px;
+  max-height: 180px;
+  border-radius: 6px;
+  display: block;
+  cursor: pointer;
+}
+
+#xhs-app .quoted-message {
+  background: rgba(0,0,0,0.05);
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  border-radius: var(--small-radius, 4px);
+  font-size: var(--small-font-size, 13px);
+  color: var(--text-secondary, #666);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+#xhs-app .form-group {
+  margin-bottom: 20px;
+}
+
+#xhs-app .form-label {
+  display: block;
+  font-size: var(--font-size, 16px);
+  color: var(--text-color, #333);
+  margin-bottom: 8px;
+  font-weight: 500;
+  font-family: var(--font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+}
+
+#xhs-app .form-input {
+  width: 100%;
+  height: 44px;
+  border: 1px solid var(--border-color, #d1d1d6);
+  border-radius: var(--form-radius, 8px);
+  padding: 0 15px;
+  font-size: var(--font-size, 16px);
+  outline: none;
+  font-family: var(--font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  transition: all 0.3s ease;
+  background: var(--bg-primary, white);
+  color: var(--text-color, #000);
+}
+
+#xhs-app .modal {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.45) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.3s ease;
+}
+
+#xhs-app .modal.show {
+  display: flex;
+}
+
+#xhs-app .modal-content {
+  background: var(--bg-primary, white);
+  border-radius: var(--modal-radius, 12px);
+  padding: 20px;
+  width: 85%;
+  max-width: 320px;
+  max-height: 80%;
+  overflow-y: auto;
+  transition: all 0.3s ease;
+}
+
+#xhs-app .transfer-card-footer {
+  font-size: 12px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+#xhs-app .modal-title {
+  font-size: var(--font-size, 18px);
+  font-weight: 600;
+  margin-bottom: 15px;
+  text-align: center;
+  font-family: var(--font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  color: var(--text-color, #000);
+}
+
+#xhs-app .modal-input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--border-color, #d1d1d6);
+  border-radius: var(--form-radius, 8px);
+  font-size: var(--font-size, 16px);
+  margin-bottom: 10px;
+  outline: none;
+  font-family: var(--font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  transition: all 0.3s ease;
+  background: var(--bg-primary, white);
+  color: var(--text-color, #000);
+  text-align: left;
+}
+
+#xhs-app .modal-textarea {
+  width: 100%;
+  min-height: 80px;
+  padding: 12px;
+  border: 1px solid var(--border-color, #d1d1d6);
+  border-radius: var(--form-radius, 8px);
+  font-size: var(--font-size, 16px);
+  margin-bottom: 15px;
+  outline: none;
+  resize: vertical;
+  font-family: var(--font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  transition: all 0.3s ease;
+  background: var(--bg-primary, white);
+  color: var(--text-color, #000);
+}
+
+#xhs-app .modal-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+#xhs-app .modal-btn {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  border-radius: var(--btn-radius, 8px);
+  font-size: var(--font-size, 16px);
+  cursor: pointer;
+  font-family: var(--font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  transition: all 0.3s ease;
+}
+
+#xhs-app .modal-btn-cancel {
+  background: var(--btn-secondary-bg, #f2f2f7);
+  color: var(--text-secondary, #666);
+}
+
+#xhs-app .modal-btn-confirm {
+  background: var(--xhs-brand, #ff2442);
+  color: white;
+}
+
+#xhs-app .toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 50px;
+  height: 24px;
+}
+
+#xhs-app .toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+#xhs-app .toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #ccc;
+  transition: .4s;
+  border-radius: 24px;
+}
+
+#xhs-app .toggle-slider:before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  transition: .4s;
+  border-radius: 50%;
+}
+
+#xhs-app input:checked + .toggle-slider {
+  background-color: var(--xhs-brand, #ff2442);
+}
+
+#xhs-app input:checked + .toggle-slider:before {
+  transform: translateX(26px);
+}
+
+#xhs-app .multi-select-list {
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 5px;
+}
+
+#xhs-app .multi-select-item {
+  padding: 8px;
+  display: flex;
+  align-items: center;
+}
+
+#xhs-app .multi-select-item input {
+  margin-right: 10px;
+}
+
+#xhs-app .diary-cover-item {
+  background: var(--bg-primary, white);
+  margin: 15px;
+  border-radius: 12px;
+  padding: 15px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+#xhs-app .diary-cover-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+#xhs-app .diary-cover-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+#xhs-app .diary-cover-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  margin-right: 10px;
+  background-size: cover;
+  background-position: center;
+}
+
+#xhs-app .diary-cover-info {
+  font-size: 12px;
+  color: var(--text-secondary, #888);
+}
+
+#xhs-app .diary-cover-author {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-color, #333);
+  margin-bottom: 2px;
+}
+
+#xhs-app .diary-cover-date {
+  color: var(--text-secondary, #999);
+}
+
+#xhs-app .diary-cover-thought {
+  font-size: 16px;
+  color: var(--text-color, #333);
+  text-align: center;
+  line-height: 1.6;
+  padding: 10px 0;
+  font-style: italic;
+}
+
+#xhs-app .opening-statement-item {
+  padding: 15px;
+  border-bottom: 1px solid var(--border-light, #f0f0f0);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+#xhs-app .opening-statement-item:hover {
+  background-color: var(--bg-hover, #f5f5f5);
+}
+
+#xhs-app .opening-statement-item .delete-btn {
+  color: #ff3b30;
+  font-weight: bold;
+  padding: 5px;
+}
+
+#xhs-app .opening-statement-item .item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#xhs-app .opening-statement-item .edit-btn {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 50%;
+  transition: background-color 0.2s ease;
+}
+
+#xhs-app .opening-statement-item .edit-btn:hover {
+  background-color: var(--bg-hover, #f0f0f0);
+}
+
+#xhs-app .opening-statement-item .edit-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: var(--text-secondary, #888);
+}
+
+#xhs-app .diary-cover-item {
+  position: relative;
+}
+
+#xhs-app .friend-item {
+  position: relative;
+}
+
+#xhs-app #xhsTimeline {
+  background-color: var(--theme-bg, #f7f7f7);
+  padding: 0;
+}
+
+#xhs-app .post-item {
+  display: flex;
+  padding: 12px 15px;
+  border-bottom: 1px solid var(--border-color, #e0e0e0);
+  cursor: pointer;
+  transition: background-color 0.1s ease;
+}
+
+#xhs-app .post-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-size: cover;
+  background-position: center;
+  margin-right: 10px;
+  flex-shrink: 0;
+  background-color: #ccc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: bold;
+  color: #fff;
+}
+
+#xhs-app .post-content-area {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+#xhs-app .post-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+  justify-content: space-between;
+  width: 100%;
+}
+
+#xhs-app .post-author-name {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--text-color, #000);
+}
+
+#xhs-app .post-handle {
+  font-size: 14px;
+  color: var(--text-secondary, #666);
+  margin-left: 6px;
+}
+
+#xhs-app .post-text {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--text-color, #000);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+#xhs-app .post-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  color: #657786;
+  width: 100%;
+}
+
+#xhs-app .post-action-btn {
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#xhs-app .xhs-nav-bar .nav-title {
+  font-weight: 800 !important;
+}
+
+#xhs-app #xhsTimeline {
+  padding-top: 74px !important;
+}
+
+#xhs-app .xhs-content-view {
+  position: absolute;
+  top: 74px;
+  left: 0;
+  right: 0;
+  /* 底部让出的高度必须与底栏实际高度一致（52px + 安全区），
+     否则底栏与内容之间会露出一条空隙 */
+  bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  background: var(--theme-bg, #f7f7f7);
+  display: none;
+  transition: opacity 0.3s ease;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+#xhs-app .xhs-content-view.active {
+  display: block;
+}
+
+#xhs-app .xhs-content-view.active {
+  display: block;
+}
+
+#xhs-app #xhsHomeView {
+  /* height: 100%; */
+  /* overflow-y: auto; */
+  padding-top: 0 !important;
+}
+
+#xhs-app .xhs-bottom-nav {
+  height: calc(49px + env(safe-area-inset-bottom, 0px));
+  background: var(--nav-bg, #f7f7f7);
+  border-top: 1px solid var(--border-color, #e0e0e0);
+  display: flex;
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  z-index: 100;
+  box-sizing: border-box;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+#xhs-app .xhs-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text-secondary, #999);
+}
+
+#xhs-app .xhs-tab.active {
+  color: var(--text-color, #000);
+}
+
+#xhs-app .xhs-tab svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+#xhs-app .xhs-profile-container {
+  padding-bottom: 40px;
+}
+
+#xhs-app .xhs-profile-header {
+  position: relative;
+  height: 150px;
+  background-color: #f4efe9;
+  background-size: cover;
+  background-position: center;
+}
+
+#xhs-app .xhs-profile-top-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 15px 10px 15px;
+  position: relative;
+  margin-top: -64px;
+}
+
+#xhs-app .xhs-profile-avatar-container {
+  position: relative;
+  transform: translateY(15px);
+}
+
+#xhs-app .xhs-profile-avatar {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background-size: cover;
+  background-position: center;
+  border: 4px solid var(--theme-bg, #f7f7f7);
+  cursor: pointer;
+}
+
+#xhs-app .xhs-edit-profile-btn {
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-color, #000);
+  background-color: transparent;
+  border: 1px solid var(--border-color, #ccc);
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  transform: translateY(15px);
+}
+
+#xhs-app .xhs-edit-profile-btn:hover {
+  background-color: var(--bg-hover, #f0f0f0);
+}
+
+#xhs-app .xhs-profile-info {
+  padding: 0 15px 15px 15px;
+}
+
+#xhs-app .xhs-profile-info h3 {
+  font-size: 24px;
+  font-weight: 800;
+  margin: 5px 0 2px 0;
+  display: flex;
+  align-items: center;
+}
+
+#xhs-app .xhs-profile-info p {
+  color: var(--text-secondary, #666);
+  font-size: 15px;
+  margin-bottom: 5px;
+}
+
+#xhs-app .xhs-profile-info .verified-badge {
+  width: 20px;
+  height: 20px;
+  fill: var(--xhs-brand, #ff2442);
+  margin-left: 5px;
+}
+
+#xhs-app .xhs-profile-stats {
+  display: flex;
+  gap: 20px;
+  margin: 10px 0;
+}
+
+#xhs-app .xhs-profile-stat-item span {
+  font-size: 15px;
+}
+
+#xhs-app .xhs-profile-stat-item strong {
+  font-size: 15px;
+  font-weight: 700;
+  margin-right: 5px;
+}
+
+#xhs-app .xhs-profile-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border-color, #eee);
+  margin-bottom: 10px;
+}
+
+#xhs-app .xhs-profile-tab {
+  flex: 1;
+  text-align: center;
+  padding: 12px 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-secondary, #666);
+  cursor: pointer;
+  position: relative;
+}
+
+#xhs-app .xhs-profile-tab.active {
+  color: var(--text-color, #000);
+}
+
+#xhs-app .xhs-profile-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 50px;
+  height: 4px;
+  background: var(--xhs-brand, #ff2442);
+  border-radius: 2px;
+}
+
+#xhs-app .post-more-options {
+
+}
+
+#xhs-app .post-more-btn {
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 50%;
+  transition: background-color 0.2s;
+}
+
+#xhs-app .post-more-btn:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+#xhs-app .post-more-btn svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  fill: var(--text-secondary, #999);
+}
+
+#xhs-app .post-options-menu {
+  position: absolute;
+  top: 28px;
+  right: 0;
+  background: var(--bg-primary, white);
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+  z-index: 110;
+  min-width: 120px;
+  display: none;
+  overflow: hidden;
+}
+
+#xhs-app .post-options-menu.show {
+  display: block;
+}
+
+#xhs-app .post-options-item {
+  padding: 10px 15px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+#xhs-app .post-options-item.danger {
+  color: #ff3b30;
+  font-weight: 600;
+}
+
+#xhs-app .post-author-info {
+  display: flex;
+  align-items: center;
+  gap: -2px;
+}
+
+#xhs-app #xhsSearchView {
+  padding: 0;
+  overflow-y: auto;
+  background-color: var(--theme-bg, #fff);
+}
+
+#xhs-app .trends-header {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  background-color: var(--theme-bg, #fff);
+  z-index: 10;
+  border-bottom: 1px solid var(--border-color, #eee);
+}
+
+#xhs-app .trends-header-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: #ccc;
+  background-size: cover;
+  background-position: center;
+  flex-shrink: 0;
+}
+
+#xhs-app .trends-search-bar {
+  flex-grow: 1;
+  display: flex;
+  align-items: center;
+  background-color: var(--bg-hover, #eff3f4);
+  border-radius: 9999px;
+  padding: 0 12px;
+}
+
+#xhs-app .trends-search-bar svg {
+  width: 18px;
+  height: 18px;
+  fill: var(--text-secondary, #536471);
+  margin-right: 8px;
+}
+
+#xhs-app .trends-search-bar input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  outline: none;
+  height: 40px;
+  font-size: 15px;
+  color: var(--text-color);
+}
+
+#xhs-app .trends-header-refresh {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#xhs-app .trends-header-refresh:hover {
+  background-color: var(--bg-hover, #f0f0f0);
+}
+
+#xhs-app .trends-header-refresh svg {
+  width: 20px;
+  height: 20px;
+  fill: var(--text-color, #000);
+}
+
+#xhs-app .trends-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border-color, #eee);
+  position: sticky;
+  top: 57px;
+  background-color: var(--theme-bg, #fff);
+  z-index: 9;
+}
+
+#xhs-app .trends-tab {
+  flex: 1;
+  text-align: center;
+  padding: 16px 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-secondary, #536471);
+  cursor: pointer;
+  position: relative;
+}
+
+#xhs-app .trends-tab:hover {
+  background-color: var(--bg-hover, #f0f0f0);
+}
+
+#xhs-app .trends-tab.active {
+  font-weight: 700;
+  color: var(--text-color, #0f1419);
+}
+
+#xhs-app .trends-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 56px;
+  height: 4px;
+  background-color: var(--xhs-brand, #ff2442);
+  border-radius: 9999px;
+}
+
+#xhs-app .trends-list-container {
+  padding: 0;
+}
+
+#xhs-app .trend-item {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color, #eee);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+#xhs-app .trend-item:hover {
+  background-color: var(--bg-hover, #f0f0f0);
+}
+
+#xhs-app .trend-info {
+  flex-grow: 1;
+}
+
+#xhs-app .trend-category {
+  font-size: 13px;
+  color: var(--text-secondary, #536471);
+}
+
+#xhs-app .trend-keyword {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-color, #0f1419);
+  margin: 2px 0;
+}
+
+#xhs-app .trend-heat {
+  font-size: 13px;
+  color: var(--text-secondary, #536471);
+}
+
+#xhs-app .trend-more-icon {
+  cursor: pointer;
+}
+
+#xhs-app .trend-more-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: var(--text-secondary, #536471);
+}
+
+#xhs-app .featured-trend-item {
+  padding: 0;
+  position: relative;
+}
+
+#xhs-app .featured-trend-item img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+#xhs-app .featured-trend-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 12px 16px;
+  background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+  color: white;
+}
+
+#xhs-app .featured-trend-overlay .trend-category, #xhs-app .featured-trend-overlay .trend-keyword, #xhs-app .featured-trend-overlay .trend-heat {
+  color: white;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+}
+
+#xhs-app .featured-trend-overlay .trend-keyword {
+  font-size: 20px;
+}
+
+#xhs-app .nav-right-actions {
+  display: flex;
+  align-items: center;
+}
+
+#xhs-app #xhsDetailContent {
+  position: absolute;
+  top: 74px;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  overflow-y: auto;
+  padding: 0;
+  padding-bottom: calc(125px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+}
+
+#xhs-app .bottom-reply-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: auto;
+  box-sizing: border-box;
+  background-color: var(--theme-bg, #fff);
+  padding: 8px 15px;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border-color, #eee);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 10;
+}
+
+#xhs-app .xhs-detail-main-post {
+  padding: 12px 15px 0;
+}
+
+#xhs-app .post-header .post-more-btn {
+  color: var(--text-secondary, #666); cursor: pointer;
+}
+
+#xhs-app .post-stats-bar {
+  display: flex; gap: 12px; padding: 10px 0; font-size: 14px; color: var(--text-secondary, #666);
+}
+
+#xhs-app .post-stats-bar strong {
+  font-weight: bold; color: var(--text-color, #000);
+}
+
+#xhs-app .post-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  color: #657786;
+  width: 100%;
+}
+
+#xhs-app .post-actions .post-action-btn {
+  display: flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer;
+}
+
+#xhs-app .post-actions .post-action-btn:hover {
+  color: var(--xhs-brand, #ff2442);
+}
+
+#xhs-app .comment-thread-item {
+  display: flex; padding: 12px 15px 0 8px; border-bottom: 1px solid var(--border-color, #eee);
+}
+
+#xhs-app .comment-avatar-container {
+  position: relative; margin-right: -2px; flex-shrink: 0;
+}
+
+#xhs-app .thread-line {
+  display: none; position: absolute; top: 50px; left: 50%; transform: translateX(-50%); width: 2px; height: calc(100% - 40px); background-color: var(--border-color, #eee);
+}
+
+#xhs-app .comment-content-container {
+  flex-grow: 1; padding-bottom: 10px;
+}
+
+/* ---- 评论层级：主评论 + 缩进回复 + 展开/收起 ---- */
+#xhs-app .comment-thread-item .post-header {
+  margin-bottom: 5px;
+  align-items: center;
+  gap: 8px;
+}
+#xhs-app .comment-thread-item .post-author-name {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-secondary, #888);
+}
+#xhs-app .comment-badge-first {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 10px;
+  background: var(--bg-hover, #f2f2f2);
+  color: var(--text-secondary, #999);
+  font-size: 11px;
+  font-weight: 400;
+}
+#xhs-app .comment-thread-item .post-text {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text-color, #222);
+  margin-bottom: 8px;
+}
+#xhs-app .comment-meta-line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--text-secondary, #999);
+  font-size: 13px;
+}
+#xhs-app .comment-meta-line .post-action-btn,
+#xhs-app .reply-meta .post-action-btn {
+  color: inherit;
+  font-size: inherit;
+}
+#xhs-app .comment-meta-line .comment-like,
+#xhs-app .reply-meta .reply-like {
+  margin-left: auto;
+}
+
+#xhs-app .reply-thread {
+  margin-top: 10px;
+  margin-left: 2px;
+  padding-left: 14px;
+  border-left: 2px solid var(--border-color, #f0f0f0);
+}
+#xhs-app .reply-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  box-sizing: border-box;
+}
+#xhs-app .reply-item + .reply-item {
+  border-top: 1px solid rgba(0, 0, 0, 0.035);
+}
+#xhs-app .reply-item.is-hidden {
+  display: none;
+}
+#xhs-app .reply-item .post-avatar {
+  width: 28px !important;
+  height: 28px !important;
+  font-size: 12px !important;
+  flex-shrink: 0;
+}
+#xhs-app .reply-content {
+  flex: 1;
+  min-width: 0;
+}
+#xhs-app .reply-author-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+#xhs-app .reply-author-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary, #888);
+}
+#xhs-app .reply-author-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 17px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: #ffe9ed;
+  color: #ff2442;
+  font-size: 11px;
+  font-weight: 500;
+}
+#xhs-app .reply-mention {
+  display: block;
+  font-size: 12px;
+  color: var(--text-secondary, #999);
+  margin-bottom: 2px;
+}
+#xhs-app .reply-text {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-color, #222);
+  word-break: break-word;
+  margin-bottom: 7px;
+}
+#xhs-app .reply-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--text-secondary, #999);
+  font-size: 12.5px;
+}
+#xhs-app .expand-replies-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary, #666);
+  font-size: 14px;
+  cursor: pointer;
+}
+#xhs-app .expand-replies-btn::before {
+  content: '';
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid currentColor;
+  transition: transform 0.18s ease;
+}
+#xhs-app .replies-header {
+  justify-content: space-between;
+}
+#xhs-app .comment-sort-icon {
+  font-size: 18px;
+  color: var(--text-secondary, #888);
+}
+
+#xhs-app .reply-bar-avatar {
+  width: 32px; height: 32px; border-radius: 50%; background-size: cover; background-position: center; background-color: #ccc; flex-shrink: 0;
+}
+
+#xhs-app .reply-bar-input {
+  flex-grow: 1; border: 1px solid var(--border-color, #eee); background-color: var(--bg-hover, #f0f0f0); border-radius: 9999px; padding: 8px 16px; font-size: 15px; color: var(--text-color); outline: none;
+}
+
+#xhs-app .xhs-side-menu {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 80%;
+  max-width: 320px;
+  height: 100%;
+  background: var(--bg-primary, white);
+  z-index: 1002;
+  transform: translateX(-100%);
+  transition: transform 0.3s ease-in-out;
+  padding-top: 50px;
+  box-sizing: border-box;
+  box-shadow: 0 0 15px rgba(0,0,0,0.1);
+}
+
+#xhs-app .xhs-side-menu.show {
+  transform: translateX(0);
+}
+
+#xhs-app .xhs-menu-item {
+  padding: 15px 20px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+#xhs-app .xhs-menu-item:hover {
+  background-color: var(--bg-hover, #f0f0f0);
+}
+
+#xhs-app .xhs-menu-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.4);
+  z-index: 1001;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease-in-out;
+}
+
+#xhs-app .xhs-menu-overlay.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#xhs-app .xhs-menu-overlay {
+  z-index: 1001;
+}
+
+#xhs-app .xhs-side-menu {
+  z-index: 1002;
+}
+
+#xhs-app #xhsSettingsModal, #xhs-app #xhsCharacterSelectModal, #xhs-app #xhsRulesModal {
+  z-index: 1003;
+}
+
+#xhs-app #xhsRuleEditorModal {
+  z-index: 1004;
+}
+
+#xhs-app .nav-btn.loading svg {
+  animation: xhs-spin 1s linear infinite;
+}
+
+#xhs-app .xhs-bottom-nav {
+  background-color: #ffffff !important;
+  border-top-color: #f0f0f0 !important;
+}
+
+/* 模块根容器与子页面统一白底：任何没被视图盖住的缝隙都不会再露出灰底，
+   否则在白色底栏上方会看到一条灰线，像是「底栏上侧有空隙」。 */
+#xhs-app .page {
+  background: #ffffff;
+}
+
+/* 五个主视图统一白底：底栏是白色，若内容区是灰底就会在底栏上方露出一条灰带 */
+#xhs-app #xhsHomeView,
+#xhs-app #xhsMeView,
+#xhs-app #xhsMessagesView,
+#xhs-app #xhsSearchView,
+#xhs-app #xhsNotificationsView {
+  background-color: #ffffff !important;
+}
+
+#xhs-app .xhs-profile-avatar {
+  border-color: #ffffff !important;
+}
+
+#xhs-app #xhsTopNavBar {
+  background-color: #ffffff !important;
+  border-bottom-color: #f0f0f0 !important;
+}
+
+#xhs-app #xhsDetailView .nav-bar, #xhs-app #xhsDetailView .bottom-reply-bar {
+  background-color: #ffffff !important;
+}
+
+#xhs-app #xhsDetailView .nav-bar, #xhs-app #xhsDetailView .xhs-detail-main-post, #xhs-app #xhsDetailView .comment-thread-item {
+  border-bottom-color: #f0f0f0 !important;
+}
+
+#xhs-app #xhsDetailView .bottom-reply-bar {
+  border-top-color: #f0f0f0 !important;
+}
+
+#xhs-app #xhsDetailContent {
+  background-color: #ffffff !important;
+}
+
+#xhs-app .replies-header {
+  border-bottom: 1px solid #f0f0f0;
+  padding: 15px;
+  margin: 0;
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--text-secondary, #666);
+  display: flex;
+  align-items: center;
+  gap: -1px;
+  cursor: pointer;
+}
+
+#xhs-app .xhs-detail-main-post .post-handle {
+  margin-left: 0;
+}
+
+#xhs-app .xhs-follow-btn {
+  background-color: #0F1419;
+  color: white;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  border: none;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#xhs-app .xhs-timeline-container {
+  display: none;
+}
+
+#xhs-app .xhs-timeline-container.active {
+  display: block;
+}
+
+#xhs-app .trends-tabs {
+  background-color: #ffffff !important;
+  border-bottom-color: #f0f0f0 !important;
+}
+
+#xhs-app .friend-item .item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#xhs-app .friend-item .edit-btn {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 50%;
+  transition: background-color 0.2s ease;
+}
+
+#xhs-app .friend-item .edit-btn:hover {
+  background-color: var(--bg-hover, #f0f0f0);
+}
+
+#xhs-app .friend-item .edit-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: var(--text-secondary, #888);
+}
+
+#xhs-app .friend-item .delete-btn {
+  color: #ff3b30;
+  font-weight: bold;
+  font-size: 20px;
+  padding: 5px 10px;
+  cursor: pointer;
+  border-radius: 50%;
+  transition: background-color 0.2s ease;
+}
+
+#xhs-app .friend-item .delete-btn:hover {
+  background-color: rgba(255, 59, 48, 0.1);
+}
+
+#xhs-app #xhsReplySendBtn {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 9999px;
+  background-color: var(--xhs-brand, #ff2442);
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  margin-left: 10px;
+  transition: all 0.2s ease;
+}
+
+#xhs-app #xhsReplySendBtn:disabled {
+  background-color: #8ecdf8;
+  cursor: not-allowed;
+}
+
+#xhs-app #xhsNotificationsView, #xhs-app #xhsCharacterProfileView, #xhs-app #xhsCharacterProfileView .qq-content {
+  background-color: #ffffff !important;
+}
+
+#xhs-app #xhsCharacterProfileView .nav-bar, #xhs-app #xhsNotificationsView .nav-bar {
+  background-color: #ffffff !important;
+  border-bottom-color: #f0f0f0 !important;
+}
+/* ===== 桥接补充 ===== */
+/* 顶部安全区：状态栏高度 + 系统安全区（不再额外加 10px，否则导航栏上方会露出底色带） */
+#xhs-app { --xhs-status-h: 0px; --xhs-safe-top: calc(var(--xhs-status-h) + env(safe-area-inset-top, 0px)); --xhs-nav-h: 52px; --xhs-brand: #ff2442; }
+/* 模块内统一 border-box：表单/输入框的 width:100% 不再被 padding 撑出容器 */
+#xhs-app .form-input,
+#xhs-app .form-textarea,
+#xhs-app .modal-input,
+#xhs-app .modal-textarea,
+#xhs-app .modal-btn,
+#xhs-app .xhs-empty { box-sizing: border-box; }
+/* 导航栏从 0 开始、自己覆盖安全区，顶部不再留缝 */
+#xhs-app .nav-bar {
+  top: 0 !important;
+  height: calc(var(--xhs-safe-top, 0px) + var(--xhs-nav-h, 44px));
+  padding: var(--xhs-safe-top, 0px) 8px 0;
+  box-sizing: border-box;
+}
+#xhs-app .xhs-content-view { top: calc(var(--xhs-safe-top, 0px) + var(--xhs-nav-h, 44px)); }
+#xhs-app .modal { position: absolute; }
+#xhs-app { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; }
+#xhs-app .modal.show { display: flex; }
+#xhs-app .xhs-content-view.active { display: block; }
+/* 底栏高度必须把底部安全区算进去。
+   原写法 height:52px 与上面的 padding-bottom:env(safe-area-inset-bottom)
+   叠加后，在 iPhone 上内容盒只剩 52-34=18px，五个图标被挤到栏体最上沿、
+   下方空出一整条 —— 就是「底部栏按钮太贴上侧」。
+   改成 calc 后：可用高度恒为 52px，安全区额外加在下方。 */
+#xhs-app .xhs-bottom-nav { position: absolute; bottom: 0; left: 0; right: 0; height: calc(52px + env(safe-area-inset-bottom, 0px)); display: flex; }
+#xhs-app #newPostFab { position: absolute; right: 16px; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); z-index: 30; }
+#xhs-app .xhs-timeline-container { display: none; }
+#xhs-app .xhs-timeline-container.active { display: block; }
+#xhs-app .post-item { display: flex; gap: 10px; padding: 12px 15px; border-bottom: 1px solid var(--border-light, #eee); cursor: pointer; background: #fff; }
+#xhs-app .post-item:active { background: #fafafa; }
+
+/* ===== 空态 ===== */
+#xhs-app .xhs-empty {
+  padding: 64px 24px 40px;
+  text-align: center;
+}
+#xhs-app .xhs-empty-ic {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: #f6f6f8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  color: #c9c9ce;
+}
+#xhs-app .xhs-empty-t {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 6px;
+}
+#xhs-app .xhs-empty-d {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #9a9a9f;
+}
+#xhs-app .xhs-empty-btn {
+  margin-top: 18px;
+  padding: 9px 22px;
+  border: none;
+  border-radius: 9999px;
+  background: var(--xhs-brand, #ff2442);
+  color: #fff;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+}
+#xhs-app .xhs-empty-btn:active { opacity: .85; }
+
+
+/* ===== 私信气泡（源 09-undercover.css） ===== */
+#xhs-app .dm-list-item {
+  display: flex;
+  padding: 15px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+#xhs-app .dm-list-item:active {
+  background-color: #f7f7f7;
+}
+
+#xhs-app .dm-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background-size: cover;
+  background-position: center;
+  margin-right: 12px;
+  flex-shrink: 0;
+}
+
+#xhs-app .dm-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+#xhs-app .dm-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 2px;
+  font-size: 15px;
+}
+
+#xhs-app .dm-name {
+  font-weight: 700;
+  color: #0f1419;
+  margin-right: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#xhs-app .dm-handle, #xhs-app .dm-date {
+  color: #536471;
+  font-weight: 400;
+  font-size: 14px;
+}
+
+#xhs-app .dm-handle {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#xhs-app .dm-preview {
+  color: #536471;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#xhs-app .dm-preview.unread {
+  color: #0f1419;
+  font-weight: 600; /* 未读加粗 */
+}
+
+#xhs-app .dm-bubble-row {
+  display: flex;
+  margin-bottom: 8px; /* 气泡间距更紧密 */
+  padding: 0 15px;
+}
+
+#xhs-app .dm-bubble-row.received {
+  justify-content: flex-start;
+}
+
+#xhs-app .dm-bubble-row.sent {
+  justify-content: flex-end;
+}
+
+#xhs-app .dm-bubble {
+  max-width: 75%;
+  padding: 12px 16px;
+  font-size: 15px;
+  line-height: 1.4;
+  word-wrap: break-word;
+  position: relative;
+}
+
+#xhs-app .dm-bubble.received {
+  background-color: #eff3f4;
+  color: #0f1419;
+  border-radius: 22px 22px 22px 4px;
+}
+
+#xhs-app .dm-bubble.sent {
+  background-color: var(--xhs-brand, #ff2442);
+  color: white;
+  border-radius: 22px 22px 4px 22px;
+}
+
+#xhs-app .dm-bubble-row + .dm-bubble-row {
+  margin-top: 2px;
+}
+
+#xhs-app .dm-nav-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.25;
+}
+
+#xhs-app .dm-nav-name {
+  font-weight: 800;
+  font-size: 17px;
+  color: #0f1419;
+}
+
+#xhs-app .dm-nav-handle {
+  font-size: 13px;
+  color: #536471;
+  font-weight: normal;
+}
+
+#xhs-app .dm-bottom-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #ffffff;
+  /* 顶部细边框 */
+  border-top: 1px solid #eff3f4;
+  padding: 8px 12px;
+  /* 适配 iPhone 底部黑条 */
+  padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 10px; /* 元素间距 */
+  z-index: 100;
+}
+
+#xhs-app .dm-btn-plus {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-color: #eff3f4; /* 浅灰底 */
+  color: #0f1419; /* 黑字 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.2s;
+}
+
+#xhs-app .dm-btn-plus:active {
+  background-color: #e1e3e5;
+}
+
+#xhs-app .dm-input {
+  flex: 1; /* 占满剩余空间 */
+  height: 36px;
+  background-color: #eff3f4; /* 浅灰底 */
+  border: none;
+  border-radius: 20px; /* 圆润胶囊状 */
+  padding: 0 16px;
+  font-size: 15px;
+  color: #0f1419;
+  outline: none;
+}
+
+#xhs-app .dm-input::placeholder {
+  color: #536471;
+}
+
+#xhs-app .dm-btn-send {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-color: var(--xhs-brand, #ff2442); /* 品牌红 */
+  color: #ffffff; /* 白图标 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.1s, background-color 0.2s;
+}
+
+#xhs-app .dm-btn-send:active {
+  transform: scale(0.95);
+  background-color: #1a8cd8;
+}
+
+#xhs-app .dm-loading-bubble {
+  background-color: #eff3f4;
+  padding: 12px 18px;
+  /* 接收方气泡圆角：左下角尖 */
+  border-radius: 20px 20px 20px 4px;
+  width: fit-content;
+  margin-bottom: 8px;
+  margin-left: 15px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+}
+
+#xhs-app .dm-type-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  padding: 10px 0;
+  background-color: #fff;
+  /* 保持在导航栏下方 */
+  position: sticky;
+  top: 0;
+  z-index: 9;
+  border-bottom: 1px solid #eff3f4;
+}
+
+#xhs-app .dm-type-btn {
+  padding: 6px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #536471;
+  border-radius: 20px; /* 圆润的黑色小块风格 */
+  background-color: #f0f2f5;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+#xhs-app .dm-type-btn.active {
+  background-color: #000000; /* 选中变黑 */
+  color: #ffffff; /* 文字变白 */
+}
+
+/* ===== 商务联系 / 合作 ===== */
+#xhs-app .dm-avatar.business {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 600;
+  font-size: 19px;
+}
+#xhs-app .dm-business-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 17px;
+  padding: 0 6px;
+  margin-left: 6px;
+  border-radius: 9px;
+  background: #ffe9ed;
+  color: #ff2442;
+  font-size: 11px;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+#xhs-app .dm-biz-card {
+  margin: 12px 0 16px;
+  padding: 14px;
+  border: 1px solid #ffd7de;
+  border-radius: 12px;
+  background: #fff7f8;
+  color: #444;
+  font-size: 13px;
+  line-height: 1.7;
+}
+#xhs-app .dm-biz-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  color: #ff2442;
+  font-size: 14px;
+  font-weight: 600;
+}
+#xhs-app .dm-biz-card > div:not(.dm-biz-title) span {
+  display: inline-block;
+  min-width: 64px;
+  color: #999;
+}
+#xhs-app .dm-quick-bar {
+  position: absolute;
+  bottom: 58px;
+  left: 0;
+  right: 0;
+  z-index: 99;
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  background: #fff;
+  border-top: 1px solid #eff3f4;
+}
+#xhs-app .dm-quick-btn {
+  white-space: nowrap;
+  padding: 6px 12px;
+  border: 1px solid #ffd7de;
+  border-radius: 16px;
+  background: #fff7f8;
+  color: #ff2442;
+  font-size: 12px;
+  cursor: pointer;
+}
+#xhs-app .xhs-business-modal-content {
+  height: auto;
+  max-height: 85%;
+  width: 90%;
+  max-width: 380px;
+}
+
+#xhs-app .dm-regen-btn {
+  position: absolute;
+  right: -30px; /* 显示在气泡右侧外面 */
+  bottom: 0;
+  width: 24px;
+  height: 24px;
+  display: none; /* 默认隐藏 */
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #999;
+  background: rgba(255, 255, 255, 0.8);
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  font-size: 14px;
+  z-index: 10;
+}
+
+#xhs-app .dm-regen-btn:hover {
+  color: var(--xhs-brand, #ff2442);
+}
+
+#xhs-app .dm-bubble-row {
+  overflow: visible !important; /* 允许按钮显示在容器外 */
+}
+
+/* ===== 适配补丁（EPHONE 容器） ===== */
+/* 文字头像居中 */
+#xhs-app .xhs-profile-avatar,
+#xhs-app #xhsMenuAvatar,
+#xhs-app .dm-avatar,
+#xhs-app .trends-header-avatar,
+#xhs-app #xhsNavAvatar,
+#xhs-app #xhsDmAvatar,
+#xhs-app #dmDetailHeaderAvatar {
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 600; font-size: 20px;
+  background-size: cover; background-position: center; background-repeat: no-repeat;
+}
+/* 私信页：避开内部导航栏 */
+#xhs-app #xhsMessagesView { top: 0; padding-top: calc(var(--xhs-safe-top, 0px) + var(--xhs-nav-h, 44px)); box-sizing: border-box; }
+#xhs-app #xhsMessagesView .nav-bar { top: 0 !important; }
+/* 私信会话行间距 */
+#xhs-app .dm-list-item { padding: 12px 15px; }
+#xhs-app .dm-preview { font-size: 13px; margin-top: 2px; }
+/* 帖子详情页：为顶部导航让位（!important 覆盖 HTML 里的内联 74px） */
+#xhs-app #xhsDetailContent { padding-top: calc(var(--xhs-safe-top, 0px) + var(--xhs-nav-h, 44px) + 8px) !important; box-sizing: border-box; }
+#xhs-app .xhs-detail-main-post .post-header .post-avatar { flex-shrink: 0; }
+/* 通知页导航栏 */
+#xhs-app #xhsNotificationsView .nav-bar { position: relative; top: 0 !important; }
+#xhs-app #xhsNotificationsView,
+#xhs-app #xhsSearchView,
+#xhs-app #xhsMeView { top: 0; }
+/* 私信详情页内容避让 */
+#xhs-app #xhsDMDetailContent { padding-top: calc(var(--xhs-safe-top, 0px) + var(--xhs-nav-h, 44px) + 8px) !important; }
+/* 热搜首条大卡片：无配图时用渐变兜底 */
+#xhs-app .featured-trend-item {
+  min-height: 152px;
+  display: flex;
+  align-items: flex-end;
+  background: linear-gradient(135deg, #6d5efc 0%, #d94fb0 55%, #ff8a3d 100%);
+  border-bottom: 1px solid #eee;
+  cursor: pointer;
+}
+#xhs-app .featured-trend-overlay {
+  position: relative;
+  width: 100%;
+  padding: 16px;
+  background: linear-gradient(to top, rgba(0,0,0,.65), rgba(0,0,0,0));
+}
+#xhs-app .featured-trend-overlay .trend-keyword { font-size: 20px; font-weight: 800; line-height: 1.35; }
+#xhs-app .featured-trend-overlay .trend-category { font-size: 12px; opacity: .85; margin-bottom: 6px; }
+#xhs-app .featured-trend-overlay .trend-heat { font-size: 12px; opacity: .85; margin-top: 6px; }
+/* 列表行白底 */
+#xhs-app .dm-list-item { background: #fff; border-bottom: 1px solid #eff3f4; }
+#xhs-app .friend-list { background: #fff; }
+
+/* ===== 发布人主页 / 来源帖子 / 私信来源 ===== */
+/* 帖子里的头像、昵称：提示可点进发布人主页 */
+#xhs-app .post-item > .post-avatar:hover,
+#xhs-app .post-author-name:hover { opacity: .78; }
+#xhs-app .xhs-detail-main-post .post-avatar:hover { opacity: .78; }
+
+/* 主页上的「来自帖子」窄条 */
+#xhs-app .xhs-profile-source {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 15px 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #fff4f5;
+  color: #ff2442;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#xhs-app .xhs-profile-source span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 私信会话顶部的来源卡片：发布人能看到对方从哪条帖子过来 */
+#xhs-app .dm-source-card {
+  margin: 0 15px 14px;
+  padding: 12px 14px;
+  border: 1px solid #ffd6dc;
+  border-radius: 12px;
+  background: #fff7f8;
+  box-sizing: border-box;
+}
+#xhs-app .dm-source-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #ff2442;
+  font-size: 12px;
+  font-weight: 700;
+}
+#xhs-app .dm-source-text {
+  margin-top: 6px;
+  color: #444;
+  font-size: 13px;
+  line-height: 1.6;
+  word-break: break-word;
+}
+#xhs-app .dm-source-open {
+  margin-top: 6px;
+  color: #ff2442;
+  font-size: 12px;
+  cursor: pointer;
+}
+#xhs-app .dm-bubble-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 75%;
+}
+#xhs-app .dm-bubble-row.received .dm-bubble-wrap { align-items: flex-start; }
+#xhs-app .dm-bubble-wrap .dm-bubble { max-width: 100%; }
+#xhs-app .dm-source-tag {
+  margin-top: 4px;
+  color: #ff2442;
+  font-size: 11px;
+  text-align: right;
+}
+#xhs-app .dm-bubble-row.received .dm-source-tag { text-align: left; }
+
+@media (min-width: 1024px) {
+  #xhs-app .dm-source-card { margin-left: 28px; margin-right: 28px; }
+  #xhs-app .xhs-profile-source { margin-left: 28px; margin-right: 28px; }
+}
+
+/* 夜间模式 */
+#phone-screen.dark-mode #xhs-app .dm-source-card {
+  background: #2a2022;
+  border-color: #5a3038;
+}
+#phone-screen.dark-mode #xhs-app .dm-source-text { color: #ddd; }
+#phone-screen.dark-mode #xhs-app .xhs-profile-source {
+  background: #2a2022;
+  color: #ff6b83;
+}

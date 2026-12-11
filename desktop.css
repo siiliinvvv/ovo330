@@ -1,0 +1,941 @@
+/* ============================================================
+ * desktop.css —— 桌面端（宽屏）布局
+ * 目标：不再模拟手机外框，应用铺满浏览器窗口，并按宽屏重排。
+ * 手机端（<900px）完全不加载本文件的任何规则。
+ *
+ * 结构：
+ *   第 1 节  首页宽屏重排
+ *   第 2 节  应用页内容栏（900px）与顶栏同宽约束
+ *   第 3 节  桌面端「应用面板」外壳（v3 新增）
+ *   第 4 节  小红书左侧导航 + 双列信息流
+ * ============================================================ */
+
+@media (min-width: 900px) {
+  :root {
+    --desk-max: 1180px;
+    --desk-pad: 40px;
+    --desk-content: 900px;
+  }
+
+  html,
+  body {
+    overflow: hidden;
+    background: #faf7f2;
+  }
+
+  /* ---------- 首页：宽屏重排 ---------- */
+  #home-screen {
+    background: #faf7f2;
+  }
+
+  #home-screen-pages-container {
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  #home-screen-pages {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 100%;
+    flex-direction: column;
+    transform: none !important;
+  }
+
+  .home-screen-page {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0;
+    padding: 48px var(--desk-pad) 24px;
+    align-items: stretch;
+  }
+
+  #home-screen-pagination {
+    display: none;
+  }
+
+  #main-content-area {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+    width: 100%;
+    max-width: var(--desk-max);
+    margin: 0 auto;
+  }
+
+  #profile-widget {
+    max-width: none;
+    position: sticky;
+    top: 8px;
+  }
+
+  #desktop-layout {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 32px;
+  }
+
+  #desktop-app-container {
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    gap: 26px 12px;
+  }
+
+  .icon-bg-desktop {
+    width: 62px;
+    height: 62px;
+    border-radius: 16px;
+  }
+
+  #desktop-dock {
+    position: absolute;
+    left: 50%;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    margin: 0;
+    gap: 40px;
+    padding: 16px 30px;
+    background-color: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.18);
+    z-index: 5;
+  }
+
+  /* 给悬浮 Dock 留出高度，内容不会压在它下面 */
+  #home-screen-pages-container {
+    margin-bottom: 152px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%);
+  }
+
+  /* ---------- 首页第二屏：横向排成一条组件带 ---------- */
+  .home-screen-page:nth-child(2) {
+    padding-top: 8px;
+    max-width: var(--desk-max);
+    margin: 0 auto;
+  }
+
+  .polaroid-widget-container {
+    margin: 0 0 36px;
+    align-items: flex-start;
+  }
+
+  .polaroid-photo {
+    width: 104px;
+  }
+
+  #page-2-app-container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 44px;
+    padding-top: 0;
+  }
+
+  .left-column-stack,
+  .right-column-stack {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 32px;
+  }
+
+  .large-widget {
+    width: 155px;
+    flex-shrink: 0;
+  }
+
+  .left-app-grid,
+  .app-subgrid {
+    width: auto !important;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px 20px;
+    justify-items: start;
+  }
+
+  .vinyl-transparent-widget {
+    width: 155px !important;
+    height: 155px !important;
+    flex-shrink: 0;
+  }
+
+  /* ---------- 其余应用页：内容居中限宽，避免被拉伸 ---------- */
+  /* 顶栏：把左右两端收进内容栏，不再贴到屏幕两个角 */
+  .screen:not(#home-screen):not(#xhs-app) > .header,
+  .screen:not(#home-screen):not(#xhs-app) > .qzone-header,
+  .screen:not(#home-screen):not(#xhs-app) > .mail-header,
+  .screen:not(#home-screen):not(#xhs-app) > .mail-detail-header,
+  .screen:not(#home-screen):not(#xhs-app) > .x-top-bar {
+    width: 100%;
+    max-width: var(--desk-content);
+    margin: 0 auto;
+    padding-left: 28px;
+    padding-right: 28px;
+    box-sizing: border-box;
+  }
+
+  /* 桌面端没有刘海：收回为刘海预留的 45px 上内边距，
+     否则顶栏标题上方会出现一条空带，视觉上像「顶栏上方有缝隙」 */
+  .screen > .header,
+  .screen > .qzone-header,
+  .screen > .mail-header,
+  .screen > .mail-detail-header,
+  .screen > .x-top-bar {
+    padding-top: 14px !important;
+    padding-bottom: 14px !important;
+  }
+
+  /* 聊天页顶栏是绝对定位，消息区让出的上内边距同步收紧 */
+  #chat-interface-screen #chat-messages {
+    padding-top: 84px !important;
+  }
+
+  /* 主内容区：限宽居中 */  .screen:not(#home-screen):not(#xhs-app) > .list-container,
+  .screen:not(#home-screen):not(#xhs-app) > .form-container,
+  .screen:not(#home-screen):not(#xhs-app) > .settings-container,
+  .screen:not(#home-screen):not(#xhs-app) > .qq-content,
+  .screen:not(#home-screen):not(#xhs-app) > #chat-list,
+  .screen:not(#home-screen):not(#xhs-app) > #todo-list-container,
+  .screen:not(#home-screen):not(#xhs-app) > #email-list,
+  .screen:not(#home-screen):not(#xhs-app) > #product-grid,
+  .screen:not(#home-screen):not(#xhs-app) > #cart-items-list,
+  .screen:not(#home-screen):not(#xhs-app) > .x-pages-container,
+  .screen:not(#home-screen):not(#xhs-app) > .todo-date-navigator,
+  .screen:not(#home-screen):not(#xhs-app) > #product-category-tabs,
+  .screen:not(#home-screen):not(#xhs-app) > .mail-detail-content,
+  .screen:not(#home-screen):not(#xhs-app) > #product-detail-content {
+    width: 100%;
+    max-width: var(--desk-content);
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+  }
+
+  /* 底部固定条：同样居中限宽
+     注意：#chat-list-bottom-nav 已改到左侧竖导航（见第 5 节），此处排除 */
+  .screen:not(#home-screen):not(#xhs-app):not(#chat-list-screen) > #chat-list-bottom-nav,
+  .screen:not(#home-screen):not(#xhs-app) > #mail-action-bar,
+  .screen:not(#home-screen):not(#xhs-app) > #cart-footer,
+  .screen:not(#home-screen):not(#xhs-app) > #shopping-action-bar,
+  .screen:not(#home-screen):not(#xhs-app) > #product-detail-footer {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: var(--desk-content);
+    box-sizing: border-box;
+  }
+
+  /* 聊天页：输入栏是绝对定位的整宽条，同样收进内容栏，
+     否则会出现「顶栏 900px、输入栏 1440px」的宽度不一致 */
+  #chat-input-area {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%);
+    width: 100% !important;
+    max-width: var(--desk-content);
+    box-sizing: border-box;
+  }
+
+  /* 消息流限宽，长行不至于横跨整个屏幕 */
+  #chat-interface-screen #chat-messages {
+    max-width: var(--desk-content);
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* ---------- 顶栏与内容的「同宽」约束 ----------
+     顶栏被收进 900px 内容栏后，紧跟其后的内容条如果还是满宽，
+     就会出现「顶栏 900、下面的搜索栏/资产卡 1440」的断层。
+     这里把紧贴顶栏的那几类内容块一并收进同一条内容栏。 */
+
+  /* TA 的手机里的应用页（QQ / 相册 / 浏览器 / 备忘录 …）
+     char-home-screen 是拼贴式主页，保持原样 */
+  .char-screen:not(#char-home-screen) > *:not(.header) {
+    width: 100%;
+    max-width: var(--desk-content);
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+  }
+
+  /* QQ 的标签页（消息 / 动态 / 回忆 / 收藏 / NPC）内容同样收进内容栏 */
+  #chat-list-screen .chat-list-view > *:not(.header):not(.qzone-header) {
+    width: 100%;
+    max-width: var(--desk-content);
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+  }
+
+  /* 顶栏正下方的第一条内容条：宽度必须与顶栏一致 */
+  #search-history-screen > #search-bar,
+  #fund-screen > .fund-asset-card {
+    width: 100%;
+    max-width: var(--desk-content);
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+  }
+
+  /* 支付宝：品牌蓝块保持整幅出血，内部导航与卡片收进内容栏，
+     返回键才会落在 298px，与其它页面同一坐标 */
+  #alipay-screen .alipay-nav,
+  #alipay-screen .alipay-card-container,
+  #alipay-screen .alipay-bill-container {
+    width: 100%;
+    max-width: var(--desk-content);
+    margin-left: auto !important;
+    margin-right: auto !important;
+    box-sizing: border-box;
+  }
+
+  /* 邮箱：iOS 大标题（收件箱 + 搜索框）在顶栏下方，原本贴屏幕左边缘，
+     顶栏却是 900 居中 —— 桌面端大标题离左边框 0px、顶栏离 270px。
+     这里把大标题块也收进内容栏，左右 28px 与顶栏内边距对齐。 */
+  #email-screen > .mail-large-title-wrap {
+    width: 100%;
+    max-width: var(--desk-content);
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+  }
+
+  #email-screen .mail-large-title,
+  #email-screen .mail-search-bar {
+    margin-left: 28px !important;
+    margin-right: 28px !important;
+  }
+
+  /* 顶栏下方的分区标签条：宽度必须与顶栏一致。它们自带 1px 下边框，
+     满宽时会画出一条横贯整屏的线，和 900px 顶栏形成明显断层。 */
+  #world-book-tabs,
+  #preset-tabs,
+  #rules-tabs,
+  #world-book-content-container {
+    width: 100%;
+    max-width: var(--desk-content);
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+  }
+
+  /* ==========================================================
+   * 第 3 节 桌面端「应用面板」外壳
+   *
+   * 问题：应用页只是「手机版塞进 900px 竖条、居中浮在白纸上」。
+   *   窗口两侧是纯白、内容栏也是纯白，栏体没有边界，视觉上就是
+   *   一根孤零零的工具条漂在空白里；空数据的页面更是「一片白 +
+   *   一行灰字」，完全不像桌面应用。
+   *
+   * 做法：页面铺浅灰底，900px 内容栏背后垫一张白纸（左右发丝线 +
+   *   柔和投影），顶栏成为这张纸的标题栏，底栏成为它的页脚。
+   *   整页因此读作「一个居中的应用窗口」，而不是「被拉宽的手机页」。
+   *
+   * 不套面板的页面：
+   *   #home-screen        桌面首页自己就是一整屏拼贴
+   *   #xhs-app            小红书有自己的左侧导航栏版式
+   *   #auction-screen     深色拍卖厅整幅出血
+   *   #werewolf-game-screen 深色游戏界面
+   *   #video-call-screen  全屏通话
+   * （支付宝的品牌蓝块仍是整幅出血，但蓝块以下的内容按面板走，
+   *   否则卡片区会落在灰底上、与其它页面不一致。）
+   * ========================================================== */
+
+  #phone-screen {
+    background: #e9ebef !important;
+  }
+
+  /* 白纸用「背景渐变」画在屏幕自己身上，而不是伪元素：
+     .screen 是盖在 #home-screen 之上的不透明层，把它改成透明会让
+     首页从下面透出来；用伪元素 + 负 z-index 又会被屏幕自身底色挡住。
+     硬停（hard stop）在 50%±450px 处切出「灰 | 白 | 灰」三段，
+     两条 1px 发丝线分别落在 451px 处，正好是内容栏的左右边界。 */
+  .screen:not(#home-screen):not(#xhs-app):not(#auction-screen):not(#werewolf-game-screen):not(#video-call-screen):not(#chat-list-screen) {
+    background: linear-gradient(90deg,
+      #e9ebef 0,
+      #e9ebef calc(50% - 451px),
+      #e3e6ea calc(50% - 451px),
+      #e3e6ea calc(50% - 450px),
+      #ffffff calc(50% - 450px),
+      #ffffff calc(50% + 450px),
+      #e3e6ea calc(50% + 450px),
+      #e3e6ea calc(50% + 451px),
+      #e9ebef calc(50% + 451px),
+      #e9ebef 100%) !important;
+  }
+
+  /* 夜间模式：面板配色跟着翻深，否则深色内容压在白纸上会很刺眼 */
+  #phone-screen.dark-mode {
+    background: #0e0f11 !important;
+  }
+
+  #phone-screen.dark-mode .screen:not(#home-screen):not(#xhs-app):not(#auction-screen):not(#werewolf-game-screen):not(#video-call-screen):not(#chat-list-screen) {
+    background: linear-gradient(90deg,
+      #0e0f11 0,
+      #0e0f11 calc(50% - 451px),
+      #2b2c30 calc(50% - 451px),
+      #2b2c30 calc(50% - 450px),
+      #1c1c1e calc(50% - 450px),
+      #1c1c1e calc(50% + 450px),
+      #2b2c30 calc(50% + 450px),
+      #2b2c30 calc(50% + 451px),
+      #0e0f11 calc(50% + 451px),
+      #0e0f11 100%) !important;
+  }
+
+  #phone-screen.dark-mode .screen:not(#home-screen):not(#xhs-app):not(#auction-screen):not(#werewolf-game-screen):not(#video-call-screen) > .header,
+  #phone-screen.dark-mode .screen:not(#home-screen):not(#xhs-app) > .qzone-header,
+  #phone-screen.dark-mode .screen:not(#home-screen):not(#xhs-app) > .mail-header,
+  #phone-screen.dark-mode .screen:not(#home-screen):not(#xhs-app) > .mail-detail-header,
+  #phone-screen.dark-mode .screen:not(#home-screen):not(#xhs-app) > .x-top-bar {
+    border-bottom-color: #2b2c30;
+  }
+
+  /* 顶栏作为面板标题栏：补一条分隔线，和下方的白纸接住 */
+  .screen:not(#home-screen):not(#xhs-app):not(#auction-screen):not(#werewolf-game-screen):not(#video-call-screen) > .header,
+  .screen:not(#home-screen):not(#xhs-app) > .qzone-header,
+  .screen:not(#home-screen):not(#xhs-app) > .mail-header,
+  .screen:not(#home-screen):not(#xhs-app) > .mail-detail-header,
+  .screen:not(#home-screen):not(#xhs-app) > .x-top-bar {
+    border-bottom: 1px solid #eceef1;
+  }
+
+  /* 邮箱列表容器在 style.css 里带 !important 的 margin:0，
+     会把上面这条「居中限宽」顶掉，导致桌面端列表贴在窗口左边 */
+  #email-list.mail-list-container {
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
+  /* QQ 各标签页自带不透明底色（收藏 #f9f9f9 等），会把面板的白纸盖掉，
+     整屏变成一片浅灰、看不出内容栏边界。桌面端统一让底色走面板。 */
+  #chat-list-screen .chat-list-view {
+    background: transparent !important;
+  }
+
+  /* TA 的手机里的各页同理：.char-screen 自带白底，会盖掉面板。
+     char-home-screen 是拼贴式主页，保留它自己的底色。 */
+  #character-phone-screen .char-screen:not(#char-home-screen) {
+    background: transparent !important;
+  }
+
+  /* 底栏作为面板页脚：和内容之间补一条发丝线（消息界面已改竖导航，排除） */
+  .screen:not(#home-screen):not(#xhs-app):not(#chat-list-screen) > #chat-list-bottom-nav,
+  .screen:not(#home-screen):not(#xhs-app) > #mail-action-bar,
+  .screen:not(#home-screen):not(#xhs-app) > #cart-footer,
+  .screen:not(#home-screen):not(#xhs-app) > #shopping-action-bar,
+  .screen:not(#home-screen):not(#xhs-app) > #product-detail-footer {
+    border-top: 1px solid #eceef1;
+  }
+}
+
+/* ---------- 小红书：左侧导航栏 + 双列信息流 ---------- */
+@media (min-width: 1024px) {
+  #xhs-app {
+    --xhs-rail: 76px;
+  }
+
+  /* 底部标签栏 → 左侧竖向导航栏 */
+  #xhs-app .xhs-bottom-nav {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    width: var(--xhs-rail);
+    height: auto;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 2px;
+    padding: 10px 0 0;
+    border-top: none;
+    border-right: 1px solid #f0f0f0;
+  }
+
+  #xhs-app .xhs-tab {
+    flex: 0 0 auto;
+    width: 100%;
+    height: 54px;
+  }
+
+  #xhs-app .xhs-tab i,
+  #xhs-app .xhs-tab svg {
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+  }
+
+  /* 内容区让出导航栏宽度 */
+  #xhs-app .xhs-content-view {
+    left: var(--xhs-rail);
+    bottom: 0;
+  }
+
+  #xhs-app #xhsTopNavBar {
+    left: var(--xhs-rail);
+  }
+
+  /* #xhsScreen 自身也带 .page，必须还原成整幅，只给它的子页面让出导航栏宽度 */
+  #xhs-app #xhsScreen {
+    left: 0 !important;
+    width: 100% !important;
+  }
+
+  #xhs-app #xhsScreen .page {
+    left: var(--xhs-rail);
+    width: calc(100% - var(--xhs-rail));
+  }
+
+  /* 空态在双列网格里要横跨整行 */
+  #xhs-app .xhs-empty {
+    grid-column: 1 / -1;
+  }
+
+  #xhs-app #newPostFab {
+    right: 28px;
+    bottom: 28px;
+  }
+
+  /* 信息流：双列卡片 */
+  #xhs-app .xhs-timeline-container.active {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-content: start;
+    padding: 12px 20px 32px;
+  }
+
+  #xhs-app .post-item {
+    border: 1px solid #f0f0f0;
+    border-radius: 14px;
+    padding: 14px;
+  }
+
+  /* 详情 / 私信正文栏铺满桌面宽度（左右各 28px），与其余界面一致。
+     旧版 760px 居中栏会在宽屏上留下大片空白，且底栏还从左导航处起，
+     造成「内容窄、底栏宽」的断层。 */
+  #xhs-app #xhsDetailContent,
+  #xhs-app #xhsDMDetailContent,
+  #xhs-app #trendDetailContent {
+    padding-left: 28px;
+    padding-right: 28px;
+    box-sizing: border-box;
+  }
+
+  /* 个人页像首页一样铺满：封面出血，信息区对齐 28px，帖子按卡片网格排列。
+     旧版把资料卡限在 860px 居中，宽屏上左右各空一大块，与首页双列信息流割裂。 */
+  #xhs-app #xhsMeView .xhs-profile-container,
+  #xhs-app #xhsCharacterProfileView .xhs-profile-container {
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    box-sizing: border-box;
+  }
+  #xhs-app #xhsMeView .xhs-profile-header,
+  #xhs-app #xhsCharacterProfileView .xhs-profile-header {
+    height: 190px;
+  }
+  #xhs-app #xhsMeView .xhs-profile-top-actions,
+  #xhs-app #xhsMeView .xhs-profile-info,
+  #xhs-app #xhsMeView .xhs-profile-tabs,
+  #xhs-app #xhsCharacterProfileView .xhs-profile-top-actions,
+  #xhs-app #xhsCharacterProfileView .xhs-profile-info,
+  #xhs-app #xhsCharacterProfileView .xhs-profile-tabs {
+    margin-left: 28px;
+    margin-right: 28px;
+  }
+  #xhs-app #xhsMeView #xhsProfileTimeline,
+  #xhs-app #xhsCharacterProfileView #charProfileTimeline {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-content: start;
+    padding: 12px 28px 32px;
+    box-sizing: border-box;
+  }
+  #xhs-app #xhsMeView #xhsProfileTimeline > .post-item,
+  #xhs-app #xhsCharacterProfileView #charProfileTimeline > .post-item {
+    border: 1px solid #f0f0f0;
+    border-radius: 14px;
+    padding: 14px;
+    background: #fff;
+    box-sizing: border-box;
+  }
+  #xhs-app #xhsMeView #xhsProfileTimeline > div:not(.post-item),
+  #xhs-app #xhsCharacterProfileView #charProfileTimeline > div:not(.post-item) {
+    grid-column: 1 / -1;
+  }
+  #xhs-app #xhsMeView .xhs-profile-source {
+    margin-left: 28px;
+    margin-right: 28px;
+  }
+
+  /* 底部回复栏跟随内容栏宽度：详情页本身没有左导航，左右统一 28px */
+  #xhs-app #xhsDetailView .bottom-reply-bar,
+  #xhs-app #xhsDMDetailView .dm-bottom-bar,
+  #xhs-app #xhsDMDetailView .dm-quick-bar {
+    left: 28px;
+    right: 28px;
+  }
+  #xhs-app #xhsDetailView .bottom-reply-bar {
+    width: auto;
+  }
+}
+
+@media (min-width: 1400px) {
+  #xhs-app .xhs-timeline-container.active,
+  #xhs-app #xhsMeView #xhsProfileTimeline,
+  #xhs-app #xhsCharacterProfileView #charProfileTimeline {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ============================================================
+ * 第 5 节 消息界面（QQ 主框架）桌面适配 —— 对齐小红书范式
+ *
+ * 原状：顶栏 900px 居中 + 底部 5 标签横排 + 内容被压成 900px 竖条，
+ *   在 1440px 窗口里像「手机塞进桌面」，与小黄瓜书（左侧 rail + 铺满
+ *   内容）的适配观感割裂。
+ * 做法：底栏移到左侧成竖导航 rail（与 xhs rail 同宽 76px），
+ *   顶栏与 5 个 tab 内容从 rail 右侧铺满剩余宽度，内容按桌面阅读
+ *   习惯限宽 1080px 居中（比手机竖条宽得多，但长行不至横跨整屏）。
+ * ============================================================ */
+@media (min-width: 1024px) {
+  #chat-list-screen {
+    --msg-rail: 76px;
+    background: #ffffff !important;
+  }
+
+  #phone-screen.dark-mode #chat-list-screen {
+    background: #1c1c1e !important;
+  }
+
+  #phone-screen.dark-mode .screen#chat-list-screen > #chat-list-bottom-nav {
+    background: #232326 !important;
+    border-right-color: #2b2c30 !important;
+  }
+
+  /* 底栏 → 左侧竖导航（用 .screen 前缀压过第 2/3 节的限宽规则） */
+  .screen#chat-list-screen > #chat-list-bottom-nav {
+    box-sizing: border-box !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: auto !important;
+    width: var(--msg-rail) !important;
+    height: 100% !important;
+    max-width: none !important;
+    transform: none !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    gap: 2px !important;
+    padding: 12px 0 !important;
+    border-top: none !important;
+    border-right: 1px solid #eceef1 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #fafafa !important;
+    z-index: 30 !important;
+  }
+
+  #chat-list-screen > #chat-list-bottom-nav .nav-item {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: 60px !important;
+    padding: 8px 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    font-size: 12px !important;
+    border-radius: 10px !important;
+  }
+
+  #chat-list-screen > #chat-list-bottom-nav .nav-item.active {
+    color: var(--accent-color, #ff2442) !important;
+  }
+
+  /* rail 图标：用 data-view 映射，保持与小红书一致的「图标 + 文字」竖导航 */
+  #chat-list-screen > #chat-list-bottom-nav .nav-item::before {
+    content: '';
+    display: block;
+    width: 24px;
+    height: 24px;
+    margin: 0 auto 2px;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    opacity: 0.75;
+  }
+  #chat-list-screen > #chat-list-bottom-nav .nav-item.active::before { opacity: 1; }
+  #chat-list-screen > #chat-list-bottom-nav .nav-item[data-view="messages-view"]::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777' stroke-width='1.8'%3E%3Cpath d='M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-4-.9L3 21l1.9-4.5A8.4 8.4 0 0 1 4 11.5 8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5z'/%3E%3C/svg%3E");
+  }
+  #chat-list-screen > #chat-list-bottom-nav .nav-item[data-view="qzone-screen"]::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777' stroke-width='1.8'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1'/%3E%3C/svg%3E");
+  }
+  #chat-list-screen > #chat-list-bottom-nav .nav-item[data-view="memories-view"]::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777' stroke-width='1.8'%3E%3Crect x='3' y='5' width='18' height='15' rx='2'/%3E%3Cpath d='M3 9h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
+  }
+  #chat-list-screen > #chat-list-bottom-nav .nav-item[data-view="favorites-view"]::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777' stroke-width='1.8'%3E%3Cpath d='M12 3l2.6 5.6 6.1.8-4.5 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.3 9.4l6.1-.8z'/%3E%3C/svg%3E");
+  }
+  #chat-list-screen > #chat-list-bottom-nav .nav-item[data-view="npc-list-view"]::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777' stroke-width='1.8'%3E%3Ccircle cx='9' cy='8' r='3.2'/%3E%3Cpath d='M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3 3 0 0 1 0 5.8M18 14c1.8.9 3 2.8 3 5'/%3E%3C/svg%3E");
+  }
+
+  /* 顶栏 + 5 个 tab 内容：从 rail 右侧铺满 */
+  #chat-list-screen > #main-chat-list-header {
+    left: var(--msg-rail) !important;
+    width: calc(100% - var(--msg-rail)) !important;
+    max-width: none !important;
+    margin: 0 !important;
+    transform: none !important;
+  }
+
+  #chat-list-screen > .chat-list-view {
+    left: var(--msg-rail) !important;
+    width: calc(100% - var(--msg-rail)) !important;
+  }
+
+  /* 覆盖第 2 节的 900px 限宽：内容按桌面宽度铺开、再限 1080 居中 */
+  #chat-list-screen .chat-list-view > *:not(.header):not(.qzone-header) {
+    max-width: 1080px !important;
+  }
+
+  /* 列表项在宽屏下适当加高留白，避免稀稀拉拉 */
+  #chat-list-screen #chat-list .chat-list-item {
+    padding-top: 14px !important;
+    padding-bottom: 14px !important;
+  }
+
+  /* ---- 切 tab 后的桌面端修正 ----
+     移动端脚本切到「动态 / 回忆 / 收藏 / NPC」时会给底栏写内联
+     display:none（那些页面本来是全屏、自带顶栏），桌面端 rail 必须
+     常驻，否则左侧导航直接消失、只剩一条 900px 竖条。 */
+  #chat-list-screen > #chat-list-bottom-nav {
+    display: flex !important;
+  }
+
+  /* 各 tab 自带的顶栏被 polish.css 锁在 900px 居中，而内容是 1080px，
+     两者错位；同时与「消息」tab 的通栏顶栏不一致，切换时标题会横向
+     跳变。统一为 rail 右侧通栏，与消息 tab 完全同宽。 */
+  #chat-list-screen .chat-list-view > .header,
+  #chat-list-screen .chat-list-view > .qzone-header {
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 28px !important;
+    padding-right: 28px !important;
+  }
+
+  /* 收藏页搜索栏跟随内容区 1080px，而不是自带的 900px */
+  #chat-list-screen .search-bar-container {
+    width: 100% !important;
+    max-width: 1080px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
+  /* 动态页封面横幅在宽屏下压低高度，头像信息横向排布，不再像把
+     手机端 390px 封面直接拉伸到 1080px */
+  #qzone-screen .qzone-banner-container {
+    height: 140px !important;
+  }
+  #qzone-screen .qzone-profile-header {
+    height: 140px !important;
+  }
+  #qzone-screen .qzone-user-info {
+    align-self: flex-end !important;
+  }
+}
+
+/* ============================================================
+ * 第 6 节 桌面端内容「铺满」改造（消除两边空隙）
+ *
+ * 用户反馈：顶栏已铺满，但内容仍被限宽 900px / 1080px 居中，
+ *   两侧留白明显，与小红书「内容铺满宽屏」的观感割裂。
+ * 做法：把所有内容栏、顶栏、底栏的 max-width 上限放宽到整窗
+ *   （左右各留 28px 安全边距），并去掉第 3 节「灰|白|灰」白纸
+ *   渐变的两侧灰边，改为纯色铺满；发丝线仍贴在 28px 边距处。
+ * 只在 ≥900px 生效，手机端不受影响。
+ * ============================================================ */
+@media (min-width: 900px) {
+  /* 6.1 白纸渐变 → 纯色铺满（去掉两侧灰边） */
+  .screen:not(#home-screen):not(#xhs-app):not(#auction-screen):not(#werewolf-game-screen):not(#video-call-screen):not(#chat-list-screen) {
+    background: #ffffff !important;
+  }
+  #phone-screen.dark-mode .screen:not(#home-screen):not(#xhs-app):not(#auction-screen):not(#werewolf-game-screen):not(#video-call-screen):not(#chat-list-screen) {
+    background: #1c1c1e !important;
+  }
+
+  /* 6.2 通用内容栏 / 顶栏 / 底栏：整幅铺满，左右不再留空隙
+     顶栏自己有 28px 内边距，按钮文字仍与边缘保持舒适距离；
+     内容栏不再用 margin 画留白，需要留白由各模块自己的 padding 负责。 */
+  .screen:not(#home-screen):not(#xhs-app):not(#chat-list-screen) > .header,
+  .screen:not(#home-screen):not(#xhs-app) > .qzone-header,
+  .screen:not(#home-screen):not(#xhs-app) > .mail-header,
+  .screen:not(#home-screen):not(#xhs-app) > .mail-detail-header,
+  .screen:not(#home-screen):not(#xhs-app) > .x-top-bar,
+  .screen:not(#home-screen):not(#xhs-app) > .list-container,
+  .screen:not(#home-screen):not(#xhs-app) > .form-container,
+  .screen:not(#home-screen):not(#xhs-app) > .settings-container,
+  .screen:not(#home-screen):not(#xhs-app) > .qq-content,
+  .screen:not(#home-screen):not(#xhs-app) > #chat-list,
+  .screen:not(#home-screen):not(#xhs-app) > #todo-list-container,
+  .screen:not(#home-screen):not(#xhs-app) > #email-list,
+  .screen:not(#home-screen):not(#xhs-app) > #product-grid,
+  .screen:not(#home-screen):not(#xhs-app) > #cart-items-list,
+  .screen:not(#home-screen):not(#xhs-app) > .x-pages-container,
+  .screen:not(#home-screen):not(#xhs-app) > .todo-date-navigator,
+  .screen:not(#home-screen):not(#xhs-app) > #product-category-tabs,
+  .screen:not(#home-screen):not(#xhs-app) > .mail-detail-content,
+  .screen:not(#home-screen):not(#xhs-app) > #product-detail-content {
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* 6.3 分区标签条 / 支付宝 / 邮箱大标题 / CPhone 子页：同样铺满 */
+  #world-book-tabs,
+  #preset-tabs,
+  #rules-tabs,
+  #world-book-content-container,
+  #search-history-screen > #search-bar,
+  #fund-screen > .fund-asset-card,
+  #alipay-screen .alipay-nav,
+  #alipay-screen .alipay-card-container,
+  #alipay-screen .alipay-bill-container,
+  #email-screen > .mail-large-title-wrap,
+  .char-screen:not(#char-home-screen) > *:not(.header) {
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    width: 100% !important;
+  }
+
+  /* polish.css 给三类宿主顶栏都写了 900px 居中；桌面端统一铺满。
+     用更长的 :not 链提高特异性，确保压过 polish.css 的 !important。 */
+  #phone-screen .screen:not(#home-screen):not(#xhs-app):not(#chat-list-screen) > .header,
+  #phone-screen .char-screen > .header,
+  #phone-screen .chat-list-view > .header,
+  #phone-screen .chat-list-view > .qzone-header {
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    width: 100% !important;
+  }
+
+  #email-screen .mail-large-title,
+  #email-screen .mail-search-bar {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  /* 6.4 底部固定条 / 聊天输入栏：整幅铺满
+     注意：第 3 节曾给这些条加过 left:50% + translateX(-50%) 的居中写法；
+     这里改成 left:0 后必须清掉 transform，否则整条会被向左平移半个屏宽，
+     表现就是「输入栏只剩左半截、发送按钮漂到屏幕中间」。 */
+  .screen:not(#home-screen):not(#xhs-app):not(#chat-list-screen) > #chat-list-bottom-nav,
+  .screen:not(#home-screen):not(#xhs-app) > #mail-action-bar,
+  .screen:not(#home-screen):not(#xhs-app) > #cart-footer,
+  .screen:not(#home-screen):not(#xhs-app) > #shopping-action-bar,
+  .screen:not(#home-screen):not(#xhs-app) > #product-detail-footer,
+  #chat-input-area {
+    max-width: none !important;
+    width: 100% !important;
+    left: 0 !important;
+    right: 0 !important;
+    transform: none !important;
+  }
+  #chat-interface-screen #chat-messages {
+    max-width: none !important;
+  }
+
+  /* 6.5 X 社交页：内容整宽铺满（它是自己的一套 left rail + 主栏） */
+  #x-social-screen .x-pages-container {
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    width: 100% !important;
+  }
+
+  /* 6.6 消息界面各 tab：取消限宽，铺满 rail 右侧 */
+  #chat-list-screen .chat-list-view > *:not(.header):not(.qzone-header) {
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    width: 100% !important;
+  }
+}
+
+/* 6.7 修正：消息界面顶栏是绝对定位（left:76），不能再加 margin，
+   否则右端按钮被推出屏幕。宽度 = 视口 - rail，右端也贴边。 */
+@media (min-width: 1024px) {
+  #chat-list-screen > #main-chat-list-header {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    left: 76px !important;
+    width: calc(100% - 76px) !important;
+  }
+  /* 收藏搜索栏铺满 rail 右侧的整块区域 */
+  #favorites-view > .search-bar-container {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    width: 100% !important;
+  }
+}
+
+/* 6.8 提高特异性：6.2 的 :not(#id) 链实际计入 2 个 ID，覆盖 6.7 */
+@media (min-width: 1024px) {
+  #phone-screen #chat-list-screen > #main-chat-list-header {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    left: 76px !important;
+    width: calc(100% - 76px) !important;
+  }
+  #phone-screen #favorites-view > .search-bar-container {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    width: 100% !important;
+  }
+}
+
+/* ============================================================
+ * 第 7 节 CPhone（TA 的手机）首页铺满
+ * 原先 #cphone-layout-container 有 20px 内边距、每行 max-width:340px，
+ * 在宽屏上整块组件缩在中间，两边各留一大片空白。桌面端把行拉满，
+ * 组件本身保留原来的尺寸/质感，只由 space-between 分散到两侧。
+ * 手机端（<900px）完全不受影响。
+ * ============================================================ */
+@media (min-width: 900px) {
+  #char-home-screen {
+    padding-left: 28px !important;
+    padding-right: 28px !important;
+    align-items: stretch !important;
+  }
+  #cphone-layout-container {
+    padding: 0 !important;
+  }
+  .cphone-fixed-row,
+  .cphone-staggered-group {
+    width: 100% !important;
+    max-width: none !important;
+  }
+  .cphone-bubble-pill {
+    width: 42% !important;
+    max-width: 520px;
+  }
+  .cphone-dock-container {
+    padding: 0 !important;
+  }
+  .cphone-dock {
+    width: min(420px, 100%) !important;
+  }
+}

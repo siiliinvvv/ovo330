@@ -1,0 +1,1032 @@
+
+/* 4. 右侧单个按钮的通用样式 */
+.live-header-btn {
+    font-size: 22px;
+    color: #fff;
+    cursor: pointer;
+    padding: 5px; /* 增加点击区域 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 5. 刷新旋转动画 (保持不变) */
+.rotate-anim {
+    animation: spin 1s linear infinite;
+}
+
+/* =========================================
+   直播间完整样式 (V4 - 切页描述 + 紧凑顶部版)
+   ========================================= */
+
+#liveRoomScreen {
+    background-color: #000;
+    color: #fff;
+    z-index: 3000; /* 确保层级最高，覆盖在所有页面之上 */
+}
+
+/* 1. 背景层 (全屏模糊) */
+.live-room-bg {
+    position: absolute;
+    top: 0; 
+    left: 0; 
+    width: 100%; 
+    height: 100%;
+    background-size: cover;
+    background-position: center;
+    /* 强模糊 + 压暗，确保文字清晰 */
+    filter: blur(25px) brightness(0.5); 
+    z-index: 1;
+}
+
+/* 2. 顶部信息栏 (主播 + 观众) */
+.live-room-header {
+    position: absolute;
+    /* 适配刘海屏，距离顶部有一点距离 */
+    top: calc(8px + env(safe-area-inset-top)); 
+    left: 10px;
+    right: 10px;
+    z-index: 20;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* 左侧：主播胶囊 */
+.live-host-pill {
+    background: rgba(0, 0, 0, 0.4);
+    border-radius: 30px;
+    padding: 3px;
+    padding-right: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    backdrop-filter: blur(5px);
+    flex-shrink: 0; /* 防止被挤压 */
+}
+
+.live-room-avatar {
+    width: 34px; 
+    height: 34px; 
+    border-radius: 50%;
+    background-size: cover; 
+    background-position: center;
+    border: 1px solid rgba(255,255,255,0.8);
+}
+
+.live-host-text { 
+    display: flex; 
+    flex-direction: column; 
+}
+.live-host-name { 
+    font-size: 13px; 
+    font-weight: bold; 
+    max-width: 90px; 
+    overflow: hidden; 
+    white-space: nowrap; 
+    text-overflow: ellipsis; 
+}
+.live-host-sub { 
+    font-size: 10px; 
+    color: #eee; 
+}
+
+.live-follow-btn { 
+    background: #ff4d4d; 
+    color: white; 
+    border: none; 
+    border-radius: 20px; 
+    padding: 4px 10px; 
+    font-size: 12px; 
+    font-weight: bold; 
+    margin-left: 5px; 
+}
+
+/* 右侧：观众列表 + 关闭按钮容器 */
+.live-header-right-part {
+    display: flex;
+    align-items: center;
+    /* 【修改】极小的间距，让头像和人数靠得更近 */
+    gap: 0px; 
+}
+
+/* 观众头像组 */
+.live-viewer-avatars {
+    display: flex;
+    align-items: center;
+    margin-right: 0; 
+}
+.viewer-avatar {
+    width: 28px; 
+    height: 28px; 
+    border-radius: 50%; 
+    border: 1px solid rgba(255,255,255,0.6);
+    background-size: cover; 
+    background-position: center; 
+    background-color: #555;
+    /* 负边距实现头像重叠效果 */
+    margin-left: -10px; 
+}
+.viewer-avatar:first-child { 
+    margin-left: 0; 
+}
+
+.live-viewer-count {
+    font-size: 12px;
+    background: rgba(0,0,0,0.4);
+    padding: 5px 10px;
+    border-radius: 20px;
+    color: #eee;
+    backdrop-filter: blur(5px);
+    /* 【修改】微调左边距 */
+    margin-left: 2px; 
+}
+
+.live-close-btn {
+    background: transparent; 
+    border: none; 
+    color: #fff;
+    font-size: 26px; 
+    opacity: 0.9; 
+    padding: 5px;
+    margin-left: 5px;
+}
+
+.live-visual-scroll-area {
+    position: absolute;
+    top: 180px; 
+    left: 15px;
+    right: 15px;
+    height: 180px; /* 区域高度 */
+    z-index: 5;
+    
+    /* 滚动设置 */
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    scroll-behavior: smooth;
+    
+    /* 隐藏滚动条 */
+    scrollbar-width: none; 
+    -ms-overflow-style: none;
+    
+    /* 布局 */
+    display: flex;
+    flex-direction: column;
+    /* 【修改】内容水平居中 */
+    align-items: center; 
+    
+    /* 【修改】巨大的间距，确保一次只显示一条 */
+    gap: 180px; 
+    
+    /* 【核心修改】给容器上下增加填充，让第一条和最后一条也能滚到正中间 */
+    padding: 80px 0;
+    
+   
+}
+.live-visual-scroll-area::-webkit-scrollbar { display: none; }
+
+/* 单条画面描述气泡 */
+.live-visual-bubble {
+    font-size: 16px;
+    line-height: 1.6;
+    color: #fff;
+    
+    /* 【修改】完全透明背景 */
+    background: transparent;
+    padding: 0 10px;
+    
+    /* 【修改】文字水平居中 */
+    text-align: center;
+    
+    /* 加强阴影，保证在任何背景下可见 */
+    text-shadow: 0 1px 4px rgba(0,0,0,1);
+    
+    white-space: pre-wrap;
+    
+    /* 【核心修改】吸附对齐方式改为：居中 */
+    scroll-snap-align: center; 
+    
+    flex-shrink: 0; 
+    width: 100%;
+    
+    /* 动画 */
+    animation: fadeInUp 0.5s ease-out;
+}
+
+/* 4. 底部区域 (弹幕 + 操作栏) */
+.live-room-footer {
+    position: absolute;
+    bottom: 0; 
+    left: 0; 
+    right: 0; 
+    z-index: 20;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+    /* 背景渐变加深，保证弹幕清晰 */
+    background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.4) 60%, transparent 100%);
+}
+
+/* 弹幕滚动区 */
+.live-danmu-area {
+    height: 220px;
+    overflow-y: auto;
+    padding: 0 15px;
+    margin-bottom: 10px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    mask-image: linear-gradient(to bottom, transparent, black 15%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, black 15%);
+}
+.live-danmu-area::-webkit-scrollbar { display: none; }
+
+/* 单条弹幕 */
+.live-danmu-item {
+    margin-bottom: 6px;
+    font-size: 14px;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+    background: rgba(0,0,0,0.25); /* 稍微加深一点背景 */
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 15px;
+    clear: both;
+    float: left;
+    max-width: 90%;
+    word-wrap: break-word;
+    animation: slideInLeft 0.3s ease-out;
+}
+
+.danmu-user { 
+    color: #aaddff; /* 浅蓝名 */
+    font-weight: 500; 
+    /* 冒号会在JS中添加，这里只需要管样式 */
+    margin-right: 4px; 
+}
+.danmu-content { 
+    color: #fff; 
+}
+
+/* 5. 底部操作栏 */
+.live-action-bar { 
+    display: flex; 
+    align-items: center; 
+    padding: 5px 15px; 
+    gap: 15px; 
+}
+
+.live-chat-input-box { 
+    flex: 1; 
+    background: rgba(0,0,0,0.4); 
+    border-radius: 20px; 
+    padding: 8px 15px; 
+    color: rgba(255,255,255,0.7); 
+    font-size: 14px; 
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.live-icon-btn { 
+    width: 38px; 
+    height: 38px; 
+    background: rgba(255,255,255,0.1); 
+    border-radius: 50%; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    font-size: 22px; 
+    transition: transform 0.2s; 
+}
+.live-icon-btn:active { 
+    transform: scale(0.9); 
+    background: rgba(255,255,255,0.2);
+}
+
+/* 动画定义 */
+@keyframes fadeInUp { 
+    from { opacity: 0; transform: translateY(20px); } 
+    to { opacity: 1; transform: translateY(0); } 
+}
+@keyframes slideInLeft { 
+    from { opacity: 0; transform: translateX(-20px); } 
+    to { opacity: 1; transform: translateX(0); } 
+}
+
+/* --- 直播设置弹窗专属样式 --- */
+
+/* 1. 让弹窗更宽 */
+#liveSettingsModal .modal-content {
+    width: 92% !important;        /* 占据屏幕宽度的 92% */
+    max-width: 450px !important;  /* 最大宽度增加到 450px (原来通常是 300-320px) */
+    padding: 30px 25px !important; /* 增加内边距，让布局更舒展 */
+    border-radius: 20px !important;
+}
+
+/* 2. 黑白风格滑动条 (覆盖默认样式) */
+#liveDurationSlider {
+    -webkit-appearance: none;  /* 清除默认样式 */
+    width: 100%;
+    height: 4px;
+    background: #e0e0e0;       /* 轨道颜色：浅灰 */
+    border-radius: 2px;
+    outline: none;
+    margin-top: 10px;
+}
+
+/* 滑块头 (拖动的小圆球) */
+#liveDurationSlider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 24px;               /* 圆球变大一点，更好拖动 */
+    height: 24px;
+    background: #000000;       /* 圆球颜色：纯黑 */
+    border: 3px solid #ffffff; /* 加一个白色边框，更有质感 */
+    border-radius: 50%;        /* 圆形 */
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3); /* 加一点阴影 */
+    margin-top: -10px;         /* 垂直居中对齐轨道 */
+}
+
+/* --- 直播间底部更多菜单 --- */
+.live-menu-overlay {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    z-index: 150;
+    display: none; /* 默认隐藏 */
+}
+.live-menu-overlay.show { display: block; }
+
+.live-action-menu {
+    position: absolute;
+    bottom: 70px; /* 在底部操作栏上方 */
+    left: 10px;   /* 靠左对齐或者居中，这里选靠左对应按钮位置 */
+    background: rgba(30, 30, 30, 0.95);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 10px;
+    display: flex;
+    gap: 15px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    animation: slideUpFade 0.2s ease-out;
+}
+
+.live-menu-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 12px;
+    cursor: pointer;
+    min-width: 50px;
+    background: none;
+    border: none;
+    opacity: 0.8;
+    transition: opacity 0.2s;
+}
+.live-menu-btn:active { opacity: 1; transform: scale(0.95); }
+
+.live-menu-icon {
+    font-size: 24px;
+    margin-bottom: 4px;
+    color: #fff;
+}
+
+.live-menu-desc {
+    font-size: 10px;
+    color: #888;
+    transform: scale(0.9);
+}
+
+@keyframes slideUpFade {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* --- 直播倍速弹窗专属修复 --- */
+
+/* 1. 修复层级问题：必须高于直播间的 3000 */
+#liveVisualSettingsModal {
+    z-index: 3005 !important;
+}
+
+/* 2. 滑动条轨道：浅灰色 */
+#liveSpeedSlider {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: #e0e0e0 !important;
+    border-radius: 2px;
+    outline: none;
+}
+
+/* 3. 滑动条滑块：纯黑 + 白边 (黑白极简风) */
+#liveSpeedSlider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 24px;
+    height: 24px;
+    background: #000000 !important; /* 黑色圆球 */
+    border: 3px solid #ffffff;      /* 白色边框增加层次感 */
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2); /* 淡淡的阴影 */
+    margin-top: -10px; /* 垂直居中对齐轨道 */
+}
+
+/* 4. 数字显示颜色：由蓝变黑 */
+#liveSpeedDisplay {
+    color: #000000 !important;
+}
+
+/* 5. 确认按钮：黑底白字 */
+#liveVisualSettingsModal .modal-btn-confirm {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2) !important;
+}
+
+/* 6. 取消按钮：浅灰底 */
+#liveVisualSettingsModal .modal-btn-cancel {
+    background-color: #f5f5f5 !important;
+    color: #666666 !important;
+}
+
+/* 直播App 个人中心头像样式 */
+.live-me-avatar {
+    width: 80px; 
+    height: 80px;
+    border-radius: 50%;
+    margin: 0 auto 15px; /* 居中并与下方留出间距 */
+    border: 2px solid rgba(255, 255, 255, 0.2); /* 淡淡的边框 */
+    overflow: hidden; /* 裁剪超出部分 */
+    background-color: #333; /* 默认深色背景 */
+    background-repeat: no-repeat;
+    /* 关键：确保这几行存在，图片才能正常显示 */
+    background-size: cover;
+    background-position: center;
+}
+
+/* --- 入梦功能专属样式 --- */
+
+/* 1. 梦境列表卡片 */
+.dream-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 15px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+    border: 1px solid #f0f0f0;
+    transition: transform 0.2s;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+}
+.dream-card:active {
+    transform: scale(0.98);
+}
+.dream-card-title {
+    font-size: 18px;
+    font-weight: bold;
+    color: #000;
+    margin-bottom: 8px;
+    font-family: "Noto Serif SC", serif; /* 使用衬线体更有梦境感 */
+}
+.dream-card-preview {
+    font-size: 13px;
+    color: #666;
+    line-height: 1.6;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.dream-card-meta {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed #eee;
+    font-size: 12px;
+    color: #999;
+    display: flex;
+    justify-content: space-between;
+}
+.dream-tag {
+    background: #f5f5f5;
+    padding: 2px 8px;
+    border-radius: 4px;
+    color: #333;
+    margin-right: 5px;
+}
+
+/* 2. 沉浸式播放页 */
+.dream-play-area {
+    width: 100%;
+    height: 100%;
+    background-color: #fcfcfc; /* 极淡的灰白，护眼 */
+    background-image: radial-gradient(#e0e0e0 1px, transparent 1px);
+    background-size: 20px 20px;
+    overflow-y: auto;
+    padding: 60px 20px 100px 20px; /* 上下留白 */
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+}
+
+/* 文本段落容器 */
+.dream-content-box {
+    width: 100%;
+    max-width: 600px;
+}
+
+/* 单个文本段落 (动画关键) */
+.dream-text-p {
+    font-family: "Noto Serif SC", serif;
+    font-size: 16px;
+    line-height: 1.8;
+    color: #333;
+    margin-bottom: 20px;
+    opacity: 0; /* 初始隐藏 */
+    transform: translateY(10px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+    text-align: justify;
+}
+.dream-text-p.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* 选项容器 */
+.dream-options-box {
+    width: 100%;
+    max-width: 600px;
+    margin-top: 30px;
+    display: none; /* 默认隐藏，最后才显示 */
+    flex-direction: column;
+    gap: 15px;
+    animation: fadeIn 0.5s ease;
+}
+
+/* 选项按钮 */
+.dream-option-btn {
+    background: #fff;
+    border: 1px solid #000;
+    color: #000;
+    padding: 15px 20px;
+    border-radius: 8px;
+    font-size: 15px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+}
+.dream-option-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 rgba(0,0,0,0.1);
+    background: #f5f5f5;
+}
+
+/* 底部提示 */
+.dream-tap-hint {
+    position: fixed;
+    bottom: 30px;
+    font-size: 12px;
+    color: #ccc;
+    animation: pulse 2s infinite;
+    pointer-events: none;
+}
+
+/* 暗色模式适配 */
+.qq-dark-mode #dreamListScreen { background: #000 !important; }
+.qq-dark-mode .dream-card { background: #1c1c1e; border-color: #333; }
+.qq-dark-mode .dream-card-title { color: #fff; }
+.qq-dark-mode .dream-card-preview { color: #aaa; }
+.qq-dark-mode .dream-tag { background: #333; color: #ccc; }
+
+.qq-dark-mode .dream-play-area { 
+    background-color: #121212; 
+    background-image: radial-gradient(#333 1px, transparent 1px);
+}
+.qq-dark-mode .dream-text-p { color: #ddd; }
+.qq-dark-mode .dream-option-btn { 
+    background: #1c1c1e; 
+    border-color: #fff; 
+    color: #fff; 
+}
+
+@keyframes shake {
+  10%, 90% { transform: translate3d(-1px, 0, 0); }
+  20%, 80% { transform: translate3d(2px, 0, 0); }
+  30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+  40%, 60% { transform: translate3d(4px, 0, 0); }
+}
+
+/* --- 入梦角色选择专属样式 (梦境风格) --- */
+
+/* 1. 容器：网格布局 */
+.dream-grid-container {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr); /* 一行两列 */
+    gap: 15px; /* 卡片间距 */
+    padding: 20px;
+    padding-bottom: 50px;
+}
+
+/* 2. 单个卡片：正方形、玻璃质感 */
+.dream-char-card {
+    aspect-ratio: 1 / 1; /* 强制正方形 */
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(240, 248, 255, 0.8));
+    border-radius: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    
+    /* 玻璃拟态边框和阴影 */
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 10px 30px rgba(100, 149, 237, 0.15);
+    backdrop-filter: blur(10px);
+    
+    cursor: pointer;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s;
+    
+    /* 默认浮动动画 */
+    animation: dreamFloat 6s ease-in-out infinite;
+}
+
+/* 让相邻卡片浮动节奏错开，显得更自然 */
+.dream-char-card:nth-child(even) {
+    animation-duration: 7s;
+    animation-delay: 1s;
+}
+.dream-char-card:nth-child(3n) {
+    animation-duration: 8s;
+    animation-delay: 0.5s;
+}
+
+/* 点击时的Q弹效果 */
+.dream-char-card:active {
+    transform: scale(0.92) !important; /* 强制缩小 */
+    box-shadow: 0 2px 10px rgba(100, 149, 237, 0.2);
+}
+
+/* 3. 头像样式：带光晕 */
+.dream-card-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background-size: cover;
+    background-position: center;
+    border: 3px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: #fff;
+    font-weight: bold;
+    z-index: 2;
+}
+
+/* 4. 文字样式 */
+.dream-card-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: #4a5568;
+    z-index: 2;
+    text-shadow: 0 1px 1px rgba(255,255,255,0.8);
+}
+
+.dream-card-hint {
+    font-size: 11px;
+    color: #a0aec0;
+    margin-top: 4px;
+    z-index: 2;
+    opacity: 0.8;
+}
+
+/* 5. 装饰背景：梦幻光斑 */
+.dream-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 60%);
+    opacity: 0.5;
+    z-index: 1;
+    transform: rotate(30deg);
+}
+
+/* --- 浮动动画关键帧 --- */
+@keyframes dreamFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+}
+
+/* --- 夜间模式适配 (深邃星空感) --- */
+.qq-dark-mode .dream-char-card {
+    background: linear-gradient(135deg, rgba(45, 45, 50, 0.9), rgba(30, 30, 35, 0.9));
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+.qq-dark-mode .dream-card-avatar {
+    border-color: rgba(255, 255, 255, 0.2);
+}
+.qq-dark-mode .dream-card-name {
+    color: #e2e8f0;
+    text-shadow: none;
+}
+.qq-dark-mode .dream-card-hint {
+    color: #718096;
+}
+.qq-dark-mode .dream-card::before {
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 60%);
+}
+
+/* --- 入梦设置面板样式 --- */
+.dream-settings-panel {
+    position: absolute;
+    top: 60px;
+    right: 15px;
+    width: 240px;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 16px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+    padding: 15px;
+    z-index: 150;
+    display: none; /* 默认隐藏 */
+    animation: fadeIn 0.2s ease-out;
+    border: 1px solid rgba(0,0,0,0.05);
+}
+.dream-settings-panel.show {
+    display: block;
+}
+
+.dream-setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    font-size: 14px;
+    color: #333;
+    font-weight: bold;
+}
+.dream-setting-row.column {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 0;
+}
+
+/* 模式切换按钮 */
+.dream-mode-switch {
+    background: #f0f0f0;
+    border-radius: 20px;
+    display: flex;
+    padding: 3px;
+}
+.mode-btn {
+    width: 36px;
+    height: 28px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #999;
+    transition: all 0.3s;
+}
+.mode-btn.active {
+    background: #fff;
+    color: #000;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+/* 音频网格 */
+.dream-sound-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr); /* 4列 */
+    gap: 8px;
+    width: 100%;
+}
+.sound-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #f7f7f7;
+    border-radius: 10px;
+    padding: 10px 5px;
+    cursor: pointer;
+    color: #666;
+    border: 1px solid transparent;
+    transition: all 0.2s;
+}
+.sound-item i {
+    font-size: 20px;
+    margin-bottom: 4px;
+}
+.sound-item span {
+    font-size: 10px;
+}
+.sound-item.active {
+    background: #e6f7ff;
+    color: #007aff;
+    border-color: #007aff;
+}
+
+/* --- 核心修复：字体跟随主题 --- */
+.dream-text-p {
+    /* 使用 var(--font-family) 确保跟随主题设置 */
+    /* 备用字体 Noto Serif SC 增加文学感 */
+    font-family: var(--font-family, "Noto Serif SC", serif); 
+    font-size: 17px; /* 稍微加大一点，阅读更舒服 */
+    line-height: 1.9;
+    color: #333; /* 日间默认颜色 */
+    margin-bottom: 24px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+    text-align: justify;
+}
+
+/* --- 夜间模式样式 --- */
+.dream-play-area.dream-night-mode {
+    background-color: #0d0d0d !important; /* 纯黑背景 */
+    background-image: radial-gradient(#333 1px, transparent 1px);
+}
+.dream-night-mode .dream-text-p {
+    color: #a0a0a0 !important; /* 夜间文字变灰 */
+    text-shadow: 0 0 1px rgba(0,0,0,0.5);
+}
+.dream-night-mode .dream-option-btn {
+    background: #1c1c1e;
+    border-color: #333;
+    color: #ccc;
+}
+.dream-night-mode .dream-option-btn:active {
+    background: #333;
+}
+.dream-night-mode .dream-tap-hint {
+    color: #444;
+}
+
+/* 夜间模式下的设置面板 */
+.dream-night-mode-panel {
+    background: rgba(30, 30, 30, 0.95) !important;
+    border: 1px solid #444 !important;
+    color: #fff !important;
+}
+.dream-night-mode-panel .dream-setting-row { color: #fff !important; }
+.dream-night-mode-panel .dream-mode-switch { background: #111 !important; }
+.dream-night-mode-panel .mode-btn.active { background: #444 !important; color: #fff !important; }
+.dream-night-mode-panel .sound-item { background: #222 !important; color: #888 !important; }
+.dream-night-mode-panel .sound-item.active { background: #1f3d5c !important; color: #64b5f6 !important; border-color: #64b5f6 !important; }
+
+/* --- 新增：存档读档专用样式 --- */
+.dream-save-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+}
+
+.save-slot-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f7f7f7;
+    border-radius: 10px;
+    padding: 10px 12px;
+    border: 1px solid transparent;
+    transition: all 0.2s;
+}
+
+.save-slot-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.slot-title {
+    font-size: 13px;
+    font-weight: bold;
+    color: #333;
+}
+
+.slot-time {
+    font-size: 10px;
+    color: #999;
+    margin-top: 2px;
+}
+
+.slot-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.slot-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.1s;
+    background: #fff;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    color: #666;
+}
+
+.slot-btn:active {
+    transform: scale(0.9);
+}
+
+.slot-btn.save:hover { color: #007aff; }
+.slot-btn.load:hover { color: #ff9800; }
+.slot-btn.disabled { opacity: 0.3; pointer-events: none; }
+
+/* 夜间模式适配 */
+.dream-night-mode-panel .save-slot-item {
+    background: #222;
+    border-color: #333;
+}
+.dream-night-mode-panel .slot-title { color: #ddd; }
+.dream-night-mode-panel .slot-time { color: #666; }
+.dream-night-mode-panel .slot-btn {
+    background: #333;
+    color: #aaa;
+    box-shadow: none;
+    border: 1px solid #444;
+}
+
+/* --- 救赎模式节点样式 --- */
+.redemption-node-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    border-left: 4px solid #ccc; /* 默认灰色，表示未解锁/过去 */
+    transition: transform 0.2s;
+    cursor: pointer;
+}
+
+.redemption-node-card:active {
+    transform: scale(0.98);
+}
+
+.redemption-node-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.redemption-age-badge {
+    background: #333;
+    color: #fff;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-weight: bold;
+    font-family: monospace;
+}
+
+.redemption-node-content {
+    font-size: 15px;
+    color: #444;
+    line-height: 1.6;
+    text-align: justify;
+}
+
+/* 装饰线 */
+.redemption-timeline-line {
+    position: absolute;
+    left: 20px; /* 根据页面padding调整 */
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #e0e0e0;
+    z-index: 0;
+    display: none; /* 暂时隐藏，用卡片堆叠即可 */
+}
+
+/* 暗色模式适配 */
+.qq-dark-mode .redemption-node-card {
+    background: #1c1c1e;
+    border-color: #444;
+}
+.qq-dark-mode .redemption-node-content {
+    color: #ddd;
+}
+.qq-dark-mode .redemption-age-badge {
+    background: #fff;
+    color: #000;
+}

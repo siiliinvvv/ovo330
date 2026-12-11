@@ -1,0 +1,420 @@
+/* ============================================================
+ * polish.css —— 界面细节补全（纯 CSS，不改 DOM、不改 JS）
+ * 目前只做一件事：给「列表为空」的容器补上空态提示。
+ * 背景：小红书 / 豆瓣 等模块都有「图标 + 标题 + 说明」的空态，
+ *       而商城、购物车在无数据时是一整片纯白，用户不知道该做什么。
+ * 做法：用 :not(:has(*)) 判断容器内没有任何子元素，再用 ::before /
+ *       ::after 画两行提示文字；一旦有内容，提示自动消失。
+ * 说明：不改变任何容器尺寸与布局，可随时删除本文件回滚。
+ * ============================================================ */
+
+/* ---------- 商城：还没有商品 ---------- */
+/* 商品网格本身是 2 列 grid，空态时要临时改成纵向居中排列，
+   否则两行提示会分别落在左右两个格子里 */
+#product-grid:not(:has(*)) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+#product-grid:not(:has(*))::before {
+    content: "还没有商品";
+    display: block;
+    margin: 72px auto 0;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 600;
+    color: #7a7a7a;
+    letter-spacing: 0.02em;
+}
+
+#product-grid:not(:has(*))::after {
+    content: "点右上角 ✨ 让 AI 生成，或用 + 手动添加";
+    display: block;
+    margin: 10px auto 0;
+    max-width: 260px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #a6a6a6;
+}
+
+/* ---------- 购物车：空车 ---------- */
+#cart-items-list:not(:has(*))::before {
+    content: "购物车还是空的";
+    display: block;
+    margin: 72px auto 0;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 600;
+    color: #7a7a7a;
+    letter-spacing: 0.02em;
+}
+
+#cart-items-list:not(:has(*))::after {
+    content: "回商城挑几件喜欢的吧";
+    display: block;
+    margin: 10px auto 0;
+    max-width: 260px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #a6a6a6;
+}
+
+/* ============================================================
+ * 2) 顶栏文字按钮不再竖排
+ * 背景：.header .action-btn 固定 30px 宽（为图标对齐），
+ *       遇到「清空」「编辑」这类两字文本会被挤成上下两行。
+ * 做法：最小宽度保持 30px（图标位置不变），文字按钮按内容撑开且不换行。
+ * ============================================================ */
+.header .action-btn {
+    width: auto;
+    min-width: 30px;
+    white-space: nowrap;
+}
+
+/* 夜间模式下降低对比，避免刺眼 */
+#phone-screen.dark-mode #product-grid:not(:has(*))::before,
+#phone-screen.dark-mode #cart-items-list:not(:has(*))::before {
+    color: #b9b9bd;
+}
+
+#phone-screen.dark-mode #product-grid:not(:has(*))::after,
+#phone-screen.dark-mode #cart-items-list:not(:has(*))::after {
+    color: #7d7d82;
+}
+
+/* ============================================================
+ * 3) 黑市拍卖顶栏：标题与右侧按钮不再重叠
+ * 背景：标题是绝对居中的（.header > span:nth-child(2)），
+ *       右侧「新拍品 / 仓库」两个文字按钮变宽后会压到标题上。
+ * 做法：按钮字号与内边距收紧到 13px / 8px，整组宽度回到标题右侧。
+ * ============================================================ */
+#auction-screen .header .action-btn {
+    padding: 4px 6px !important;
+    font-size: 12px !important;
+}
+
+#auction-screen .header .header-actions {
+    gap: 6px;
+}
+
+#auction-screen .header > span:nth-child(2) {
+    max-width: 44%;
+    font-size: 17px;
+}
+
+/* ============================================================
+ * 4) 顶栏骨架统一 —— 同功能的按钮固定在同一个坐标
+ *
+ * 问题（实测 58 个顶栏）：高度从 77px 到 107px 不等，切换页面时
+ *   整条栏体上下跳；标题有的绝对居中、有的被 flex 挤偏（部分页面
+ *   偏左 23px、狼人杀直接贴左）；右侧操作组右边缘在
+ *   370 与 375 之间摇摆。同一颗「返回」「保存」「+」在不同页面
+ *   落在不同位置，用户视线要重新找。
+ *
+ * 基准（手机 390 宽）：
+ *   顶栏总高 93px = 45px 状态栏安全区 + 48px 内容区
+ *   左右内边距 20px → 返回按钮左边缘 20px，右侧操作组右边缘 370px
+ *   标题中心 195px（视口正中心）
+ *   内容垂直中心 61.5px
+ *
+ * 桌面（≥900px）保留 desktop.css 的限宽 900px 与 28px 内边距，
+ *   只把高度固定为 62px，保证同一套坐标关系。
+ *
+ * ⚠️ 顶栏有三种宿主，缺一类就会「同一颗返回键换页面换坐标」：
+ *   1. .screen        —— 主应用页面（消息、相册、设置……）
+ *   2. .char-screen   —— TA 的手机里的应用（QQ、相册、浏览器、备忘录……）
+ *   3. .chat-list-view—— QQ 内的标签页（消息 / 动态 / 回忆 / 收藏 / NPC）
+ *   以前只写了第 1 类，后两类完全没被覆盖：桌面端它们铺满 1440、
+ *   高 93px、返回键在 20px，而 QQ 主界面的返回键在 298px，
+ *   点一下「收藏」按钮就横跳 278px、栏体也高 31px。
+ *
+ * 说明：只改尺寸与对齐，不改配色、不改 DOM 结构。
+ * ============================================================ */
+
+@media (max-width: 899.98px) {
+    .screen > .header,
+    .screen > .qzone-header,
+    .screen > .mail-header,
+    .screen > .mail-detail-header,
+    .screen > .x-top-bar,
+    .char-screen > .header,
+    .chat-list-view > .header,
+    .chat-list-view > .qzone-header {
+        box-sizing: border-box !important;
+        height: 93px !important;
+        min-height: 93px !important;
+        padding: 45px 20px 15px !important;
+        align-items: center !important;
+        flex-shrink: 0 !important;
+    }
+}
+
+@media (min-width: 900px) {
+    .screen > .header,
+    .screen > .qzone-header,
+    .screen > .mail-header,
+    .screen > .mail-detail-header,
+    .screen > .x-top-bar,
+    .char-screen > .header,
+    .chat-list-view > .header,
+    .chat-list-view > .qzone-header {
+        box-sizing: border-box !important;
+        height: 62px !important;
+        min-height: 62px !important;
+        /* 内容栏宽度与居中：以前只有 .screen 的顶栏被 desktop.css 收进
+           900px 内容栏，另外两类宿主仍是满宽，切换时整条栏体横向跳变 */
+        width: 100% !important;
+        max-width: 900px !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        align-items: center !important;
+        flex-shrink: 0 !important;
+        /* desktop.css 给内容栏留的是 28px，但 mail-header 在 style.css
+           里带 !important 的 `padding: 15px 20px`，把 28px 顶掉了，
+           导致这类顶栏比其它顶栏窄 8px。这里统一按 28px。 */
+        padding: 14px 28px !important;
+    }
+}
+
+/* 4.1 标题：统一到视口几何中心
+   原规则带 translateX(calc(-50% - 2px))，是早期为了补偿 ‹ 字形
+   视觉重量加的；各模块有的继承有的覆盖，导致 193 / 195 两种中心。
+   这里统一成 195，不再做视觉偏移。 */
+.screen > .header > span:nth-child(2),
+.char-screen > .header > span:nth-child(2),
+.chat-list-view > .header > span:nth-child(2) {
+    /* 必须显式声明 position：购物车页的 #cart-title 被别处改回 static，
+       只改 left/transform 会让标题被 translateX 推歪 38px */
+    position: absolute !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+}
+
+/* 4.4 狼人杀：整页是深色主题（#2c2c2e），顶栏却被全局规则刷成
+   浅灰 #f7f7f7，白色标题压在浅灰上几乎看不见。这里把顶栏还给
+   深色主题，与页面底色连成一片。 */
+#werewolf-game-screen > .header {
+    background-color: #2c2c2e !important;
+    border-bottom-color: #444444 !important;
+    color: #ffffff !important;
+}
+
+#werewolf-game-screen > .header > .back-btn {
+    color: #0a84ff !important;
+}
+
+/* 4.5 聊天设置页：历史上把 padding-bottom 归零压缩头部，导致顶栏
+   只有 77px。恢复正常内边距，与其它设置页一致。 */
+#chat-settings-screen > .header {
+    padding-bottom: 15px !important;
+}
+
+/* 4.6 邮箱页：返回按钮带「返回」文字（iOS 风格），比纯图标宽。
+   左边缘已是 20px，这里只保证它不被压缩、垂直居中。 */
+.screen > .mail-header > .mail-icon-btn:first-child,
+.screen > .mail-detail-header > .mail-icon-btn:first-child {
+    flex: 0 0 auto !important;
+    align-self: center !important;
+}
+
+/* 4.6b 邮箱页：大标题左右各 20px，搜索框却是 16px，左边缘差 4px。
+   手机端把搜索框并到 20px（桌面端由 desktop.css 统一按 28px）。 */
+@media (max-width: 899.98px) {
+    #email-screen .mail-search-bar {
+        margin-left: 20px !important;
+        margin-right: 20px !important;
+    }
+}
+
+/* 4.7 理财市场：头部本该是品牌蓝 #1677ff + 白字（.fund-header-area），
+   被 clarity-fix 的 `.header { background:#f7f7f7 !important }` 刷成浅灰，
+   白字对比度只剩 1.07:1，标题「理财市场」在浅灰上几乎看不见。
+   这里把品牌底色还给顶栏，黑金主题同步。 */
+#fund-screen > .header {
+    background-color: #1677ff !important;
+    color: #ffffff !important;
+    border-bottom: none !important;
+}
+
+#fund-screen.theme-blackgold > .header {
+    background-color: #1a1a1a !important;
+    color: #d4af37 !important;
+}
+
+/* ============================================================
+ * 5) 支付宝顶栏：坐标并入同一套基准
+ * 背景：支付宝不是 .header，而是品牌蓝块 .alipay-header-area +
+ *   内部 .alipay-nav（padding 0 15px / 44px 高）。实测返回键在 15px、
+ *   标题中心 185.5px、右侧「充值」右边缘 375px、垂直中心 50px，
+ *   与其它页面的 20 / 195 / 370 / 61.5 全部差一截，
+ *   从理财市场返回支付宝时整排按钮会跳位。
+ * 做法：nav 收成 44px 高、左右 20px，上移量改用 margin-top 控制，
+ *   标题绝对居中；品牌蓝块本身仍是整幅出血，视觉不变。
+ * ============================================================ */
+#alipay-screen .alipay-nav {
+    position: relative !important;
+    /* border-box：桌面端 desktop.css 给的 max-width:900px 要含左右内边距，
+       否则会变成 900+40=940，返回键落到 270 而不是 298 */
+    box-sizing: border-box !important;
+    height: 44px !important;
+    padding: 0 20px !important;
+    margin-top: 14px !important;
+    align-items: center !important;
+}
+
+#alipay-screen .alipay-title {
+    position: absolute !important;
+    left: 50% !important;
+    top: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    white-space: nowrap !important;
+}
+
+/* 「充值」是胶囊按钮，内部 padding 4px 10px 会让文字离边远一点，
+   但按钮盒的右边缘要落在 370px，与其它页面的操作组右边缘对齐 */
+#alipay-screen .alipay-action {
+    padding-right: 10px !important;
+    margin-right: 0 !important;
+}
+
+/* 桌面端：支付宝导航条与其它顶栏同高 62px、同内边距 28px，
+   垂直中心落在 31px（手机端是 61px，靠 nav 的 margin-top 补齐） */
+@media (min-width: 900px) {
+    #alipay-screen .alipay-header-area {
+        padding-top: 0 !important;
+    }
+
+    #alipay-screen .alipay-nav {
+        height: 62px !important;
+        margin-top: 0 !important;
+        padding: 0 28px !important;
+    }
+}
+
+/* ============================================================
+ * 6) 空态：图标 + 标题 + 说明
+ *
+ * 背景：消息、相册、邮箱、待办、角色、世界书等列表在没有数据时，
+ *   容器里什么都没有（或只有一行灰色小字）。桌面端 900px 的内容栏
+ *   里只漂着一句话，看起来像「页面没渲染完」，是「桌面端不适配」的
+ *   主要观感来源。
+ *
+ * 结构由 empty-state.js 插入（<div class="es-empty">），这里只管样式：
+ *   容器变空时会被加上 .es-empty-host，改成纵向居中排列。
+ * ============================================================ */
+.es-empty-host {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 40px 24px !important;
+    min-height: 240px;
+    text-align: center;
+}
+
+/* 作为 flex 子项时自动吃掉剩余高度，空态在剩余空间里居中 */
+#chat-list.es-empty-host,
+#email-list.es-empty-host,
+#cart-items-list.es-empty-host,
+#todo-list-container.es-empty-host,
+#douban-posts-list.es-empty-host {
+    flex: 1 1 auto;
+}
+
+/* 作为普通块级子项时（父级高度确定），用 100% 撑满，
+   否则空态会贴在内容区顶部、下面留一大片白 */
+#album-grid-page.es-empty-host,
+#character-grid.es-empty-host,
+#world-book-content-container.es-empty-host,
+#char-amap-list.es-empty-host,
+#char-chat-list.es-empty-host {
+    min-height: max(240px, 100%);
+}
+
+.es-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+}
+
+.es-badge {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f4f5f7;
+    color: #c4c9d0;
+}
+
+.es-ic {
+    width: 28px;
+    height: 28px;
+}
+
+.es-title {
+    margin: 16px 0 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: #71777f;
+    letter-spacing: 0.01em;
+}
+
+.es-hint {
+    margin: 8px 0 0;
+    max-width: 280px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #a3a9b1;
+}
+
+/* 夜间模式：跟着深色底走，不要出现一块亮白圆 */
+#phone-screen.dark-mode .es-badge {
+    background: #26262a;
+    color: #5b6067;
+}
+
+#phone-screen.dark-mode .es-title {
+    color: #b6bbc2;
+}
+
+#phone-screen.dark-mode .es-hint {
+    color: #7c828a;
+}
+
+/* 桌面端：空态在整块内容区里垂直居中，不再贴着顶栏下面 */
+@media (min-width: 900px) {
+    .es-empty-host {
+        min-height: 420px;
+    }
+
+    #album-grid-page.es-empty-host,
+    #character-grid.es-empty-host,
+    #world-book-content-container.es-empty-host,
+    #char-amap-list.es-empty-host,
+    #char-chat-list.es-empty-host {
+        min-height: max(420px, 100%);
+    }
+
+    .es-badge {
+        width: 72px;
+        height: 72px;
+    }
+
+    .es-ic {
+        width: 32px;
+        height: 32px;
+    }
+
+    .es-title {
+        margin-top: 18px;
+        font-size: 16px;
+    }
+}

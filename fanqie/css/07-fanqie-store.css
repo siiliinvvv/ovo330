@@ -1,0 +1,1325 @@
+/* ========================================= */
+/* START: 番茄小说App 极简打赏与弹窗美化 (新版) */
+/* ========================================= */
+
+/* --- [重构] 番茄小说App 极简操作栏样式 --- */
+.fanqie-reward-bar {
+    display: flex;
+    justify-content: flex-end; /* 靠右对齐 */
+    gap: 25px;                 /* 图标之间的间距 */
+    margin-top: 3px;          /* 距离上方作者有话说的距离 */
+    margin-bottom: 0px;        /* 距离下方评论区的距离 */
+    padding-top: 10px;
+    border-top: 1px dashed #eee; /* 淡淡的虚线分割 */
+    padding-right: 10px;
+}
+
+/* 按钮基础样式 (去掉了圆圈背景) */
+.reward-action-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 5px;
+    color: #999; /* 默认浅灰色，低调 */
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 图标大小设置 */
+.reward-action-btn i {
+    font-size: 22px; 
+}
+
+/* 悬停/点击时的颜色变化 (礼物粉/鸡蛋紫/分享绿) */
+.reward-action-btn:hover { transform: scale(1.1); }
+.reward-action-btn.gift:hover { color: #ff7a8a; } 
+.reward-action-btn.egg:hover { color: #a18cd1; }  
+.reward-action-btn.share:hover { color: #ff6b35; } 
+
+/* --- [重构] 弹窗风格：强制番茄小说App绿白风 --- */
+
+/* 1. 礼物列表容器 */
+.gift-grid-container {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px 10px;
+    max-height: 400px;
+    overflow-y: auto;
+    padding: 10px 5px;
+}
+
+/* 2. 单个礼物项 */
+.gift-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 5px;
+    border-radius: 10px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.gift-item:hover {
+    background-color: #f9f9f9;
+}
+
+.gift-item img {
+    width: 45px;
+    height: 45px;
+    margin-bottom: 8px;
+    object-fit: contain;
+}
+
+.gift-name {
+    font-size: 12px;
+    color: #333;
+    margin-bottom: 4px;
+    text-align: center;
+}
+
+/* 3. 价格文字颜色 (稍微雅致一点的橙色) */
+.gift-price {
+    font-size: 11px;
+    font-weight: bold;
+    color: #e6a23c !important; 
+}
+
+/* 4. 选中项的样式 (强制绿色边框 + 浅绿背景) */
+#fanqieGiftModal .gift-item.selected,
+#fanqieEggModal .gift-item.selected {
+    border-color: #ff6b35 !important;
+    background-color: rgba(255, 107, 53, 0.1) !important;
+}
+
+/* 5. 顶部提示文字 */
+.gift-tip {
+    text-align: center;
+    font-size: 12px;
+    color: #999;
+    margin-bottom: 15px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+/* 6. 确认按钮 (强制主题绿背景) */
+#fanqieGiftModal .modal-btn.confirm,
+#fanqieEggModal .modal-btn.confirm {
+    background-color: #ff6b35 !important;
+    color: white !important;
+    box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3) !important;
+}
+
+/* 7. 取消按钮 (浅灰背景) */
+#fanqieGiftModal .modal-btn.cancel,
+#fanqieEggModal .modal-btn.cancel {
+    background-color: #f4f5f7 !important;
+    color: #666 !important;
+}
+
+/* --- 投掷动画样式 (保持不变) --- */
+#giftAnimationOverlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 12000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+
+.thrown-item {
+    width: 150px;
+    height: 150px;
+    object-fit: contain;
+    animation: throwScaleFade 1.5s ease-out forwards;
+    filter: drop-shadow(0 10px 20px rgba(0,0,0,0.3));
+}
+
+@keyframes throwScaleFade {
+    0% { transform: scale(0.1) translateY(300px); opacity: 0; }
+    40% { transform: scale(1.2) translateY(0); opacity: 1; }
+    60% { transform: scale(1.0) translateY(0); opacity: 1; }
+    100% { transform: scale(1.5) translateY(-50px); opacity: 0; }
+}
+
+/* 1. 正文容器：彻底去掉底部的撑开空间 */
+.detail-post-full-text {
+    padding-bottom: 0 !important; /* 核心：去掉内部底部留白 */
+    margin-bottom: 0 !important;  /* 核心：去掉外部底部距离 */
+    border-bottom: none !important; /* 建议去掉原本的底部分割线，视觉更连贯 */
+}
+
+/* 2. 礼物图标栏：向上“提拉”，并收紧下方 */
+.fanqie-reward-bar {
+    /* 核心：用负值抵消“作者有话说”自带的下边距，让虚线贴上去 */
+    margin-top: -15px !important; 
+    padding-top: 10px !important; /* 虚线到图标的距离，保持适中即可 */
+    margin-bottom: 0 !important;  /* 去掉对下方的推力 */
+}
+
+/* 3. 标签区域：它是夹在图标和评论中间的隐形杀手 */
+.detail-post-tags {
+    margin-top: 0 !important;     /* 去掉对上面的距离 */
+    margin-bottom: 0 !important;  /* 核心：去掉对下面评论区的巨大距离(原30px) */
+    padding: 5px 0 !important;    /* 只留极小的缝隙 */
+}
+
+
+/* --- 番茄小说分享卡片 (黑白极简风) --- */
+.fanqie-share-card {
+    width: 240px;
+    background-color: #ffffff;
+    border: 1px solid #000000; /* 纯黑边框 */
+    border-radius: 6px; /* 较小的圆角，更有书本感 */
+    padding: 0;
+    overflow: hidden;
+    font-family: 'Noto Serif SC', serif; /* 使用衬线字体增加文学感 */
+    color: #000;
+    box-shadow: 4px 4px 0px rgba(0,0,0,0.1); /* 硬阴影 */
+    cursor: pointer;
+}
+
+.fanqie-share-header {
+    display: flex;
+    padding: 12px 15px;
+    border-bottom: 1px solid #000; /* 黑线分割 */
+    background: #f9f9f9;
+    align-items: center;
+}
+
+.fanqie-share-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid #000;
+    background-size: cover;
+    background-position: center;
+    margin-right: 10px;
+    flex-shrink: 0;
+}
+
+.fanqie-share-author {
+    font-size: 13px;
+    font-weight: bold;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.fanqie-share-body {
+    padding: 15px;
+}
+
+.fanqie-share-title {
+    font-size: 16px;
+    font-weight: 900;
+    margin-bottom: 8px;
+    line-height: 1.4;
+}
+
+.fanqie-share-synopsis {
+    font-size: 12px;
+    color: #555;
+    line-height: 1.6;
+    display: -webkit-box;
+    -webkit-line-clamp: 3; /* 最多显示3行 */
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-family: sans-serif; /* 正文用无衬线，易读 */
+}
+
+.fanqie-share-footer {
+    padding: 8px 15px;
+    font-size: 10px;
+    text-align: right;
+    background: #000;
+    color: #fff; /* 黑底白字 */
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+/* 章节列表管理模式 */
+.chapters-list.managing .chapter-item {
+    padding-left: 10px; /* 给左侧图标腾位置 */
+}
+
+/* 默认隐藏勾选框 */
+.chapter-check-icon {
+    display: none;
+    font-size: 22px;
+    color: #ccc;
+    margin-right: 10px;
+    align-items: center;
+}
+
+/* 管理模式下显示勾选框 */
+.chapters-list.managing .chapter-check-icon {
+    display: flex;
+}
+
+/* 第一章永远不显示勾选框 (因为它是主帖) */
+.chapters-list.managing .chapter-item:first-child .chapter-check-icon {
+    display: none;
+}
+.chapters-list.managing .chapter-item:first-child {
+    opacity: 0.5; /* 变灰表示不可操作 */
+    pointer-events: none;
+}
+
+/* 选中状态 */
+.chapter-item.selected .chapter-check-icon {
+    color: #ff6b35; /* 番茄小说App主题绿 */
+}
+.chapter-item.selected .chapter-check-icon i::before {
+    content: "\f12f"; /* RemixIcon 的 checkbox-circle-fill */
+}
+
+/* --- 修复 CP 编辑页的显示逻辑 (核心修复) --- */
+
+/* 1. 默认状态：强制隐藏 (使用 !important 确保覆盖之前的错误样式) */
+#fanqieApp #cp-edit-page {
+    display: none !important;
+}
+
+/* 2. 激活状态：只有当页面有 active 类时，才显示为弹性布局 */
+#fanqieApp #cp-edit-page.active {
+    display: flex !important;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    z-index: 200; /* 确保层级够高 */
+    background-color: #f4f5f7; /* 确保有背景色，不透明 */
+    padding-top: 0; /* 移除可能的内边距干扰 */
+}
+
+/* 3. 内容区域：允许滚动 */
+#fanqieApp #cp-edit-page .content {
+    flex: 1;
+    overflow-y: auto;          /* 开启垂直滚动 */
+    padding-bottom: 100px;     /* 底部留出空间给保存按钮 */
+    -webkit-overflow-scrolling: touch; /* 丝滑滚动 */
+}
+
+/* --- 修复 CP 选择页面的导航栏布局 --- */
+#fanqieApp #cp-list-page .subpage-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 15px;
+    height: 50px;
+    background: #fff;
+}
+
+/* 让标题绝对居中 */
+#fanqieApp #cp-list-page .subpage-header h2 {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    font-size: 17px;
+    font-weight: bold;
+    color: #333;
+}
+
+/* --- 修复：磕CP设定弹窗的样式 --- */
+
+/* 1. 弹窗内的布局容器 */
+#cpRunSettingsModal .fanqie-modal-setting-group {
+    margin-bottom: 20px;
+    border-bottom: 1px solid #f0f0f0;
+    padding-bottom: 15px;
+}
+
+#cpRunSettingsModal label {
+    display: flex;
+    align-items: center;
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 12px;
+}
+
+/* 2. 标签容器 (Flex布局) */
+#cpRunSettingsModal .char-select-container,
+#cpRunSettingsModal .trope-selection-area {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 5px 0;
+}
+
+/* 3. 标签的基础样式 (灰色胶囊) */
+#cpRunSettingsModal .char-tag,
+#cpRunSettingsModal .trope-tag {
+    display: inline-block;
+    padding: 8px 16px;
+    background-color: #f4f5f7;
+    color: #555;
+    border-radius: 20px; /* 圆角 */
+    font-size: 14px;
+    cursor: pointer;
+    border: 1px solid #e8e8e8;
+    transition: all 0.2s ease;
+}
+
+/* 4. 选中状态 (绿色高亮) */
+#cpRunSettingsModal .char-tag.selected,
+#cpRunSettingsModal .trope-tag.selected {
+    background-color: #ff6b35 !important; /* 主题绿 */
+    color: white !important;
+    border-color: #ff6b35 !important;
+    font-weight: 500;
+    box-shadow: 0 2px 6px rgba(255, 107, 53, 0.3);
+}
+
+/* 5. 鼠标悬停效果 */
+#cpRunSettingsModal .char-tag:hover,
+#cpRunSettingsModal .trope-tag:hover {
+    background-color: #e0e0e0;
+}
+#cpRunSettingsModal .char-tag.selected:hover,
+#cpRunSettingsModal .trope-tag.selected:hover {
+    background-color: #e8512f !important;
+}
+
+/* --- 1. 调整头部位置 --- */
+#phoneApp #sim-phone-header-container {
+    /* 改为 0，让时间能靠顶部 */
+    margin-top: 0 !important; 
+    
+    /* 【修改点 1】将顶部内边距从 40px 改为 10px */
+    /* 这样可以让时间更靠近屏幕顶端，从而整体上移 */
+    padding-top: 10px !important; 
+    
+    /* 保持其他样式不变 */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 20px;
+    position: relative;
+    z-index: 100;
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    width: 100%;
+    pointer-events: none;
+}
+
+/* --- 3. 新增：加载时隐藏头像的专用类 --- */
+.sim-header-hidden {
+    display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* 内部元素开启点击 */
+#phoneApp #sim-phone-header-container > * {
+    pointer-events: auto;
+}
+
+/* --- 2. 调整大时间与头像的间距 --- */
+.sim-big-clock {
+    font-size: 60px; 
+    font-weight: 200;
+    color: #333;
+    
+    /* 【修改点 2】将底部间距从 60px 增加到 100px */
+    /* 这个数值越大，时间和下面头像的距离就越远 */
+    margin-bottom: 60px !important; 
+    
+    font-family: -apple-system, sans-serif;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+}
+
+/* 角色头像 (默认大尺寸) */
+#phoneApp #sim-phone-avatar {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background-size: cover;
+    background-position: center;
+    background-color: #ddd;
+    border: 3px solid #fff;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-bottom: 12px;
+}
+
+/* 想法气泡 (默认样式) */
+#phoneApp .sim-bubble {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 13px;
+    color: #333;
+    max-width: 220px;
+    text-align: center;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    position: relative;
+    backdrop-filter: blur(5px);
+    transition: all 0.3s ease;
+}
+
+#phoneApp .sim-bubble::after {
+    content: '';
+    position: absolute;
+    top: -6px; 
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 0 6px 6px;
+    border-style: solid;
+    border-color: transparent transparent rgba(255, 255, 255, 0.95) transparent;
+}
+
+/* --- 【关键】悬浮窗模式 (进入App后触发) --- */
+#phoneApp #sim-phone-header-container.sim-floating-mode {
+    position: absolute; /* 变为绝对定位，悬浮在App之上 */
+    top: 100px;         /* 初始悬浮位置 */
+    right: 20px;        /* 靠右 */
+    left: auto;         /* 取消居中 */
+    width: auto;        /* 宽度自适应 */
+    margin: 0;
+    transform: scale(0.7); /* 整体缩小 */
+    transform-origin: top right; /* 从右上角缩小 */
+    align-items: flex-end; /* 内容靠右对齐 */
+    cursor: grab; /* 鼠标变成抓手 */
+}
+
+/* 悬浮模式下隐藏大时间 */
+#phoneApp #sim-phone-header-container.sim-floating-mode .sim-big-clock {
+    display: none;
+}
+
+/* 悬浮模式下气泡调整 */
+#phoneApp #sim-phone-header-container.sim-floating-mode .sim-bubble {
+    margin-bottom: 5px; /* 拉近与头像距离 */
+    font-size: 14px;    /* 字体稍微大一点以抵消scale缩放 */
+    max-width: 200px;
+}
+/* 悬浮模式下气泡箭头改为指向下方 (因为气泡在头像上面了) */
+#phoneApp #sim-phone-header-container.sim-floating-mode .sim-bubble {
+    order: -1; /* 让气泡跑到头像上面去，防止遮挡APP内容 */
+    margin-bottom: 10px;
+}
+#phoneApp #sim-phone-header-container.sim-floating-mode .sim-bubble::after {
+    top: auto;
+    bottom: -6px;
+    border-width: 6px 6px 0;
+    border-color: rgba(255, 255, 255, 0.95) transparent transparent transparent;
+}
+
+/* 模拟应用 - 音乐列表项覆盖 */
+#sim-sim_music-view .sim-list-item:active {
+    background-color: #f5f5f5;
+}
+
+/* 模拟应用 - 设置页面覆盖 */
+#sim-sim_settings-view {
+    background-color: #fff; /* 确保背景白 */
+}
+
+/* 隐藏详情页逻辑 (因为这两个App不需要二级详情页，只看列表即可) */
+/* 无需额外CSS，现在的JS逻辑已经处理 */
+
+/* ============================================ */
+/* START: 强制角色手机字体跟随主题设置 */
+/* ============================================ */
+
+/* 1. 覆盖角色手机屏幕容器的字体 */
+#phoneApp .sim-phone-screen {
+    font-family: var(--font-family) !important;
+}
+
+/* 2. 暴力覆盖内部所有文本元素的字体 (排除图标) */
+/* 使用 :not(i):not(.fa):not(.fas):not(.far):not(.ri) 是为了防止把图标变成了方块 */
+#phoneApp .sim-phone-screen *:not(i):not([class*="fa-"]):not([class*="ri-"]) {
+    font-family: var(--font-family) !important;
+}
+
+/* 3. 特别针对输入框和按钮，确保它们也生效 */
+#phoneApp .sim-phone-screen input,
+#phoneApp .sim-phone-screen button,
+#phoneApp .sim-phone-screen textarea,
+#phoneApp .sim-phone-screen select {
+    font-family: var(--font-family) !important;
+}
+
+/* 4. 针对模拟钱包的大数字，如果你希望它保留特殊衬线体，可以删掉下面这行 */
+/* 如果你希望余额数字也变成你的可爱字体，请保留这行 */
+#phoneApp .sim-phone-screen .sim-list-item div[style*="font-family"],
+#phoneApp .sim-phone-screen div[style*="font-family"] {
+    font-family: var(--font-family) !important;
+}
+
+/* ============================================ */
+/* END: 字体覆盖结束 */
+/* ============================================ */
+
+/* 强制 MissAV 容器背景为黑色 */
+#sim-sim_videos-detail-view .sim-app-content:has(div[style*="background: #1a1a1a"]) {
+    background-color: #1a1a1a !important;
+}
+/* 强制 B站/录音 容器背景为白色 */
+#sim-sim_recorder-view, #sim-sim_recorder-detail-view, #sim-sim_videos-view {
+    background-color: #ffffff !important;
+}
+
+/* --- 商店App (仿淘宝黑白风) --- */
+#storeApp {
+    background-color: #f5f5f5; /* 浅灰底色 */
+    color: #000;
+}
+
+/* 1. 顶部导航 (搜索栏 + 刷新) */
+.store-top-bar {
+    display: flex;
+    align-items: center;
+    padding: 10px 12px;
+    background: #fff;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    gap: 10px;
+}
+
+.store-search-box {
+    flex: 1;
+    height: 36px;
+    border: 2px solid #000; /* 黑框 */
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 6px;
+}
+
+.store-search-text {
+    font-size: 14px;
+    color: #666;
+}
+
+.store-refresh-btn {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    font-size: 20px;
+    color: #000;
+    cursor: pointer;
+    transition: transform 0.5s ease;
+}
+.store-refresh-btn.loading {
+    animation: spin 1s linear infinite;
+}
+
+/* 2. 分类 Tab 栏 */
+.store-category-tabs {
+    display: flex;
+    overflow-x: auto;
+    background: #fff;
+    padding: 5px 0;
+    border-bottom: 1px solid #eee;
+    position: sticky;
+    top: 56px; /* 搜索栏高度 */
+    z-index: 99;
+}
+.store-category-tabs::-webkit-scrollbar { display: none; }
+
+.store-cat-item {
+    flex-shrink: 0;
+    padding: 10px 16px;
+    font-size: 15px;
+    color: #666;
+    position: relative;
+    font-weight: 500;
+}
+
+.store-cat-item.active {
+    color: #000;
+    font-size: 17px;
+    font-weight: bold;
+}
+.store-cat-item.active::after {
+    content: '';
+    position: absolute;
+    bottom: 5px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 20px;
+    height: 3px;
+    background: #000;
+    border-radius: 2px;
+}
+
+/* 3. 商品瀑布流 (首页) */
+.store-waterfall {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 10px;
+    padding-bottom: 80px; /* 底部导航栏留空 */
+}
+
+.store-goods-card {
+    background: #fff;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    cursor: pointer;
+}
+
+.store-goods-img {
+    width: 100%;
+    aspect-ratio: 1/1;
+    background: #eee;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #999;
+    font-size: 12px;
+    overflow: hidden;
+}
+.store-goods-img img {
+    width: 100%; height: 100%; object-fit: cover;
+}
+
+.store-goods-info {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.store-goods-title {
+    font-size: 14px;
+    color: #000;
+    line-height: 1.4;
+    height: 40px; /* 限制两行 */
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    font-weight: 500;
+}
+
+.store-goods-desc {
+    font-size: 11px;
+    color: #888;
+    background: #f8f8f8;
+    padding: 2px 4px;
+    border-radius: 4px;
+    width: fit-content;
+}
+
+.store-goods-price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+.store-price-symbol { font-size: 12px; color: #000; font-weight: bold; }
+.store-price-num { font-size: 18px; color: #000; font-weight: bold; font-family: Arial; }
+.store-sold-count { font-size: 11px; color: #999; margin-left: auto; }
+
+/* 4. 购物车页面 */
+.store-cart-list {
+    padding: 15px;
+    padding-bottom: 120px;
+    background: #fff;
+    min-height: 100%;
+}
+
+.store-cart-item {
+    display: flex;
+    align-items: center;
+    padding: 15px 0;
+    border-bottom: 1px solid #f5f5f5;
+    gap: 10px;
+}
+
+.store-check-circle {
+    width: 20px; height: 20px;
+    border: 1px solid #000;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+}
+.store-check-circle.checked {
+    background: #000;
+}
+.store-check-circle.checked::after {
+    content: '✓'; color: #fff; font-size: 12px;
+}
+
+.store-cart-img {
+    width: 80px; height: 80px;
+    background: #eee;
+    border-radius: 6px;
+}
+
+.store-cart-footer {
+    position: fixed;
+    bottom: 50px; /* 在底部导航栏之上 */
+    left: 0; right: 0;
+    height: 50px;
+    background: #fff;
+    border-top: 1px solid #eee;
+    display: flex;
+    align-items: center;
+    padding: 0 15px;
+    justify-content: space-between;
+    z-index: 101;
+}
+
+.store-checkout-btn {
+    background: #000;
+    color: #fff;
+    padding: 8px 25px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+/* 5. 个人中心 (我的) */
+.store-me-header {
+    padding: 30px 20px;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+.store-me-avatar {
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    background: #eee;
+    border: 2px solid #000;
+}
+.store-me-name { font-size: 20px; font-weight: bold; }
+
+.store-me-grid {
+    background: #fff;
+    margin-top: 10px;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    text-align: center;
+}
+.store-me-icon { font-size: 24px; margin-bottom: 8px; display: block; color: #333; }
+.store-me-label { font-size: 12px; color: #666; }
+
+/* 6. 底部导航栏 */
+.store-bottom-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 50px;
+    background: #fff;
+    border-top: 1px solid #eee;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    z-index: 200;
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+.store-tab-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #999;
+    height: 100%;
+}
+
+.store-tab-item.active {
+    color: #000;
+}
+
+.store-tab-icon {
+    font-size: 22px;
+    margin-bottom: 2px;
+}
+.store-tab-label {
+    font-size: 10px;
+    font-weight: 500;
+}
+
+/* 页面显示控制 */
+.store-page-view { display: none; }
+.store-page-view.active { display: block; }
+
+/* --- 商店App 修复补丁 --- */
+
+/* 1. 隐藏系统状态栏 (配合JS使用) */
+.phone.store-app-active .status-bar {
+    display: none !important;
+}
+
+/* 2. 修复无法滚动 & 移除顶部多余留白 */
+#storeApp {
+    padding-top: 0 !important; /* 既然隐藏了状态栏，就不需要顶部留白了 */
+}
+
+/* 关键：让页面内容区域可以独立滚动 */
+.store-page-view {
+    height: 100%;           /* 强制占满屏幕高度 */
+    overflow-y: auto;       /* 开启垂直滚动 */
+    padding-bottom: 70px;   /* 底部留出空间，防止内容被导航栏挡住 */
+    box-sizing: border-box;
+}
+
+/* --- 修复底部导航栏位置 --- */
+.store-bottom-bar {
+    height: 70px !important; /* 再增高一点 */
+    padding-top: 18px !important; /* 顶部加宽，把图标挤下去 */
+    align-items: flex-start !important; /* 靠上对齐，配合padding使用 */
+    background: #fff !important;
+}
+
+/* --- 新的商品图片占位符样式 (文字描述版) --- */
+.store-goods-img-placeholder {
+    width: 100%;
+    aspect-ratio: 1/1;
+    background-color: #f0f0f0; /* 浅灰背景 */
+    color: #666; /* 深灰文字 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+    box-sizing: border-box;
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: center;
+    font-family: sans-serif;
+    border-bottom: 1px solid #eee;
+    overflow: hidden;
+}
+
+/* 4. 返回按钮样式 */
+.store-back-btn {
+    background: none;
+    border: none;
+    font-size: 26px;
+    color: #000;
+    cursor: pointer;
+    padding: 0 5px 0 0; /* 右边留点空隙 */
+    display: flex;
+    align-items: center;
+}
+
+/* 1. 商品卡片上的加号按钮 */
+.store-goods-desc-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 4px;
+}
+.store-add-btn {
+    width: 24px;
+    height: 24px;
+    border: 1px solid #000;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    color: #000;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.store-add-btn:active {
+    background-color: #000;
+    color: #fff;
+}
+
+/* 2. 仿图购物车列表样式 (黑白风) */
+.store-cart-item-v2 {
+    display: flex;
+    padding: 15px;
+    background: #fff;
+    margin-bottom: 10px;
+    border-radius: 12px;
+    align-items: center;
+}
+/* 选择圆圈 */
+.cart-select-circle {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid #ccc;
+    margin-right: 12px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+.cart-select-circle.selected {
+    background-color: #000; /* 选中变黑 */
+    border-color: #000;
+}
+.cart-select-circle.selected::after {
+    content: '✔';
+    color: #fff;
+    font-size: 12px;
+}
+/* 商品图片 */
+.cart-item-img {
+    width: 90px;
+    height: 90px;
+    border-radius: 6px;
+    background-color: #f7f7f7;
+    object-fit: cover;
+    margin-right: 12px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 10px; color: #ccc; text-align: center; /* 无图时的占位 */
+}
+/* 右侧信息区 */
+.cart-item-info {
+    flex: 1;
+    height: 90px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.cart-item-title {
+    font-size: 14px;
+    color: #000;
+    font-weight: 500;
+    line-height: 1.4;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.cart-item-tags {
+    display: flex;
+    gap: 5px;
+}
+.cart-tag {
+    font-size: 10px;
+    background: #f0f0f0;
+    color: #666;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+.cart-item-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+}
+.cart-item-price {
+    font-size: 16px;
+    font-weight: bold;
+    font-family: 'Arial', sans-serif;
+}
+.cart-item-price::before { content: '¥ '; font-size: 12px; }
+.cart-item-count {
+    font-size: 12px;
+    color: #666;
+}
+
+/* --- 商店App购物车布局修复 --- */
+
+/* 1. 修复顶部导航栏：取消顶部的30px间距，使其紧贴屏幕顶部 */
+#storeCartView .nav-bar {
+    top: 0 !important;
+}
+
+/* 2. 修复中间列表被遮挡：给列表容器增加顶部内边距，把内容“顶”下来 */
+#storeCartList {
+    padding-top: 50px !important; /* 导航栏高度约为44px，留50px刚好 */
+}
+
+/* 3. 修复底部结算栏被遮挡：将其向上抬高，避开底部的Tab栏 */
+/* 底部Tab栏高度为70px，所以结算栏bottom设为70px */
+.store-cart-footer {
+    bottom: 70px !important; 
+}
+
+/* --- 新增：商店App订单列表样式 (黑白极简风) --- */
+
+/* 1. 订单卡片容器 */
+.store-order-card {
+    background: #fff;
+    border-radius: 12px;
+    margin: 10px 15px; /* 上下10px，左右15px */
+    padding: 15px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    border: 1px solid #f0f0f0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* 2. 店铺头部信息 */
+.store-order-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed #eee; /* 虚线分割 */
+}
+.store-shop-name {
+    font-weight: bold;
+    color: #333;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.store-shop-name::before {
+    content: '🏴'; /* 模拟店铺图标 */
+    font-size: 12px;
+}
+.store-order-status {
+    color: #000; /* 纯黑状态文字 */
+    font-weight: 600;
+}
+
+/* 3. 商品内容区域 (水平布局) */
+.store-order-content {
+    display: flex;
+    gap: 12px;
+}
+.store-order-img {
+    width: 80px;
+    height: 80px;
+    border-radius: 4px;
+    background-color: #f7f7f7;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1px solid #eee;
+}
+.store-order-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.store-order-title {
+    font-size: 14px;
+    color: #000;
+    font-weight: 500;
+    line-height: 1.4;
+    /* 限制显示两行 */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.store-order-tags {
+    font-size: 11px;
+    color: #999;
+    background: #fafafa;
+    padding: 2px 4px;
+    border-radius: 2px;
+    width: fit-content;
+    margin-top: 4px;
+}
+.store-order-price-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-top: 5px;
+}
+.store-order-price {
+    font-family: 'Arial', sans-serif;
+    font-weight: bold;
+    font-size: 15px;
+    color: #000;
+}
+.store-order-count {
+    font-size: 12px;
+    color: #999;
+}
+
+/* 4. 底部汇总与按钮 */
+.store-order-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 5px;
+}
+.store-order-total {
+    text-align: right;
+    font-size: 12px;
+    color: #333;
+}
+.store-order-total b {
+    font-size: 14px;
+    color: #000;
+}
+.store-order-actions {
+    display: flex;
+    justify-content: flex-end; /* 按钮靠右 */
+    gap: 8px;
+}
+
+/* 5. 黑白风按钮 */
+.store-btn-outline {
+    padding: 6px 12px;
+    font-size: 12px;
+    border: 1px solid #ccc; /* 浅灰边框 */
+    background: #fff;
+    color: #333;
+    border-radius: 16px; /* 圆角按钮 */
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.store-btn-outline:active {
+    background: #f5f5f5;
+    transform: scale(0.98);
+}
+/* “催发货”按钮强调样式 */
+.store-btn-outline.primary {
+    border: 1px solid #000;
+    color: #000;
+    font-weight: 500;
+}
+
+/* 6. 列表容器滚动修复 */
+#storePendingShipmentList {
+    padding-top: 20px; /* 避开顶部导航 */
+    padding-bottom: 20px;
+}
+
+/* 代付请求卡片 (黑白极简) */
+.pay-request-card {
+    width: 240px;
+    background: #fff;
+    border: 1px solid #000;
+    border-radius: 8px;
+    overflow: hidden;
+    color: #000;
+}
+.pay-req-header {
+    background: #000;
+    color: #fff;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: bold;
+    display: flex;
+    justify-content: space-between;
+}
+.pay-req-body {
+    padding: 15px;
+    display: flex;
+    gap: 10px;
+}
+.pay-req-img {
+    width: 60px; height: 60px;
+    background: #f0f0f0;
+    object-fit: cover;
+    border: 1px solid #eee;
+}
+.pay-req-info { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+.pay-req-title { font-size: 14px; font-weight: bold; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pay-req-price { font-family: 'Arial'; font-weight: bold; font-size: 16px; }
+.pay-req-footer {
+    border-top: 1px dashed #ccc;
+    padding: 8px 12px;
+    font-size: 11px;
+    color: #666;
+    text-align: right;
+}
+
+/* 1. 聊天界面：情侣邀请/接受卡片 */
+.lovers-chat-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 15px;
+    width: 240px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+.lovers-card-title {
+    font-size: 16px;
+    font-weight: bold;
+    color: #333;
+    margin-bottom: 6px;
+}
+.lovers-card-desc {
+    font-size: 13px;
+    color: #999;
+    line-height: 1.4;
+    margin-bottom: 10px;
+    max-width: 70%; /* 给右边的图标留位置 */
+}
+.lovers-card-icon {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    width: 50px;
+    height: 50px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%); /* 粉色渐变 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.lovers-card-icon i {
+    font-size: 30px;
+    color: white;
+}
+.lovers-card-footer {
+    border-top: 1px solid #f0f0f0;
+    padding-top: 8px;
+    font-size: 12px;
+    color: #999;
+}
+
+/* 2. 情侣空间页面：已开通卡片 (头像-爱心-头像) */
+.couple-status-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 30px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-shadow: 0 4px 15px rgba(255, 105, 180, 0.15); /* 淡淡的粉色阴影 */
+    background-image: url('https://www.transparenttextures.com/patterns/cubes.png'); /* 可选：加点底纹 */
+}
+.couple-avatar {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background-size: cover;
+    background-position: center;
+    border: 2px solid #ff6b81;
+    z-index: 2;
+}
+.couple-link-line {
+    height: 2px;
+    width: 60px;
+    background: #ff6b81;
+    margin: 0 -5px; /* 让线条稍微插入头像一点 */
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.couple-heart {
+    font-size: 24px;
+    color: #ff6b81;
+    background: #fff;
+    padding: 0 5px;
+    z-index: 3;
+    animation: heartbeat 1.5s infinite;
+}
+@keyframes heartbeat {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}

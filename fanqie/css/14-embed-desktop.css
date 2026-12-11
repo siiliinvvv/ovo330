@@ -1,0 +1,122 @@
+/* ============================================================
+ * 14-embed-desktop.css —— 同人论坛「嵌入桌面面板」时的宽屏适配
+ *
+ * 只在 iframe 视口 ≥900px 时生效（即 EPhone 桌面端把 shell 放大后）。
+ * 手机端 iframe 视口是 430px，本文件所有规则自动不生效，移动版完全不变。
+ *
+ * 范式对齐主应用小红书 / 消息界面：底部标签栏 → 左侧竖导航 rail，
+ * 顶栏与内容从 rail 右侧铺满，内容按桌面宽度重新排布。
+ * ============================================================ */
+@media (min-width: 900px) {
+  #fanqieApp {
+    --fq-rail: 92px;
+  }
+
+  /* ---------- 底部导航 → 左侧竖导航 ---------- */
+  #fanqieApp .bottom-nav {
+    top: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: auto !important;
+    width: var(--fq-rail) !important;
+    height: 100% !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 16px 0 !important;
+    border-top: none !important;
+    border-right: 1px solid #e8ebf0 !important;
+    border-radius: 0 !important;
+    background: #fafbfc !important;
+    box-shadow: none !important;
+    transform: none !important;
+    z-index: 300 !important;
+  }
+
+  #fanqieApp .bottom-nav.hidden {
+    transform: none !important;
+  }
+
+  #fanqieApp .bottom-nav .nav-item {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: 66px !important;
+    padding: 8px 0 !important;
+    gap: 4px !important;
+    border-radius: 12px !important;
+  }
+
+  /* 发布按钮：桌面端去掉凸起的圆钮造型，融入竖导航 */
+  #fanqieApp .bottom-nav .nav-item.publish .nav-icon {
+    width: 40px !important;
+    height: 40px !important;
+    margin-top: 0 !important;
+    border-width: 3px !important;
+    font-size: 20px !important;
+  }
+
+  /* ---------- 顶栏 / 内容：从 rail 右侧铺满 ---------- */
+  #fanqieApp .top-header {
+    left: var(--fq-rail) !important;
+    width: calc(100% - var(--fq-rail)) !important;
+  }
+
+  #fanqieApp .page-container,
+  #fanqieApp .content {
+    margin-left: var(--fq-rail) !important;
+  }
+
+  /* 顶栏内部限宽，logo / 搜索 / 标签不要拉到天边 */
+  #fanqieApp .header-top,
+  #fanqieApp .top-nav-content {
+    max-width: none;
+    margin: 0;
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+
+  /* ---------- 首页宽屏重排：铺满 rail 右侧整屏，消除两侧留白 ---------- */
+  #fanqieApp .fq-real-home {
+    padding: 20px 28px 40px;
+    max-width: none;
+    margin: 0;
+  }
+
+  /* 榜单卡片： Books 横向列表改成换行网格，一屏看到更多书 */
+  #fanqieApp .fq-board-list {
+    flex-wrap: wrap;
+    gap: 16px;
+    overflow: visible;
+  }
+
+  #fanqieApp .fq-book {
+    flex: 0 0 100px !important;
+    width: 100px !important;
+  }
+
+  #fanqieApp .fq-book-cover {
+    width: 100px !important;
+    height: 128px !important;
+    font-size: 16px !important;
+  }
+
+  /* 书荒广场 + 精选：两列 → 三列 */
+  #fanqieApp .fq-discover {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  /* 帖子信息流（经典时间线）双列卡片 */
+  #fanqieApp #fanqie-timelines-wrapper .fanqie-timeline-container {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  #fanqieApp .post-card {
+    border: 1px solid #eef0f3;
+    border-radius: 14px;
+  }
+}

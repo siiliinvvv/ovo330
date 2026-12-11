@@ -1,0 +1,2816 @@
+
+/* --- 段评功能样式 --- */
+
+/* --- 段落样式修正版 --- */
+
+/* --- 段落样式最终修正版 --- */
+#fanqieApp .novel-paragraph {
+    display: block;
+    /* 保持段落间距 */
+    margin-bottom: 24px !important; 
+    
+    /* 首行缩进 */
+    text-indent: 2em; 
+    /* 行高 */
+    line-height: 1.8; 
+    /* 字体大小 */
+    font-size: 15px;
+    /* 相对定位 */
+    position: relative;
+    /* 两端对齐 */
+    text-align: justify;
+
+   
+
+    /* 【修复2】使用主题设置的字体 */
+    font-family: var(--font-family) !important;
+
+    color: #555 !important;
+}
+
+/* 确保最后一段没有多余的下边距 */
+#fanqieApp .novel-paragraph:last-child {
+    margin-bottom: 0 !important;
+}
+
+/* 段评图标/按钮 */
+.paragraph-comment-btn {
+    display: inline; /* 关键：行内显示，紧跟最后一个字 */
+    margin-left: 5px;
+    color: #999;
+    cursor: pointer;
+    font-size: 13px;
+    vertical-align: middle;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+.paragraph-comment-btn:hover {
+    color: #ff6b35; /* 主题色 */
+}
+
+/* 半屏段评弹窗 */
+.paragraph-modal {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 85vh; /* 占据屏幕60%高度 */
+    background: white;
+    border-radius: 16px 16px 0 0;
+    z-index: 2000;
+    transform: translateY(100%);
+    transition: transform 0.3s ease-in-out;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
+    display: flex;
+    flex-direction: column;
+}
+
+.paragraph-modal.show {
+    transform: translateY(0);
+}
+
+/* 弹窗遮罩层 */
+.paragraph-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 1999;
+    display: none;
+}
+.paragraph-modal-overlay.show {
+    display: block;
+}
+
+.paragraph-modal-header {
+    padding: 15px;
+    border-bottom: 1px solid #eee;
+    font-weight: bold;
+    color: #333;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.paragraph-modal-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 15px;
+}
+
+/* 引用的段落内容样式 */
+.quoted-paragraph-context {
+    background: #f5f5f5;
+    padding: 10px;
+    border-left: 3px solid #ff6b35;
+    color: #666;
+    font-size: 13px;
+    margin-bottom: 15px;
+    max-height: 80px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* --- 修复段评弹窗头像显示问题 --- */
+
+/* 1. 确保评论项是左右布局 */
+#paragraphCommentsList .comment-item {
+    display: flex;
+    align-items: flex-start; /* 顶部对齐 */
+    padding: 12px 0;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+/* 2. 限制头像容器的大小、形状和溢出隐藏 */
+#paragraphCommentsList .avatar {
+    width: 32px !important;   /* 强制宽度 */
+    height: 32px !important;  /* 强制高度 */
+    flex-shrink: 0;           /* 防止头像被挤压变形 */
+    border-radius: 50%;       /* 圆形 */
+    overflow: hidden;         /* 关键：切除超出圆圈的部分 */
+    margin-right: 10px;       /* 和右边文字的间距 */
+    background-color: #eee;   /* 没加载出来时的底色 */
+}
+
+/* 3. 限制图片的尺寸，让它乖乖呆在圆圈里 */
+#paragraphCommentsList .avatar img {
+    width: 100%;              /* 宽度撑满圆圈 */
+    height: 100%;             /* 高度撑满圆圈 */
+    object-fit: cover;        /* 保持比例裁剪，不变形 */
+    display: block;           /* 消除图片底部的微小空隙 */
+}
+
+/* 4. 调整右侧文字区域 */
+#paragraphCommentsList .comment-info {
+    flex: 1;                  /* 占据剩余宽度 */
+    min-width: 0;             /* 防止文字过长撑开容器 */
+}
+
+/* --- 段评底部样式 (时间、点赞、踩) --- */
+.paragraph-comment-footer {
+    display: flex;
+    justify-content: space-between; /* 左边时间，右边图标 */
+    align-items: center;
+    margin-top: 8px;
+    font-size: 12px;
+    color: #aaa;
+}
+
+.paragraph-actions {
+    display: flex;
+    gap: 15px; /* 图标之间的间距 */
+}
+
+.paragraph-actions i {
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.paragraph-actions i:hover {
+    color: #ff6b35; /* 悬停变色 */
+}
+
+/* 激活状态的图标样式：墨绿色 */
+.paragraph-actions i.action-active {
+    color: #ff6b35 !important; /* 强制变为主题绿 */
+    transform: scale(1.1); /* 点击时稍微放大一点点，更有质感 */
+}
+
+/* 优化一下底部布局，让它看起来不那么挤 */
+.paragraph-comment-footer {
+    margin-top: 10px;
+    padding-top: 5px;
+    border-top: 1px solid #fafafa; /* 加一条极淡的分割线 */
+}
+
+/* 刷新按钮旋转动画 */
+.refresh-para-btn-spinning {
+    animation: spin 1s linear infinite;
+    color: #ff6b35 !important; /* 旋转时变绿 */
+}
+
+/* 表情包库网格布局 */
+.sticker-library-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr); /* 一行4个 */
+    gap: 10px;
+    padding: 15px;
+}
+
+/* 单个表情项 */
+.sticker-lib-item {
+    aspect-ratio: 1 / 1;
+    background-color: var(--bg-primary, white);
+    border-radius: 8px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--border-light, #eee);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 表情图片 */
+.sticker-lib-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover; /* 或者 contain，看你喜欢填满还是完整显示 */
+    pointer-events: none; /* 防止点击图片干扰父元素点击事件 */
+}
+
+/* 加号按钮样式 */
+.sticker-add-btn {
+    border: 2px dashed #ccc;
+    background-color: #f9f9f9;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    color: #999;
+}
+
+/* 表情名称标签 */
+.sticker-name-tag {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: rgba(0,0,0,0.5);
+    color: white;
+    font-size: 10px;
+    padding: 2px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 管理模式下的删除遮罩 */
+.sticker-delete-overlay {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.3);
+    display: none; /* 默认隐藏 */
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+}
+.sticker-lib-item.managing .sticker-delete-overlay {
+    display: flex;
+}
+.sticker-delete-icon {
+    background: #ff3b30;
+    color: white;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 24px;
+    font-size: 14px;
+}
+
+/* 表情包选中状态样式 */
+.sticker-lib-item.selected {
+    border: 2px solid #007aff; /* 选中时变蓝框 */
+}
+.sticker-lib-item.selected::after {
+    content: '✓';
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    background: #007aff;
+    color: white;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    z-index: 3;
+}
+
+/* 覆盖之前的遮罩样式，批量模式下我们不需要那个红叉叉了，改用选中框 */
+.sticker-lib-item.managing .sticker-delete-overlay {
+    display: none; 
+}
+
+/* 在管理模式下，给图片加一点缩放效果，暗示可选择 */
+.sticker-lib-item.managing .sticker-lib-img {
+    transform: scale(0.9);
+    transition: transform 0.2s;
+}
+
+/* 底部栏显示时的动画 */
+#stickerBottomBar {
+    transition: bottom 0.3s ease;
+    bottom: -60px; /* 默认隐藏 */
+    z-index: 200;
+}
+#stickerBottomBar.show {
+    bottom: 0;
+}
+
+/* 阅读器背景色 */
+#readTogetherReaderScreen .qq-content,
+#readTogetherReaderScreen .nav-bar {
+    background-color: #f6f4ec !important; /* 羊皮纸色 */
+}
+
+/* 悬浮窗样式 */
+.floating-novel-window {
+    position: absolute;
+    top: 100px;
+    right: 20px;
+    width: 180px;
+    height: 220px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid #ccc;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    z-index: 1002; /* 只要比 chat-input 高即可 */
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+    resize: both; /* 允许随意调节大小 */
+    overflow: auto; /* 配合resize使用 */
+    min-width: 150px;
+    min-height: 150px;
+    max-width: 300px;
+    max-height: 500px;
+}
+
+.novel-float-header {
+    height: 30px;
+    background: #f0f0f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 8px;
+    font-size: 12px;
+    cursor: grab; /* 拖动区域 */
+    flex-shrink: 0;
+}
+
+.novel-float-controls span {
+    margin-left: 8px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+/* 小说悬浮窗内容区域 - 修正版 */
+.novel-float-content {
+    flex: 1;
+    padding: 10px;
+    
+    /* ▼▼▼ 核心修复：保留换行和空格，解决挤在一起的问题 ▼▼▼ */
+    white-space: pre-wrap; 
+    text-align: justify; /* 两端对齐，更好看 */
+    /* ▲▲▲ 修复结束 ▲▲▲ */
+    
+    overflow-y: auto;
+    /* 下面的默认颜色会被JS覆盖，所以这里保留基础值即可 */
+    color: #333;
+    background: #f6f4ec; 
+}
+
+/* --- 阅读器专属样式 --- */
+
+/* 1. 隐藏系统状态栏 (当阅读器激活时) */
+.phone.reading-mode-active .status-bar {
+    display: none !important;
+}
+
+/* 2. 阅读器容器 */
+#readTogetherReaderScreen {
+    background-color: #ffffff; /* 初始白色 */
+    height: 100%;
+    width: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2000; /* 确保在最上层 */
+}
+
+#readTogetherReaderScreen .qq-content {
+    padding: 0 !important; /* 移除默认内边距 */
+    height: 100%;
+    width: 100%;
+    overflow: hidden; /* 默认隐藏滚动条，由JS控制 */
+    position: relative;
+    transition: background-color 0.3s, color 0.3s;
+}
+
+/* 3. 阅读内容区域 */
+#readerContent {
+    width: 100%;
+    height: 100%;
+    padding: 20px 15px; /* 内容的内边距 */
+    box-sizing: border-box;
+    font-family: sans-serif;
+    overflow-y: auto; /* 默认上下滑动 */
+    white-space: pre-wrap;
+    text-align: justify;
+    /* 点击中间唤出菜单的逻辑由JS接管，这里不设点击事件 */
+}
+
+/* 平移翻页模式下的样式 */
+#readerContent.horizontal-mode {
+    overflow-y: auto !important; /* 【修改】允许垂直滚动 */
+    display: block; /* 【修改】改为block，防止flex布局影响滚动条计算 */
+}
+
+/* 4. 点击感应层 (用于翻页) */
+.reader-click-zone {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 10;
+    /* background: rgba(255,0,0,0.1); 调试用 */
+}
+.zone-left { left: 0; width: 30%; }
+.zone-center { left: 30%; width: 40%; }
+.zone-right { right: 0; width: 30%; }
+
+/* 5. 顶部和底部菜单栏 (初始隐藏) */
+.reader-menu-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    background: rgba(30, 30, 30, 0.95);
+    color: #fff;
+    z-index: 20;
+    transition: transform 0.3s ease;
+}
+
+.reader-top-bar {
+    top: 0;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    padding: 0 15px;
+    transform: translateY(-100%); /* 默认隐藏 */
+}
+
+.reader-bottom-bar {
+    bottom: 0;
+    padding: 20px 20px 30px; /* 底部留出安全区 */
+    transform: translateY(100%); /* 默认隐藏 */
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* 菜单激活状态 */
+.reader-menu-open .reader-top-bar { transform: translateY(0); }
+.reader-menu-open .reader-bottom-bar { transform: translateY(0); }
+
+/* 6. 底部设置项样式 */
+.reader-controls-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+}
+
+.reader-btn {
+    background: transparent;
+    border: none;
+    color: #fff;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+}
+.reader-btn i { font-size: 20px; }
+
+/* 进度条样式 */
+.reader-progress-container {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    color: #ccc;
+    font-size: 12px;
+}
+.reader-slider {
+    flex: 1;
+    height: 4px;
+    background: #555;
+    border-radius: 2px;
+    -webkit-appearance: none;
+}
+.reader-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    background: #fff;
+    border-radius: 50%;
+}
+
+/* 7. 详细设置面板 (二级菜单) */
+#readerSettingsPanel {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #1e1e1e;
+    padding: 20px;
+    padding-bottom: 40px;
+    z-index: 30;
+    transform: translateY(100%);
+    transition: transform 0.3s ease;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    border-top: 1px solid #333;
+}
+#readerSettingsPanel.show {
+    transform: translateY(0);
+}
+
+/* 设置项的通用行样式 */
+.setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.setting-label { font-size: 14px; color: #999; width: 50px; }
+.setting-options { flex: 1; display: flex; justify-content: space-around; align-items: center; }
+
+/* 字体大小按钮 */
+.font-size-btn {
+    border: 1px solid #555;
+    border-radius: 20px;
+    padding: 5px 20px;
+    background: transparent;
+    color: #fff;
+    width: 45%;
+}
+
+/* 背景颜色圆圈 */
+.bg-color-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+}
+.bg-color-btn.active { border-color: #007aff; }
+
+/* 翻页模式按钮 */
+.turn-mode-btn {
+    padding: 6px 15px;
+    background: #333;
+    border-radius: 4px;
+    font-size: 13px;
+    color: #ccc;
+    border: 1px solid transparent;
+}
+.turn-mode-btn.active {
+    color: #d4b886;
+    border-color: #d4b886;
+    background: #2a2a2a;
+}
+
+/* 夜间模式下的阅读器样式 */
+.reader-night-mode {
+    background-color: #1a1a1a !important;
+    color: #666666 !important;
+}
+
+/* 阅读器常驻翻页按钮样式 - 修改版 */
+.reader-nav-btn {
+    position: absolute;
+    top: 50%;                    /* 【关键】移动到垂直中间 */
+    transform: translateY(-50%); /* 【关键】修正自身的垂直偏移，确保绝对居中 */
+    
+    width: 32px;                 /* 【修改】宽度改小 (原45px) */
+    height: 32px;                /* 【修改】高度改小 (原45px) */
+    font-size: 18px;             /* 【修改】图标改小 (原24px) */
+    
+    background-color: rgba(0, 0, 0, 0.1); 
+    border-radius: 50%; 
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100; 
+    color: #666; 
+    cursor: pointer;
+    backdrop-filter: blur(5px); 
+    -webkit-backdrop-filter: blur(5px);
+    transition: background-color 0.2s;
+}
+
+/* 按下时的效果 */
+.reader-nav-btn:active {
+    background-color: rgba(0, 0, 0, 0.3);
+}
+
+/* 左侧上一页按钮 */
+.reader-nav-btn.prev {
+    left: 10px; /* 【修改】距离左边稍微近一点 */
+}
+
+/* 右侧下一页按钮 */
+.reader-nav-btn.next {
+    right: 10px; /* 【修改】距离右边稍微近一点 */
+}
+
+/* 夜间模式适配 (可选) */
+.reader-night-mode + .reader-nav-btn,
+.reader-night-mode ~ .reader-nav-btn {
+    background-color: rgba(255, 255, 255, 0.15);
+    color: #ccc;
+}
+
+/* --- 新增：悬浮窗底栏样式 --- */
+.novel-float-footer {
+    height: 30px; /* 固定高度 */
+    background: #f0f0f0; /* 与顶栏颜色一致 */
+    display: flex;
+    justify-content: space-between; /* 左右分布 */
+    align-items: center;
+    padding: 0 10px;
+    font-size: 12px;
+    flex-shrink: 0; /* 防止被压缩 */
+    border-top: 1px solid #ddd;
+    z-index: 20;
+}
+
+/* 翻页按钮样式 */
+.float-nav-btn {
+    cursor: pointer;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background-color: rgba(0,0,0,0.05);
+    color: #333;
+    transition: background-color 0.2s;
+}
+
+.float-nav-btn:hover {
+    background-color: rgba(0,0,0,0.1);
+}
+
+.float-nav-btn:active {
+    background-color: rgba(0,0,0,0.2);
+}
+
+/* 夜间模式适配 (如果阅读器开了夜间模式，悬浮窗底栏也变黑) */
+.reader-night-mode .novel-float-footer {
+    background: #2c2c2c;
+    border-top-color: #444;
+    color: #ccc;
+}
+.reader-night-mode .float-nav-btn {
+    background-color: rgba(255,255,255,0.1);
+    color: #ccc;
+}
+
+/* --- 共读饭堂书架专用样式 --- */
+
+
+/* 上传封面的小相机按钮 */
+
+.book-upload-btn {
+    position: absolute;
+    bottom: 5px;
+    right: 5px;
+    width: 24px;
+    height: 24px;
+    background: rgba(0,0,0,0.6);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 12px;
+    z-index: 10;
+    backdrop-filter: blur(2px);
+    cursor: pointer;
+}
+
+/* --- 【核心修复】番茄小说App子页面滚动修复 --- */
+
+/* 1. 修复排行榜页面无法滚动 */
+#fanqieApp #ranking-page.page-container.active {
+    height: 100% !important;       /* 强制占满父容器高度 */
+    overflow-y: auto !important;   /* 允许垂直滚动 */
+    -webkit-overflow-scrolling: touch; /* 优化移动端滚动体验 */
+    box-sizing: border-box !important;
+    display: block !important;
+}
+
+/* 2. 修复章节阅读页面无法滚动 */
+#fanqieApp #chapter-reading-page.page-container.active {
+    height: 100% !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    box-sizing: border-box !important;
+    display: block !important;
+}
+
+/* 3. (建议) 顺便修复书籍详情页/目录页，防止章节太多时划不动 */
+#fanqieApp #novel-detail-page.page-container.active {
+    height: 100% !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    box-sizing: border-box !important;
+    display: block !important;
+}
+
+/* 4. 修复书架页面无法滚动 */
+#fanqieApp #bookshelf-page.page-container.active {
+    height: 100% !important;       /* 强制占满屏幕高度 */
+    overflow-y: auto !important;   /* 允许垂直滚动 */
+    -webkit-overflow-scrolling: touch; /* 丝滑滚动 */
+    box-sizing: border-box !important;
+    display: block !important;
+    padding-bottom: 80px !important; /* 底部留出空间，防止被导航栏遮挡 */
+}
+
+/* --- 番茄小说App书架管理模式样式 --- */
+
+/* 默认隐藏底部操作栏 */
+#fanqieBookshelfBatchBar {
+    display: none;
+}
+#fanqieBookshelfBatchBar.show {
+    display: flex;
+}
+
+/* 书籍封面上的选择遮罩 (默认隐藏) */
+.book-select-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.3);
+    z-index: 20;
+    display: none; /* 默认不显示 */
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+}
+
+/* 当网格进入管理模式时，显示遮罩 */
+.bookshelf-grid.managing .book-select-overlay {
+    display: flex;
+}
+
+/* 选择勾选框样式 */
+.book-check-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid white;
+    background-color: rgba(0,0,0,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: transparent;
+    transition: all 0.2s;
+}
+
+/* 选中状态 */
+.book-item.selected .book-check-icon {
+    background-color: #ff6b35; /* QQ绿，或者用 #ff6b35 番茄小说绿 */
+    border-color: #ff6b35;
+    color: white;
+}
+
+/* 管理模式下，书籍稍微缩小一点，增强视觉反馈 */
+.bookshelf-grid.managing .book-item {
+    transform: scale(0.95);
+}
+
+/* --- 番茄小说App书架管理模式美化样式 --- */
+
+.fanqie-batch-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid #e8e8e8;
+    display: flex;
+    align-items: center;
+    
+    /* ▼▼▼ 核心修改在这里 ▼▼▼ */
+    justify-content: center;  /* 强制所有东西居中 */
+    gap: 60px;                /* 控制按钮和中间文字的距离 */
+    padding: 0;               /* 不需要内边距了 */
+    /* ▲▲▲ 修改结束 ▲▲▲ */
+
+    z-index: 200;
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 -4px 10px rgba(0,0,0,0.05);
+}
+
+/* 显示时的状态 */
+.fanqie-batch-bar.show {
+    transform: translateY(0);
+}
+
+/* 2. 左右操作按钮 (全选、删除) */
+.batch-action-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: #666;
+    gap: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.batch-action-item i {
+    font-size: 22px;
+    margin-bottom: 2px;
+}
+
+.batch-action-item:active {
+    transform: scale(0.95);
+}
+
+/* 全选激活状态（变成主题绿） */
+.batch-action-item.active {
+    color: #ff6b35;
+}
+
+/* 删除按钮（红色） */
+.batch-action-item.delete {
+    color: #ff4d4d;
+}
+
+/* 3. 中间文字信息 */
+.batch-info {
+    font-size: 16px;
+    font-weight: 500;
+    color: #333;
+}
+
+/* 4. 书籍封面遮罩和选中图标 (复用之前的逻辑，微调样式) */
+.book-select-overlay {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(255, 255, 255, 0.2); /* 遮罩改浅一点，更清爽 */
+    z-index: 20;
+    display: none;
+    align-items: flex-end; /* 图标放右下角 */
+    justify-content: flex-end;
+    padding: 8px;
+    border-radius: 6px;
+    border: 2px solid transparent; /* 预留边框位置 */
+    transition: all 0.2s;
+}
+
+.bookshelf-grid.managing .book-select-overlay {
+    display: flex;
+}
+
+/* 选中时的书籍边框效果 */
+.book-item.selected .book-select-overlay {
+    border-color: #ff6b35; /* 选中时出现主题色边框 */
+    background: rgba(255, 107, 53, 0.1); /* 选中时背景泛绿 */
+}
+
+.book-check-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid #ccc;
+    background-color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 14px;
+    transition: all 0.2s;
+}
+
+.book-item.selected .book-check-icon {
+    background-color: #ff6b35; /* 主题色 */
+    border-color: #ff6b35;
+}
+
+/* 管理模式下，书籍抖动动画 (可选，增加趣味性) */
+@keyframes jiggle {
+    0% { transform: rotate(0deg); }
+    25% { transform: rotate(1deg); }
+    75% { transform: rotate(-1deg); }
+    100% { transform: rotate(0deg); }
+}
+.bookshelf-grid.managing .book-item {
+    animation: jiggle 0.3s infinite linear alternate;
+}
+
+/* --- 日记管理模式 (黑白极简风) --- */
+
+/* 1. 底部批量操作栏 (黑底白字，或白底黑字，这里选白底黑字更干净) */
+.diary-batch-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    background: rgba(255, 255, 255, 0.98); /* 纯白背景 */
+    border-top: 2px solid #000; /* 黑色顶边框，强调黑白感 */
+    display: flex;
+    align-items: center;
+    justify-content: center; /* 居中布局 */
+    gap: 60px; /* 按钮间距 */
+    z-index: 200;
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.diary-batch-bar.show {
+    transform: translateY(0);
+}
+
+/* 操作按钮 */
+.diary-action-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: #000; /* 纯黑文字 */
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+.diary-action-item:active {
+    opacity: 0.6;
+}
+
+.diary-action-item i {
+    font-size: 24px; /* 图标大一点 */
+    margin-bottom: 2px;
+}
+
+/* 全选激活状态 (实心黑) */
+.diary-action-item.active i {
+    font-weight: bold; /* 视觉加粗 */
+}
+
+/* 中间文字 */
+.diary-batch-info {
+    font-size: 16px;
+    font-weight: bold;
+    font-family: monospace; /* 等宽字体更有黑白杂志感 */
+    color: #000;
+}
+
+/* 2. 日记卡片上的遮罩 */
+.diary-select-overlay {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(255, 255, 255, 0.5); /* 半透明白色遮罩 */
+    z-index: 20;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    border: 2px solid transparent;
+    transition: all 0.2s;
+}
+
+.diary-list.managing .diary-select-overlay {
+    display: flex;
+}
+
+/* 选中时的边框 */
+.diary-cover-item.selected .diary-select-overlay {
+    border-color: #000; /* 选中变黑框 */
+    background: rgba(0, 0, 0, 0.05);
+}
+
+/* 勾选图标 (黑白圈) */
+.diary-check-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid #000;
+    background-color: #fff;
+    color: transparent; /* 未选中时不显示勾 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+}
+
+.diary-cover-item.selected .diary-check-icon {
+    background-color: #000;
+    color: #fff; /* 选中变黑底白勾 */
+}
+
+/* 管理模式下日记轻微缩小 */
+.diary-list.managing .diary-cover-item {
+    transform: scale(0.96);
+}
+
+/* --- 【修复】共读饭堂书架固定排版 --- */
+
+/* 使用 ID 选择器 (#readTogetherGrid) 确保优先级最高 */
+#readTogetherGrid {
+    display: grid !important;
+    /* 核心：强制固定为 3 列，且每列宽度相等 */
+    grid-template-columns: repeat(3, 1fr) !important; 
+    /* 固定间距，防止太宽或太挤 */
+    gap: 10px !important; 
+    /* 确保内边距一致 */
+    padding: 15px !important; 
+    /* 限制容器宽度，防止超出屏幕 */
+    width: 100% !important;
+    box-sizing: border-box !important;
+    /* 顶部对齐 */
+    align-items: start !important;
+    /* 重置其他可能干扰的属性 */
+    grid-auto-rows: auto !important;
+}
+
+/* 强制约束每个书本单元格 */
+#readTogetherGrid .book-item {
+    width: 100% !important;
+    margin: 0 !important;
+    position: relative !important;
+    /* 确保点击区域正常 */
+    cursor: pointer; 
+}
+
+/* 统一封面尺寸比例 (1:1.4) */
+#readTogetherGrid .book-cover {
+    width: 100% !important;
+    /* 关键：用 padding-bottom 撑开高度，确保无论屏幕多宽，长宽比永远固定 */
+    padding-bottom: 140% !important; 
+    height: 0 !important;
+    position: relative !important;
+    border-radius: 6px !important;
+    overflow: hidden !important;
+    background-color: #f0f0f0 !important;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05) !important;
+    margin-bottom: 6px !important;
+}
+
+/* 强制图片填满封面容器 */
+#readTogetherGrid .book-cover-img {
+    position: absolute !important;
+    top: 0;
+    left: 0;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important; /* 裁剪图片以填满，不拉伸变形 */
+    border: none !important;
+}
+
+/* 规范书名显示：允许换行，最多两行，固定高度防止破坏布局 */
+#readTogetherGrid .book-title {
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+    color: #333 !important;
+    text-align: center !important;
+    width: 100% !important;
+    padding: 0 2px !important;
+    
+    /* --- 核心修改开始 --- */
+    white-space: normal !important;       /* 允许文字换行 */
+    display: -webkit-box !important;      /* 启用弹性盒子布局用于截断 */
+    -webkit-line-clamp: 2 !important;     /* 限制最多显示 2 行 */
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;          /* 隐藏超出部分 */
+    height: 34px !important;              /* 强制固定高度 (12px * 1.4行高 * 2行 ≈ 34px)，确保对齐 */
+    /* --- 核心修改结束 --- */
+}
+
+/* 修正删除按钮的位置和大小 */
+#readTogetherGrid .book-cover div[onclick*="deleteSharedBook"] {
+    padding: 4px !important;
+}
+#readTogetherGrid .book-cover div[onclick*="deleteSharedBook"] i {
+    font-size: 16px !important; /*稍微调小一点，不遮挡封面*/
+    color: rgba(0,0,0,0.5) !important; /* 半透明黑色，不刺眼 */
+    text-shadow: none !important;
+}
+
+/* 【修复】强制提高导航栏层级，防止书本图标滚动时遮挡导航栏 */
+.nav-bar {
+    z-index: 100 !important;
+}
+
+
+/* --- 动态发布弹窗美化 --- */
+.moment-toolbar {
+    display: flex;
+    gap: 30px; /* 按钮之间的间距 */
+    margin-bottom: 15px;
+    padding: 0 10px;
+}
+
+.media-action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: var(--text-secondary, #666);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 12px;
+}
+
+.media-action-btn:hover {
+    color: #007aff;
+}
+
+/* 图标大小 */
+.media-action-btn i {
+    font-size: 28px;
+    margin-bottom: 5px;
+    padding: 10px;
+    background: var(--bg-hover, #f5f5f5);
+    border-radius: 12px;
+}
+
+/* 禁用状态（用于互斥逻辑） */
+.media-action-btn.disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+/* 图片/占位符 预览区域 */
+.moment-preview-box {
+    position: relative;
+    width: 100px;
+    height: 100px;
+    border-radius: 8px;
+    background-size: cover;
+    background-position: center;
+    border: 1px solid #eee;
+    display: none; /* 默认隐藏 */
+    margin-bottom: 15px;
+    margin-left: 10px;
+}
+
+/* 删除图片的红色小叉 */
+.moment-media-remove {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 20px;
+    height: 20px;
+    background: #ff3b30;
+    color: white;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 18px;
+    font-size: 14px;
+    cursor: pointer;
+    z-index: 5;
+}
+
+/* --- 动态分组管理 UI --- */
+
+/* 导航栏右侧按钮容器 */
+.nav-right-buttons {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* 管理界面的顶部控制栏 */
+.group-control-bar {
+    padding: 15px 20px;
+    background: #fff;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+/* 下拉选择框美化 */
+.group-select {
+    flex-grow: 1;
+    padding: 10px 15px;
+    border: 1px solid #000; /* 黑白风：黑色边框 */
+    border-radius: 8px;
+    background: #fff;
+    color: #000;
+    font-size: 15px;
+    outline: none;
+    appearance: none;
+    font-weight: 600;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 16px;
+}
+
+/* 添加分组的按钮 */
+.add-group-btn-icon {
+    width: 42px;
+    height: 42px;
+    background: #000; /* 黑底 */
+    color: #fff; /* 白字 */
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+.add-group-btn-icon:active {
+    opacity: 0.7;
+}
+
+/* 分类标题 */
+.group-section-title {
+    padding: 15px 20px 5px;
+    font-size: 12px;
+    color: #999;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+/* 成员添加按钮区域 */
+.member-add-actions {
+    display: flex;
+    padding: 10px 20px;
+    gap: 15px;
+}
+
+.action-btn-bw {
+    flex: 1;
+    padding: 12px;
+    border: 1px solid #000;
+    background: #fff;
+    color: #000;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s;
+}
+.action-btn-bw:active {
+    background: #000;
+    color: #fff;
+}
+
+/* 成员列表项 */
+.group-member-item {
+    display: flex;
+    align-items: center;
+    padding: 12px 20px;
+    background: #fff;
+    border-bottom: 1px solid #f5f5f5;
+}
+
+.member-avatar-small {
+    width: 40px;
+    height: 40px;
+    border-radius: 6px; /* 方圆角 */
+    background-color: #000;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 14px;
+    margin-right: 12px;
+    background-size: cover;
+    background-position: center;
+    border: 1px solid #eee;
+}
+
+.member-info-box {
+    flex-grow: 1;
+}
+
+.member-name-text {
+    font-size: 15px;
+    font-weight: 600;
+    color: #333;
+}
+
+.member-role-tag {
+    font-size: 11px;
+    background: #f0f0f0;
+    color: #666;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 5px;
+}
+
+.member-remove-btn {
+    color: #ccc;
+    padding: 5px;
+    cursor: pointer;
+}
+.member-remove-btn:hover {
+    color: #ff3b30;
+}
+
+/* NPC 列表样式 */
+.npc-badge {
+    background: #000;
+    color: #fff;
+    font-size: 10px;
+    padding: 1px 4px;
+    border-radius: 2px;
+    margin-right: 5px;
+    font-family: monospace;
+}
+
+/* --- 好友设置界面黑白极简风 UI (V3 终极修复版) --- */
+
+/* 1. 顶部避让与背景 */
+.settings-content.bw-style {
+    background-color: #f5f5f5;
+    /* 顶部94px (74px导航+20px间距)，底部40px，左右20px */
+    padding: 94px 20px 40px 20px !important;
+    height: 100%;
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
+/* 卡片样式 */
+.bw-style .form-card {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 0 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+}
+
+.bw-style .form-card.centered {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    background: transparent;
+    box-shadow: none;
+    margin-bottom: 0;
+}
+
+/* 行布局 */
+.bw-style .form-group-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 0;
+    border-bottom: 1px solid #f2f2f2;
+}
+
+/* 垂直布局 (大文本框用) */
+.bw-style .form-group-row.column-layout {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.bw-style .form-group-row:last-child { border-bottom: none; }
+.bw-style .form-group-row.clickable { cursor: pointer; }
+.bw-style .form-group-row.clickable:active { opacity: 0.6; }
+
+/* 标签 (无图标版) */
+.bw-style .form-label {
+    font-size: 16px;
+    font-weight: 500;
+    color: #000;
+    margin: 0;
+    white-space: nowrap;
+    min-width: 70px;
+}
+.bw-style .sub-label {
+    font-weight: normal;
+    color: #666;
+    font-size: 14px;
+    padding-left: 10px;
+}
+
+/* 输入框 (纯文本风格) */
+.bw-style .form-input {
+    border: none;
+    background: transparent;
+    text-align: right;
+    font-size: 15px;
+    color: #333;
+    padding: 0;
+    height: auto;
+    flex: 1;
+    font-family: inherit;
+}
+.bw-style .form-input:focus { outline: none; }
+.bw-style .form-input::placeholder { color: #ccc; }
+
+/* 2. 大号多行文本框 (设定框) */
+.bw-style .form-textarea.large-area {
+    text-align: left;
+    min-height: 200px; /* 增大高度 */
+    width: 100%;
+    background: #f9f9f9;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    resize: none;
+    font-size: 15px;
+    line-height: 1.6;
+    color: #333;
+    display: block;
+    font-family: inherit;
+}
+.bw-style .form-textarea:focus { outline: none; background: #f0f0f0; }
+
+/* 3. 带箭头的下拉菜单 */
+.bw-style .form-select.arrow-select {
+    border: none;
+    background-color: transparent;
+    text-align: right;
+    text-align-last: right; 
+    font-size: 15px;
+    color: #333;
+    padding-right: 20px; /* 给箭头留位 */
+    height: auto;
+    appearance: none;
+    -webkit-appearance: none;
+    /* SVG 箭头图标 */
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right center;
+    background-size: 14px;
+    flex: 1;
+    direction: rtl; 
+}
+.bw-style .form-select:focus { outline: none; }
+
+/* 辅助显示 */
+.bw-style .form-value-display { font-size: 14px; color: #888; display: flex; align-items: center; gap: 5px; }
+.bw-style .avatar-upload.big-avatar { width: 90px; height: 90px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 5px 15px rgba(0,0,0,0.08); background-color: #fff; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; color: #ccc; font-size: 30px; background-size: cover; background-position: center; }
+.bw-style .hint-text { font-size: 12px; color: #999; }
+
+/* 黑色按钮 */
+.bw-style .settings-btn.btn-black {
+    background-color: #000;
+    color: #fff;
+    border-radius: 30px;
+    height: 48px;
+    font-weight: 600;
+    font-size: 16px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+    border: none;
+    margin-top: 10px;
+}
+.bw-style .settings-btn.btn-black:active { transform: scale(0.98); background-color: #333; }
+
+/* 开关颜色 */
+.bw-style input:checked + .toggle-slider { background-color: #000; }
+
+/* 暗色模式 */
+.qq-dark-mode .settings-content.bw-style { background-color: #000; }
+.qq-dark-mode .bw-style .form-card { background-color: #1c1c1e; }
+.qq-dark-mode .bw-style .form-label { color: #fff; }
+.qq-dark-mode .bw-style .form-input, 
+.qq-dark-mode .bw-style .form-textarea.large-area,
+.qq-dark-mode .bw-style .form-select { color: #fff; }
+.qq-dark-mode .bw-style .form-textarea.large-area { background: #2c2c2e; }
+.qq-dark-mode .bw-style .form-group-row { border-bottom-color: #2c2c2e; }
+.qq-dark-mode .bw-style .settings-btn.btn-black { background-color: #fff; color: #000; }
+.qq-dark-mode .bw-style input:checked + .toggle-slider { background-color: #fff; }
+.qq-dark-mode .bw-style input:checked + .toggle-slider:before { background-color: #000; }
+.qq-dark-mode .bw-style .form-select.arrow-select {
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+}
+
+/* --- 聊天设置界面补充样式 (删除按钮) --- */
+
+/* 删除按钮：白底红字，极简风 */
+.bw-style .settings-btn.btn-delete {
+    background-color: #ffffff;
+    color: #ff3b30; /* 警示红 */
+    border: 1px solid #e5e5e5; /* 浅灰边框 */
+    border-radius: 30px;
+    height: 48px;
+    font-weight: 500; /* 跟随你的设定，不过分粗 */
+    font-size: 16px;
+    width: 100%;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    margin-top: 10px;
+}
+
+.bw-style .settings-btn.btn-delete:active {
+    background-color: #f5f5f5; /* 点击变灰 */
+    border-color: #dcdcdc;
+}
+
+/* 暗色模式适配 */
+.qq-dark-mode .bw-style .settings-btn.btn-delete {
+    background-color: #1c1c1e;
+    border-color: #3a3a3c;
+    color: #ff453a;
+}
+.qq-dark-mode .bw-style .settings-btn.btn-delete:active {
+    background-color: #2c2c2e;
+}
+
+/* --- 聊天背景设置界面美化 (黑白极简风) --- */
+
+/* 1. 网格布局调整 */
+.bw-style .background-grid.bw-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr); /* 一行3个 */
+    gap: 15px; /* 间距 */
+    padding: 0 0 20px 0;
+    max-height: none; /* 取消高度限制，让它自然撑开 */
+    overflow: visible;
+}
+
+/* 2. 选项样式 (手机屏幕比例) */
+.bw-style .background-option {
+    aspect-ratio: 9 / 16; /* 关键：改成手机屏幕比例，预览更真实 */
+    border-radius: 12px;
+    cursor: pointer;
+    border: 2px solid transparent; /* 默认边框透明 */
+    background-color: #f0f0f0; /* 浅灰底色 */
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #999;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    position: relative;
+}
+
+/* 3. 选中状态 (黑框) */
+.bw-style .background-option.selected {
+    border-color: #000000; /* 选中变黑框 */
+    background-color: #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    transform: scale(1.02); /* 微微放大 */
+}
+
+/* 4. 上传按钮特殊样式 */
+.bw-style .background-upload {
+    border: 2px dashed #dcdcdc; /* 虚线边框 */
+    background-color: transparent;
+}
+.bw-style .background-upload:hover {
+    border-color: #999;
+    color: #666;
+}
+
+/* 5. 取消按钮 (次级按钮样式) */
+.bw-style .settings-btn.btn-cancel {
+    background-color: transparent;
+    color: #666;
+    border: 1px solid #e5e5e5;
+    border-radius: 30px;
+    height: 48px;
+    font-weight: 500;
+    font-size: 16px;
+    width: 100%;
+    margin-top: 10px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+.bw-style .settings-btn.btn-cancel:active {
+    background-color: #f0f0f0;
+}
+
+/* --- 暗色模式适配 --- */
+.qq-dark-mode .bw-style .background-option {
+    background-color: #2c2c2e;
+    color: #666;
+}
+.qq-dark-mode .bw-style .background-option.selected {
+    border-color: #ffffff; /* 暗色模式下选中变白框 */
+    background-color: #3a3a3c;
+}
+.qq-dark-mode .bw-style .background-upload {
+    border-color: #444;
+}
+.qq-dark-mode .bw-style .settings-btn.btn-cancel {
+    border-color: #3a3a3c;
+    color: #999;
+}
+.qq-dark-mode .bw-style .settings-btn.btn-cancel:active {
+    background-color: #2c2c2e;
+}
+
+/* --- 字体设置界面美化 (黑白极简) --- */
+
+/* 1. 字体选择卡片网格 */
+.bw-style .font-options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.bw-style .font-option-card {
+    background: #f9f9f9;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    padding: 15px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    position: relative;
+    transition: all 0.2s ease;
+}
+
+/* 选中状态 */
+.bw-style .font-option-card.selected {
+    border-color: #000; /* 黑框 */
+    background: #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+/* 选中时的对勾 */
+.bw-style .font-option-card .check-circle {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 18px;
+    height: 18px;
+    background: #000;
+    color: #fff;
+    border-radius: 50%;
+    font-size: 12px;
+    display: none; /* 默认隐藏 */
+    align-items: center;
+    justify-content: center;
+}
+.bw-style .font-option-card.selected .check-circle {
+    display: flex;
+}
+
+/* 字体预览字 'Aa' */
+.bw-style .font-preview-text {
+    font-size: 32px;
+    margin-bottom: 8px;
+    color: #333;
+}
+
+.bw-style .font-info .name {
+    font-size: 14px;
+    font-weight: 400;
+    display: block;
+    color: #000;
+}
+.bw-style .font-info .desc {
+    font-size: 11px;
+    color: #999;
+}
+
+/* 2. 黑白风格滑动条 */
+.bw-style .slider-container {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    width: 100%;
+    color: #666;
+}
+
+.bw-style .bw-slider {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: #e0e0e0;
+    border-radius: 2px;
+    outline: none;
+}
+
+.bw-style .bw-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    border: 5px solid #000; /* 黑环白心 */
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+
+/* 3. 颜色选择器美化 (圆形) */
+.bw-style .color-picker-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.bw-style .form-input.small-hex {
+    width: 80px;
+    font-family: monospace;
+    letter-spacing: 1px;
+    color: #666;
+}
+
+/* 将默认丑陋的 color input 变成圆形 */
+.bw-style .circle-color-picker {
+    -webkit-appearance: none;
+    border: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    overflow: hidden;
+    padding: 0;
+    background: none;
+    cursor: pointer;
+}
+.bw-style .circle-color-picker::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+.bw-style .circle-color-picker::-webkit-color-swatch {
+    border: 1px solid #ddd;
+    border-radius: 50%;
+}
+
+/* 暗色模式适配 */
+.qq-dark-mode .bw-style .font-option-card {
+    background: #2c2c2e;
+    color: #fff;
+}
+.qq-dark-mode .bw-style .font-option-card.selected {
+    border-color: #fff; /* 白框 */
+    background: #3a3a3c;
+}
+.qq-dark-mode .bw-style .font-preview-text,
+.qq-dark-mode .bw-style .font-info .name {
+    color: #fff;
+}
+.qq-dark-mode .bw-style .font-option-card .check-circle {
+    background: #fff;
+    color: #000;
+}
+.qq-dark-mode .bw-style .bw-slider {
+    background: #3a3a3c;
+}
+.qq-dark-mode .bw-style .bw-slider::-webkit-slider-thumb {
+    border-color: #fff;
+    background: #000;
+}
+
+/* --- 图标设置界面美化 (黑白宫格风) --- */
+
+/* 1. 宫格布局 */
+.bw-style .bw-icon-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr); /* 一行4个，类似手机桌面 */
+    gap: 15px 10px; /* 上下间距15，左右间距10 */
+    padding-bottom: 15px;
+}
+
+/* 2. 单个图标项容器 */
+.bw-style .bw-icon-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+/* 3. 图标预览框 */
+.bw-style .bw-icon-preview {
+    width: 55px;
+    height: 55px;
+    border-radius: 12px; /* 接近iOS图标圆角 */
+    background-color: #f0f0f0;
+    border: 1px solid #e5e5e5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s;
+    color: #333; /* 默认图标颜色 */
+}
+
+/* 默认图标大小 */
+.bw-style .bw-icon-preview i {
+    font-size: 28px;
+}
+
+/* 点击效果 */
+.bw-style .bw-icon-preview:active {
+    transform: scale(0.95);
+    filter: brightness(0.9);
+}
+
+/* 4. 编辑遮罩 (平时隐藏，点击/悬停微调) */
+.bw-style .edit-overlay {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 20px;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+/* 5. 上传组件包装 */
+.bw-style .icon-upload-wrapper {
+    position: relative;
+    cursor: pointer;
+}
+.bw-style .icon-upload-wrapper input {
+    display: none;
+}
+
+/* 6. 图标名称 */
+.bw-style .bw-icon-name {
+    font-size: 12px;
+    color: #666;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+}
+
+/* --- 暗色模式适配 --- */
+.qq-dark-mode .bw-style .bw-icon-preview {
+    background-color: #2c2c2e;
+    border-color: #444;
+    color: #fff;
+}
+.qq-dark-mode .bw-style .bw-icon-name {
+    color: #999;
+}
+
+/* --- 美化设置界面专属样式 --- */
+
+/* 1. 已上传的图片预览框 (实线、圆角) */
+.bw-style .beautify-preview-img {
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+    background-color: #f0f0f0;
+    background-size: cover; /* 默认cover，适合背景图 */
+    background-position: center;
+    border: 1px solid #eee;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+.bw-style .beautify-preview-img:active {
+    transform: scale(0.95);
+}
+
+/* 2. 未上传的上传框 (虚线、文字) */
+.bw-style .beautify-upload-box {
+    padding: 6px 15px;
+    border: 1px dashed #ccc;
+    border-radius: 20px;
+    color: #999;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.bw-style .beautify-upload-box:hover {
+    border-color: #666;
+    color: #666;
+    background-color: #fafafa;
+}
+
+/* 3. 删除按钮 (红色小叉) */
+.bw-style .beautify-reset-btn {
+    font-size: 24px;
+    color: #ff3b30; /* 红色 */
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    opacity: 0.8;
+}
+.bw-style .beautify-reset-btn:hover {
+    opacity: 1;
+}
+
+/* 暗色模式适配 */
+.qq-dark-mode .bw-style .beautify-preview-img {
+    background-color: #2c2c2e;
+    border-color: #444;
+}
+.qq-dark-mode .bw-style .beautify-upload-box {
+    border-color: #555;
+    color: #666;
+}
+.qq-dark-mode .bw-style .beautify-upload-box:hover {
+    background-color: #2c2c2e;
+    color: #888;
+}
+
+/* --- 气泡设置界面专属美化 (黑白极简) --- */
+
+/* 1. 预览盒子 */
+.bw-style .bubble-preview-box {
+    background-color: #f7f7f7;
+    border-radius: 12px;
+    padding: 20px;
+    border: 1px solid #eee;
+}
+
+.bw-style .bubble-preview-area {
+    /* 继承 preview 区域原有的 flex 布局 */
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+/* 2. 快捷按钮 (Pill Buttons) */
+.bw-style .bw-chip-btn {
+    background: transparent;
+    border: 1px solid #ddd;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 12px;
+    color: #666;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.bw-style .bw-chip-btn:active {
+    background: #eee;
+    color: #333;
+    border-color: #ccc;
+}
+
+/* 3. 操作按钮 (Action Buttons) */
+.bw-style .bw-action-btn {
+    flex: 1;
+    padding: 10px;
+    font-size: 13px;
+    border-radius: 8px;
+    border: 1px solid #000;
+    background: #fff;
+    color: #000;
+    cursor: pointer;
+    font-weight: 500;
+}
+.bw-style .bw-action-btn:active {
+    background: #f0f0f0;
+}
+.bw-style .bw-action-btn.danger {
+    border-color: #ff3b30;
+    color: #ff3b30;
+}
+.bw-style .bw-action-btn.danger:active {
+    background: #fff0f0;
+}
+
+/* 4. 滑块标签行 */
+.bw-style .slider-label-row {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    margin-bottom: 5px;
+    font-size: 13px;
+    color: #333;
+}
+.bw-style .slider-label-row span {
+    color: #999;
+    font-size: 12px;
+}
+
+/* 5. 代码输入框字体 (修改版：浅色背景) */
+.bw-style .form-textarea.code-font {
+    font-family: 'Roboto Mono', monospace; /* 保持等宽字体，方便看代码 */
+    font-size: 12px;
+    background-color: #f9f9f9; /* 改回浅灰色，和上面一致 */
+    color: #333;               /* 文字改回深色 */
+    min-height: 200px;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+}
+
+/* 记得加上暗色模式适配，不然夜间模式下看不清 */
+.qq-dark-mode .bw-style .form-textarea.code-font {
+    background-color: #2c2c2e;
+    color: #fff;
+}
+
+/* 6. 文字链接 */
+.bw-style .text-link {
+    font-size: 12px;
+    color: #666;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* 暗色模式适配 */
+.qq-dark-mode .bw-style .bubble-preview-box {
+    background-color: #2c2c2e;
+    border-color: #444;
+}
+.qq-dark-mode .bw-style .bw-chip-btn {
+    border-color: #555;
+    color: #aaa;
+}
+.qq-dark-mode .bw-style .bw-action-btn {
+    background: #1c1c1e;
+    border-color: #fff;
+    color: #fff;
+}
+.qq-dark-mode .bw-style .slider-label-row {
+    color: #ddd;
+}
+
+/* --- 修复图标样式 (黑白风) --- */
+
+/* 1. 确保标签是弹性布局，让图标和文字横向排列 */
+.bw-style .form-label {
+    display: flex;
+    align-items: center;
+    gap: 12px; /* 图标和文字之间的间距 */
+}
+
+/* 2. 设置图标的大小和颜色 */
+.bw-style .form-label i {
+    font-size: 20px; /* 图标稍微大一点点，更有质感 */
+    color: #333;     /* 深灰色，比纯黑柔和一点，区分层级 */
+    line-height: 1;  /* 防止图标撑高行高 */
+}
+
+/* 暗色模式适配 */
+.qq-dark-mode .bw-style .form-label i {
+    color: #ccc; /* 夜间模式图标变浅灰 */
+}
+
+/* --- API 设置界面专属微调 --- */
+
+/* 1. 胶囊按钮 (复用之前的样式，稍微增加点样式确保没被覆盖) */
+.bw-style .bw-chip-btn {
+    background: transparent;
+    border: 1px solid #ddd;
+    border-radius: 20px;
+    padding: 6px 15px;
+    font-size: 13px;
+    color: #666;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.bw-style .bw-chip-btn:active {
+    background-color: #f0f0f0;
+    color: #000;
+    border-color: #ccc;
+}
+
+/* 2. 操作按钮 (拉取模型) */
+.bw-style .bw-action-btn {
+    width: 100%;
+    padding: 12px;
+    font-size: 14px;
+    border-radius: 8px;
+    border: 1px dashed #ccc; /* 虚线边框表示次要操作 */
+    background: #fafafa;
+    color: #666;
+    cursor: pointer;
+    margin-top: 5px;
+}
+.bw-style .bw-action-btn:active {
+    background: #eee;
+    color: #333;
+    border-style: solid;
+}
+
+/* 3. 模型下拉菜单美化 */
+.bw-dropdown {
+    position: absolute;
+    top: 100%;
+    right: 0; /* 靠右对齐 */
+    width: 100%; /* 宽度铺满 */
+    background: #fff;
+    border: 1px solid #eee;
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 100;
+    display: none;
+    margin-top: 5px;
+}
+.bw-dropdown.show {
+    display: block;
+}
+.bw-dropdown .model-option {
+    padding: 12px 15px;
+    font-size: 14px;
+    color: #333;
+    border-bottom: 1px solid #f9f9f9;
+    cursor: pointer;
+    text-align: left; /* 选项内容靠左 */
+}
+.bw-dropdown .model-option:hover {
+    background-color: #f5f5f5;
+}
+
+/* 暗色模式适配 */
+.qq-dark-mode .bw-style .bw-dropdown {
+    background: #2c2c2e;
+    border-color: #444;
+}
+.qq-dark-mode .bw-style .bw-dropdown .model-option {
+    color: #fff;
+    border-bottom-color: #3a3a3c;
+}
+.qq-dark-mode .bw-style .bw-dropdown .model-option:hover {
+    background-color: #3a3a3c;
+}
+.qq-dark-mode .bw-style .bw-action-btn {
+    background: #1c1c1e;
+    border-color: #444;
+    color: #aaa;
+}
+.qq-dark-mode .bw-style .bw-action-btn:active {
+    background: #2c2c2e;
+    color: #fff;
+}
+
+/* --- API 设置界面细节优化 (V2) --- */
+
+/* 1. 下拉箭头样式 */
+.bw-style .select-arrow {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #999;
+    pointer-events: none; /* 让点击穿透到 input 上，或者也可以绑定点击事件 */
+    display: flex;
+    align-items: center;
+    font-size: 18px;
+}
+
+/* 2. 升级版操作按钮 (黑框白底) */
+.bw-style .bw-action-btn.solid-outline {
+    width: 100%;
+    padding: 12px;
+    font-size: 14px;
+    border-radius: 10px;
+    
+    /* 核心样式：黑色实线边框 */
+    border: 1px solid #000; 
+    background: #fff;
+    color: #000;
+    
+    cursor: pointer;
+    margin-top: 10px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+
+/* 按钮点击态 (反色效果) */
+.bw-style .bw-action-btn.solid-outline:active {
+    background: #000;
+    color: #fff;
+}
+
+/* --- 暗色模式适配 --- */
+.qq-dark-mode .bw-style .select-arrow {
+    color: #666;
+}
+
+.qq-dark-mode .bw-style .bw-action-btn.solid-outline {
+    background: #1c1c1e;
+    border-color: #fff; /* 白框 */
+    color: #fff;
+}
+
+.qq-dark-mode .bw-style .bw-action-btn.solid-outline:active {
+    background: #fff;
+    color: #000;
+}
+
+/* --- API 设置界面提示文字 --- */
+.bw-style .form-hint {
+    font-size: 11px;
+    color: #999;        /* 浅灰色，不抢视觉重点 */
+    width: 100%;
+    text-align: left;  /* 靠右对齐，整齐 */
+    line-height: 1.4;
+    margin-top: -5px;   /* 稍微往上拉一点，离输入框近一些 */
+}
+
+/* 暗色模式适配 */
+.qq-dark-mode .bw-style .form-hint {
+    color: #666;
+}
+
+/* --- 世界书界面专属美化 (黑白极简) --- */
+
+/* 1. 文件夹头部 */
+.bw-style .wb-header {
+    padding: 18px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.bw-style .wb-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* 文件夹图标 */
+.bw-style .wb-icon {
+    font-size: 20px;
+    color: #000;
+}
+
+/* 文件夹名称 */
+.bw-style .wb-folder-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+}
+
+/* 数量角标 */
+.bw-style .wb-count {
+    background: #f0f0f0;
+    color: #999;
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 10px;
+    font-weight: normal;
+}
+
+/* 箭头动画 */
+.bw-style .wb-arrow {
+    color: #ccc;
+    transition: transform 0.3s ease;
+    font-size: 20px;
+}
+
+/* 2. 书籍列表项 */
+.bw-style .wb-item {
+    padding: 15px 5px !important; /* 稍微缩进一点 */
+    border-bottom: 1px dashed #f0f0f0 !important; /* 虚线分割，区分层级 */
+}
+.bw-style .wb-item:last-child {
+    border-bottom: none !important;
+}
+
+.bw-style .wb-book-name {
+    font-size: 14px;
+    color: #333;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 3. 单项操作按钮 (删除) */
+.bw-style .delete-icon {
+    font-size: 18px;
+    color: #ccc;
+    padding: 5px;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+.bw-style .delete-icon:hover {
+    color: #ff3b30;
+}
+
+/* 4. 文件夹操作栏 (展开时显示的底部按钮) */
+.bw-style .wb-folder-ops {
+    display: none; /* 默认隐藏 */
+    padding: 10px 0;
+    border-bottom: 1px solid #f2f2f2;
+    justify-content: flex-end;
+}
+
+/* 红色小胶囊按钮 */
+.bw-style .bw-chip-btn.danger {
+    border-color: #ff3b30;
+    color: #ff3b30;
+    font-size: 11px;
+    padding: 4px 10px;
+}
+.bw-style .bw-chip-btn.danger:active {
+    background-color: #fff0f0;
+}
+
+/* 暗色模式适配 */
+.qq-dark-mode .bw-style .wb-header {
+    border-bottom-color: #2c2c2e; /* 展开时的分割线 */
+}
+.qq-dark-mode .bw-style .wb-icon,
+.qq-dark-mode .bw-style .wb-folder-name {
+    color: #fff;
+}
+.qq-dark-mode .bw-style .wb-count {
+    background: #3a3a3c;
+    color: #aaa;
+}
+.qq-dark-mode .bw-style .wb-item {
+    border-bottom-color: #333 !important;
+}
+.qq-dark-mode .bw-style .wb-book-name {
+    color: #ddd;
+}
+.qq-dark-mode .bw-style .wb-folder-ops {
+    border-bottom-color: #333;
+}
+
+/* --- 动态侧滑菜单美化 (右侧滑出) --- */
+
+/* 1. 定位与动画重写 */
+#momentsSideMenu.xhs-side-menu.right-side {
+    left: auto;  /* 取消左对齐 */
+    right: 0;    /* 靠右对齐 */
+    top: 0;
+    bottom: 0;
+    width: 75%;  /* 稍微宽一点，大气 */
+    max-width: 340px;
+    background-color: #f5f5f5; /* 与设置页一致的浅灰背景 */
+    
+    /* 关键：从右侧滑出的初始状态 */
+    transform: translateX(100%); 
+    
+    box-shadow: -5px 0 25px rgba(0,0,0,0.1); /* 阴影改在左边 */
+    display: flex;
+    flex-direction: column;
+    z-index: 2000; /* 确保在最上层 */
+    border-top-left-radius: 20px;
+    border-bottom-left-radius: 20px;
+    padding-top: 0 !important; /* 覆盖原有 padding */
+}
+
+/* 激活状态：滑回屏幕 */
+#momentsSideMenu.xhs-side-menu.right-side.show {
+    transform: translateX(0);
+}
+
+/* 2. 顶部标题栏 */
+.side-menu-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 20px 10px 20px;
+    background: transparent;
+}
+
+.side-menu-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #000;
+}
+
+/* 关闭按钮 */
+.close-btn-wrapper {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: #e5e5e5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+.close-btn-wrapper:active {
+    background-color: #d0d0d0;
+}
+.close-btn-wrapper i {
+    font-size: 18px;
+    color: #333;
+}
+
+/* 3. 内部卡片微调 */
+/* 让侧边栏里的卡片阴影稍微淡一点，因为背景也是浅灰 */
+#momentsSideMenu .form-card {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.03); 
+    border: 1px solid #fff;
+}
+
+/* 暗色模式适配 */
+.qq-dark-mode #momentsSideMenu.xhs-side-menu.right-side {
+    background-color: #000;
+}
+.qq-dark-mode .side-menu-title {
+    color: #fff;
+}
+.qq-dark-mode .close-btn-wrapper {
+    background-color: #333;
+}
+.qq-dark-mode .close-btn-wrapper i {
+    color: #fff;
+}
+
+/* --- 发现页专属适配 (黑白卡片风) --- */
+
+#qqDiscover.bw-style {
+    /* 覆盖默认设置页的大内边距，因为外层已经有了导航栏的高度 */
+    padding: 15px 15px 80px 15px !important; 
+    background-color: transparent !important; /* 背景色由父容器决定 */
+    height: auto !important;
+    overflow: visible !important;
+}
+
+/* 让发现页的卡片间距稍微紧凑一点 */
+#qqDiscover .form-card {
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02); /* 更轻的阴影 */
+}
+
+/* 图标颜色微调 (保持黑白，或者你可以改成QQ的经典色) */
+#qqDiscover .form-label i {
+    margin-right: 5px;
+    color: #333; /* 极简深灰 */
+}
+
+/* --- “我”界面专属适配 (黑白卡片风) --- */
+
+#qqProfile.bw-style {
+    /* 顶部留出一点空间，底部留出导航栏高度 */
+    padding: 15px 15px 80px 15px !important; 
+    background-color: transparent !important; 
+    height: auto !important;
+    overflow: visible !important;
+}
+
+/* 头部卡片微调 */
+#qqProfile .form-card.centered {
+    background: #fff; /* 确保是白色背景 */
+    box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+}
+
+/* 确保头像在没有图片时也有默认样式 */
+#qqProfile .big-avatar {
+    background-color: #f0f0f0;
+    color: #999;
+    font-weight: bold;
+    border: 1px solid #eee;
+}
+
+/* 暗色模式适配 */
+.qq-dark-mode #qqProfile .form-card.centered {
+    background: #1c1c1e;
+}
+.qq-dark-mode #qqProfile .profile-name {
+    color: #fff !important;
+}
+.qq-dark-mode #qqProfile .big-avatar {
+    background-color: #2c2c2e;
+    border-color: #444;
+    color: #aaa;
+}
+
+/* --- QQ底部导航栏美化 (黑白极简风) --- */
+
+/* 1. 导航栏整体容器 */
+.qq-bottom-nav {
+    /* 将背景改为纯白色，防止透出底下的内容显得杂乱 */
+    background: #ffffff !important; 
+    
+    /* --- 删除下面这两行 --- */
+    /* backdrop-filter: blur(20px); */
+    /* -webkit-backdrop-filter: blur(20px); */
+    /* --------------------- */
+
+    border-top: 1px solid rgba(0,0,0,0.05) !important;
+    box-shadow: 0 -5px 20px rgba(0,0,0,0.02);
+}
+
+
+
+/* 2. 图标与文字基础样式 */
+.qq-tab {
+    color: #999 !important; /* 未选中为灰色 */
+    transition: all 0.2s ease;
+}
+
+.qq-tab-icon i {
+    font-size: 24px; /* 调整图标大小 */
+    font-weight: normal;
+    transition: transform 0.2s;
+}
+
+.qq-tab div:last-child {
+    font-size: 10px;
+    margin-top: 2px;
+    font-weight: 500;
+}
+
+/* 3. 选中状态：由绿变黑 */
+.qq-tab.active {
+    color: #000000 !important; /* 选中变纯黑 */
+}
+
+.qq-tab.active .qq-tab-icon i {
+    transform: scale(1.1); /* 选中时图标微微放大 */
+    font-weight: bold; /* 视觉加粗 */
+}
+
+/* 4. 点击反馈 */
+.qq-tab:active .qq-tab-icon {
+    transform: scale(0.9);
+}
+
+
+
+/* 暗色模式也建议改为纯色背景 */
+.qq-dark-mode .qq-bottom-nav {
+    background: #1c1c1e !important; /* 纯黑背景 */
+    border-top-color: rgba(255,255,255,0.1) !important;
+}
+
+.qq-dark-mode .qq-tab {
+    color: #666 !important;
+}
+
+.qq-dark-mode .qq-tab.active {
+    color: #ffffff !important; /* 暗色模式下选中变白 */
+}
+
+/* --- 顶部栏颜色修正 (最终完美版) --- */
+
+/* 1. 默认状态：纯白色 (用于设置、列表等普通页面) */
+.status-bar,
+.nav-bar {
+    background-color: #ffffff; /* 这里去掉了 !important，或者保留但被下面覆盖 */
+}
+
+/* 2. 特殊状态：强制透明 (用于主屏幕、一起听、通话等需要显示壁纸的页面) */
+/* 只要 .phone 容器上有这些 class，状态栏就必须透明 */
+.phone.home-screen-active .status-bar,
+.phone.listen-together-active .status-bar,
+.phone.voice-call-active .status-bar {
+    background-color: transparent !important;
+}
+
+/* 3. 暗色模式适配 */
+/* 普通页面：深灰色 */
+.qq-dark-mode .status-bar,
+.qq-dark-mode .nav-bar {
+    background-color: #2c2c2e !important;
+}
+
+/* 暗色模式下的特殊页面：依然保持透明 */
+.qq-dark-mode.phone.home-screen-active .status-bar,
+.qq-dark-mode.phone.listen-together-active .status-bar,
+.qq-dark-mode.phone.voice-call-active .status-bar {
+    background-color: transparent !important;
+}
+
+/* --- 底部输入框区域颜色修正 --- */
+
+.chat-input {
+    background-color: #ffffff !important; /* 强制改为纯白 */
+    border-top: 1px solid #f0f0f0 !important; /* 保持一条极细的浅灰分割线 */
+}
+
+/* 确保暗色模式下依然是深色 */
+.qq-dark-mode .chat-input {
+    background-color: #2c2c2e !important;
+    border-top-color: #3a3a3c !important;
+}
+
+/* --- 全局弹窗美化 (黑白极简风 - 修正版) --- */
+/* 修正说明：使用 :not() 排除番茄小说App的6个特定弹窗 ID，保护它们的绿白配色 */
+
+/* 定义排除列表：不包含以下ID的弹窗才应用黑白样式 */
+.modal:not(#addTagModal):not(#editProfileModal):not(#editStatModal):not(#charSelectModal):not(#fanqieUrgeUpdateModal) :not(#addTropeModal):not(#lovers-account-modal) .modal-content {
+    background-color: #ffffff !important;
+    border-radius: 24px !important;
+    padding: 30px 25px !important;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.15) !important;
+    border: none !important;
+    max-width: 320px !important;
+    width: 85% !important;
+}
+
+/* 标题 */
+.modal:not(#addTagModal):not(#editProfileModal):not(#editStatModal):not(#charSelectModal):not(#fanqieUrgeUpdateModal) :not(#addTropeModal):not(#lovers-account-modal) .modal-title {
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    color: #000 !important;
+    text-align: center !important;
+    margin-bottom: 25px !important;
+    letter-spacing: 0.5px;
+}
+
+/* 输入框 & 文本域 */
+.modal:not(#addTagModal):not(#editProfileModal):not(#editStatModal):not(#charSelectModal):not(#fanqieUrgeUpdateModal) :not(#addTropeModal):not(#lovers-account-modal) .modal-input, 
+.modal:not(#addTagModal):not(#editProfileModal):not(#editStatModal):not(#charSelectModal):not(#fanqieUrgeUpdateModal) :not(#addTropeModal):not(#lovers-account-modal).modal-textarea {
+    background-color: #f7f7f7 !important;
+    border: 1px solid transparent !important;
+    border-radius: 12px !important;
+    padding: 14px 16px !important;
+    font-size: 15px !important;
+    color: #333 !important;
+    transition: all 0.2s ease;
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 15px !important;
+}
+
+/* 输入框聚焦态 */
+.modal:not(#addTagModal):not(#editProfileModal):not(#editStatModal):not(#charSelectModal):not(#fanqieUrgeUpdateModal) :not(#addTropeModal):not(#lovers-account-modal) .modal-input:focus, 
+.modal:not(#addTagModal):not(#editProfileModal):not(#editStatModal):not(#charSelectModal):not(#fanqieUrgeUpdateModal) :not(#addTropeModal):not(#lovers-account-modal) .modal-textarea:focus {
+    background-color: #fff !important;
+    border-color: #000 !important;
+    box-shadow: 0 0 0 4px rgba(0,0,0,0.05) !important;
+}
+
+/* 按钮容器 */
+.modal:not(#addTagModal):not(#editProfileModal):not(#editStatModal):not(#charSelectModal):not(#fanqieUrgeUpdateModal) :not(#addTropeModal):not(#lovers-account-modal).modal-buttons {
+    display: flex !important;
+    gap: 12px !important;
+    margin-top: 10px !important;
+}
+
+/* 通用按钮样式 */
+.modal:not(#addTagModal):not(#editProfileModal):not(#editStatModal):not(#charSelectModal):not(#fanqieUrgeUpdateModal) :not(#addTropeModal):not(#lovers-account-modal) .modal-btn {
+    flex: 1 !important;
+    height: 44px !important;
+    border-radius: 22px !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    transition: transform 0.1s, opacity 0.2s !important;
+    border: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+.modal:not(#addTagModal):not(#editProfileModal):not(#editStatModal):not(#charSelectModal):not(#fanqieUrgeUpdateModal) :not(#addTropeModal):not(#lovers-account-modal).modal-btn:active {
+    transform: scale(0.96);
+}
+
+/* 确认按钮 (黑底白字) */
+.modal:not(#addTagModal):not(#editProfileModal):not(#editStatModal):not(#charSelectModal):not(#fanqieUrgeUpdateModal) :not(#addTropeModal):not(#lovers-account-modal) .modal-btn-confirm,
+.modal:not(#addTagModal):not(#editProfileModal):not(#editStatModal):not(#charSelectModal):not(#fanqieUrgeUpdateModal) :not(#addTropeModal):not(#lovers-account-modal) :not(#fanqieGiftModal):not(#fanqieEggModal) .modal-btn.confirm {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2) !important;
+}
+
+/* 取消按钮 (浅灰底黑字) */
+.modal:not(#addTagModal):not(#editProfileModal):not(#editStatModal):not(#charSelectModal):not(#fanqieUrgeUpdateModal) :not(#addTropeModal):not(#lovers-account-modal) .modal-btn-cancel,
+.modal:not(#addTagModal):not(#editProfileModal):not(#editStatModal):not(#charSelectModal):not(#fanqieUrgeUpdateModal) :not(#addTropeModal):not(#lovers-account-modal) :not(#fanqieGiftModal):not(#fanqieEggModal) .modal-btn.cancel {
+    background-color: #f0f0f0 !important;
+    color: #666666 !important;
+}
+
+/* --- 暗色模式适配 (同样排除番茄小说App) --- */
+.qq-dark-mode .modal:not(#addTagModal):not(#editProfileModal):not(#editStatModal):not(#charSelectModal):not(#fanqieUrgeUpdateModal) :not(#addTropeModal):not(#lovers-account-modal) .modal-content {
+    background-color: #1c1c1e !important;
+}
+.qq-dark-mode .modal:not(#addTagModal):not(#editProfileModal):not(#editStatModal):not(#charSelectModal):not(#fanqieUrgeUpdateModal) :not(#addTropeModal):not(#lovers-account-modal) .modal-title {
+    color: #fff !important;
+}
+.qq-dark-mode .modal:not(#addTagModal):not(#editProfileModal):not(#editStatModal):not(#charSelectModal):not(#fanqieUrgeUpdateModal) :not(#addTropeModal):not(#lovers-account-modal) .modal-input, 
+.qq-dark-mode .modal:not(#addTagModal):not(#editProfileModal):not(#editStatModal):not(#charSelectModal):not(#fanqieUrgeUpdateModal) :not(#addTropeModal):not(#lovers-account-modal) .modal-textarea {
+    background-color: #2c2c2e !important;
+    color: #fff !important;
+}
+.qq-dark-mode .modal:not(#addTagModal):not(#editProfileModal):not(#editStatModal):not(#charSelectModal):not(#fanqieUrgeUpdateModal) :not(#addTropeModal):not(#lovers-account-modal) .modal-btn-confirm {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+}
+.qq-dark-mode .modal:not(#addTagModal):not(#editProfileModal):not(#editStatModal):not(#charSelectModal):not(#fanqieUrgeUpdateModal) :not(#addTropeModal):not(#lovers-account-modal).modal-btn-cancel {
+    background-color: #2c2c2e !important;
+    color: #999 !important;
+}
+
+/* --- 修复：让导航栏按钮里的字体图标也能旋转 --- */
+.nav-btn.loading i {
+    animation: spin 1s linear infinite;
+    display: inline-block; /* 关键：行内元素(span/i)默认不支持transform，必须改成inline-block */
+}
+
+/* 确保动画定义存在 (如果已存在则忽略) */
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* 游戏面板布局 */
+.charades-top-panel {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 20px 15px 10px;
+    background-color: #fdfbf5; /* 米黄色温馨背景 */
+}
+
+/* 玩家徽章 (头像+标签) */
+.player-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    z-index: 2;
+}
+.badge-label {
+    background: #ffe0c2; /* 浅绿色标签 */
+    color: #a63d1f;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    border: 1px solid #333;
+    margin-bottom: -5px; /* 压在头像上一点 */
+    z-index: 3;
+    font-weight: bold;
+}
+
+/* ===== 数据存储分组：可折叠、无>箭头 ===== */
+.ds-group .ds-header { cursor: pointer; }
+.ds-group .ds-toggle-icon {
+    font-size: 18px; color: #999; line-height: 1;
+    transition: transform 0.25s ease;
+}
+.ds-group.collapsed .ds-toggle-icon { transform: rotate(180deg); }
+.ds-group .ds-group-body {
+    overflow: hidden;
+    max-height: 1200px; opacity: 1;
+    transition: max-height 0.3s ease, opacity 0.2s ease;
+}
+.ds-group.collapsed .ds-group-body { max-height: 0; opacity: 0; }
+
+/* ===== QQ：联系人分组 / 置顶 / 频道 ===== */
+.qq-contact-filters {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    padding: 4px 16px 14px;
+}
+.qq-contact-filter {
+    border: 1px solid #e5e5e5; background: #fff; color: #666;
+    border-radius: 999px; padding: 5px 12px; font-size: 12px;
+    cursor: pointer;
+}
+.qq-contact-filter.active {
+    background: #ff6b35; border-color: #ff6b35; color: #fff;
+}
+.qq-contact-section-title {
+    padding: 12px 16px 6px; color: #999; font-size: 12px; font-weight: 600;
+}
+.qq-contact-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; cursor: pointer; background: #fff;
+    border-bottom: 1px solid #f2f2f2;
+}
+.qq-contact-row .friend-info { flex: 1; min-width: 0; }
+.qq-contact-group-select {
+    max-width: 92px; font-size: 11px; padding: 3px 2px;
+    border: 1px solid #e5e5e5; border-radius: 6px; background: #fff; color: #666;
+}
+.qq-contact-pin {
+    font-size: 11px; padding: 4px 8px; border: 1px solid #e5e5e5;
+    border-radius: 999px; background: #fff; color: #999; cursor: pointer;
+}
+.qq-contact-pin.active { border-color: #ff6b35; color: #ff6b35; }
+.qq-channel-card {
+    display: flex; align-items: center; gap: 12px;
+    margin: 10px 12px; cursor: pointer;
+}
+.qq-channel-icon {
+    width: 42px; height: 42px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    background: #eef7f1; color: #ff6b35; font-size: 20px; flex-shrink: 0;
+}
+.qq-channel-info { flex: 1; min-width: 0; }
+.qq-channel-name { font-size: 15px; font-weight: 600; color: #222; }
+.qq-channel-desc { font-size: 12px; color: #999; margin-top: 3px; }
+
+/* QQ 顶部头像入口 */
+.qq-top-avatar-btn {
+    width: 34px; height: 34px; padding: 0; margin: 0;
+    border: none; background: transparent;
+    display: none; align-items: center; justify-content: center;
+    cursor: pointer;
+}
+.qq-top-avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: #ededed; color: #666; font-size: 13px; font-weight: 600;
+    border: 1px solid #e0e0e0; box-sizing: border-box;
+    overflow: hidden;
+}

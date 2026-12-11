@@ -1,0 +1,827 @@
+.user-side .badge-label { background: #ffe0c2; }
+.ai-side .badge-label { background: #ffe0c2; }
+
+.game-avatar {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    border: 2px solid #333;
+    background-color: #fff;
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+}
+
+/* === 像素风电视机 CSS 画法 === */
+.tv-container {
+    position: relative;
+    width: 180px;
+    margin: 0 auto; /* 居中 */
+}
+/* 天线 */
+.tv-antenna-left, .tv-antenna-right {
+    position: absolute; top: -12px; width: 3px; height: 15px; background: #dcc096; border: 1px solid #333; z-index: 0;
+}
+.tv-antenna-left { left: 60px; transform: rotate(-30deg); }
+.tv-antenna-right { right: 60px; transform: rotate(30deg); }
+
+/* 电视外框 */
+.tv-frame {
+    background: #f3dfc1; /* 奶茶色外壳 */
+    border: 2px solid #4a3b32;
+    border-radius: 15px;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    box-shadow: 3px 3px 0px rgba(0,0,0,0.1);
+    position: relative;
+    z-index: 1;
+}
+/* 屏幕区域 */
+.tv-screen {
+    flex: 1;
+    background: #fff;
+    border: 2px solid #4a3b32;
+    border-radius: 10px;
+    height: 90px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    overflow: hidden;
+}
+#charadesTargetWord {
+    font-size: 22px;
+    font-weight: bold;
+    color: #333;
+    letter-spacing: 2px;
+}
+/* 电视右侧控制区 */
+.tv-controls {
+    width: 25px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin-left: 6px;
+}
+.tv-knob {
+    width: 12px; height: 12px; border-radius: 50%; border: 2px solid #4a3b32;
+}
+.tv-knob:nth-child(1) { background: #ff6b6b; } /* 红色按钮 */
+.tv-knob:nth-child(2) { background: #ff8f5c; } /* 蓝色按钮 */
+.tv-speaker {
+    font-size: 10px; color: #4a3b32; font-weight: bold; margin-top: 5px; transform: rotate(90deg);
+}
+/* 电视脚 */
+.tv-legs { position: relative; height: 8px; width: 100%; }
+.tv-leg-left, .tv-leg-right {
+    position: absolute; bottom: -5px; width: 8px; height: 8px; background: #4a3b32; border-radius: 0 0 4px 4px;
+}
+.tv-leg-left { left: 20px; }
+.tv-leg-right { right: 20px; }
+
+/* 状态栏 */
+.charades-status-bar {
+    text-align: center;
+    font-size: 12px;
+    color: #888;
+    margin-top: 10px;
+    padding-bottom: 10px;
+    border-bottom: 2px dashed #eee;
+}
+
+/* === 你演我猜 专属样式修复 === */
+
+/* 1. 整体背景一体化 (米黄色) */
+#charadesGameScreen .qq-content {
+    background-color: #fdfbf5 !important; /* 强制覆盖原有背景 */
+    background-image: none !important;    /* 移除聊天背景图/星星 */
+    display: flex;
+    flex-direction: column;
+    height: 100vh; /* 占满全屏 */
+    padding-bottom: 0 !important; /* 移除底部内边距，交给输入框处理 */
+    box-sizing: border-box;
+}
+
+/* 2. 中间聊天区去背景 & 滚动适配 */
+#charadesGameScreen #charadesChatArea {
+    background: transparent !important; /* 透明背景 */
+    background-image: none !important;
+    box-shadow: none !important;
+    flex: 1; /* 占据剩余空间 */
+    overflow-y: auto; /* 允许滚动 */
+    padding: 10px 15px 80px 15px; /* 底部留出空间给输入框 */
+    width: 100%;
+}
+
+/* 3. 底部输入框固定在最下方 */
+#charadesGameScreen .chat-input {
+    position: absolute; /* 绝对定位 */
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background-color: #fdfbf5 !important; /* 与背景同色 */
+    border-top: 1px solid #e8e6dc; /* 淡淡的分割线 */
+    z-index: 100;
+    padding-bottom: max(15px, env(safe-area-inset-bottom)); /* 适配刘海屏底部 */
+}
+
+/* 4. 气泡配色 (模仿图2) */
+
+/* 我方 (右边) - 绿色气泡 */
+#charadesGameScreen .message.sent .message-content {
+    background-color: #ffe0c2 !important; /* 抹茶绿 */
+    color: #333 !important;
+    border: 1px solid #ffd2a8;
+    box-shadow: none;
+}
+/* 我方头像去除边框 (如果有) */
+#charadesGameScreen .message.sent .chat-avatar {
+    border: none !important;
+}
+
+/* 对方 (左边) - 白色气泡 */
+#charadesGameScreen .message.received .message-content {
+    background-color: #ffffff !important;
+    color: #333 !important;
+    border: 1px solid #e0e0e0;
+    box-shadow: none;
+}
+
+/* 隐藏气泡下方可能出现的时间戳/已读 (保持界面清爽) */
+#charadesGameScreen .message-footer-container {
+    display: none !important;
+}
+
+/* 5. 按钮禁用状态样式 (防止重复点击) */
+#charadesGuessBtn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    color: #ccc;
+}
+#charadesGuessBtn:disabled i {
+    animation: spin 1s linear infinite; /* 加载时图标旋转 */
+}
+
+/* 游戏界面发送按钮微调 */
+#charadesGameScreen .chat-input .chat-btn {
+    background: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* === 游戏中心黑白卡片风格 === */
+
+/* 游戏大卡片容器 */
+.game-card {
+    background-color: #ffffff;
+    border-radius: 20px;
+    padding: 40px 20px; /* 上下留白大一点 */
+    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: 1px solid #f0f0f0;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.03); /* 极淡的阴影 */
+    transition: all 0.2s ease;
+}
+
+/* 点击效果 */
+.game-card:active {
+    transform: scale(0.98);
+    background-color: #fafafa;
+}
+
+/* 图标 */
+.game-card-icon {
+    font-size: 48px;
+    color: #333; /* 深灰/黑色 */
+    margin-bottom: 15px;
+}
+
+/* 标题 */
+.game-card-title {
+    font-size: 22px;
+    font-weight: 800;
+    color: #000;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+}
+
+/* 描述文字 */
+.game-card-desc {
+    font-size: 13px;
+    color: #999; /* 浅灰色 */
+}
+
+/* --- 暗色模式适配 --- */
+.qq-dark-mode .game-card {
+    background-color: #1c1c1e;
+    border-color: #333;
+}
+.qq-dark-mode .game-card-icon {
+    color: #fff;
+}
+.qq-dark-mode .game-card-title {
+    color: #fff;
+}
+.qq-dark-mode .game-card-desc {
+    color: #666;
+}
+
+/* --- 钱包主页美化 (黑白风) --- */
+.wallet-header-card {
+    background-color: #2c2c2e; /* 改为深灰/黑 */
+    border-radius: 12px;
+    padding: 40px 20px;
+    color: white;
+    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+.wallet-icon i { font-size: 36px; margin-bottom: 15px; color: #ededed; }
+.wallet-balance-label { font-size: 14px; opacity: 0.8; margin-bottom: 5px; }
+.wallet-balance-amount { font-size: 40px; font-weight: bold; font-family: var(--font-family); }
+
+/* --- 亲属卡样式 (黑白风) --- */
+.family-card-item {
+    background: linear-gradient(135deg, #333 0%, #000 100%); /* 改为黑白渐变 */
+    border-radius: 12px;
+    padding: 20px;
+    color: white;
+    margin-bottom: 15px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    border: 1px solid #444;
+}
+/* 背景装饰 */
+.family-card-item::after {
+    content: '';
+    position: absolute;
+    top: -30px;
+    right: -30px;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.05);
+    pointer-events: none;
+}
+.fc-header { display: flex; align-items: center; margin-bottom: 30px; }
+.fc-icon { 
+    width: 36px; height: 36px; 
+    background: rgba(255,255,255,0.15); 
+    border-radius: 50%; 
+    display: flex; align-items: center; justify-content: center;
+    margin-right: 12px;
+}
+.fc-giver { font-size: 16px; font-weight: 500; letter-spacing: 0.5px; }
+.fc-body { text-align: left; } /* 调整为左对齐或保持右对齐均可，这里保持原布局逻辑，但样式微调 */
+.fc-label { font-size: 12px; opacity: 0.7; margin-bottom: 2px; }
+.fc-amount { font-size: 28px; font-weight: bold; font-family: var(--font-family); }
+
+/* --- 【核心修复】解决亲属卡页面被遮挡的问题 --- */
+#familyCardScreen .qq-content {
+    padding-top: 74px !important; /* 避开导航栏高度 */
+}
+
+/* --- 账单明细样式 (去掉了筛选栏样式) --- */
+.bill-month-header {
+    padding: 20px 15px 10px;
+    background: #f7f7f7; /* 月份分割条稍微带点灰 */
+    font-size: 14px;
+    font-weight: bold;
+    color: #333;
+}
+/* 隐藏收支统计文字 */
+.bill-month-stats {
+    display: none; 
+}
+
+.bill-item {
+    display: flex;
+    align-items: center;
+    padding: 18px 15px;
+    background: #fff;
+    border-bottom: 1px solid #f0f0f0;
+}
+.bill-item:active { background-color: #f9f9f9; }
+.bill-avatar {
+    width: 40px; height: 40px;
+    border-radius: 4px; /* 账单头像通常方一点 */
+    margin-right: 12px;
+    background-color: #eee;
+    background-size: cover;
+    background-position: center;
+    flex-shrink: 0;
+}
+.bill-info { flex: 1; }
+.bill-title { font-size: 16px; color: #000; margin-bottom: 4px; }
+.bill-time { font-size: 12px; color: #999; }
+.bill-amount { font-size: 17px; font-weight: bold; color: #000; }
+/* 收入显示为橙色，支出显示为黑色 */
+.bill-amount.income { color: #e6a23c; }
+.bill-amount.expense { color: #000; }
+
+/* 适配暗色模式 */
+.qq-dark-mode .bill-month-header, 
+.qq-dark-mode .bill-item,
+.qq-dark-mode #billDetailScreen .qq-content {
+    background-color: #1c1c1e !important;
+}
+.qq-dark-mode .bill-title, .qq-dark-mode .bill-amount.expense { color: #fff; }
+.qq-dark-mode .bill-filter-bar { background-color: #2c2c2e; color: #ccc; }
+.qq-dark-mode .bill-filter-btn { background-color: #3a3a3c; }
+
+/* 聊天气泡里的亲属卡 - 黑白风格 */
+
+.message-content .chat-family-card {
+    width: 230px;
+    background: #000000;       /* 确保这里是纯黑，去掉渐变 */
+    border-radius: 10px;
+    overflow: hidden;
+    color: #fff;
+    position: relative;
+    cursor: pointer;
+    border: 1px solid #333;    /* 建议加个深灰边框，防止在黑色背景下看不清 */
+}
+
+.chat-family-card-body {
+    padding: 15px;
+    display: flex;
+    align-items: center;
+}
+
+.chat-family-card-icon {
+    width: 40px;
+    height: 40px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 12px;
+    font-size: 20px;
+}
+
+.chat-family-card-info h4 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.chat-family-card-info p {
+    margin: 4px 0 0 0;
+    font-size: 12px;
+    opacity: 0.7;
+}
+
+.chat-family-card-footer {
+    background: #000000;       /* 背景由 #fff 改为纯黑 */
+    color: rgba(255,255,255,0.5); /* 文字改为半透明白色，或者 #fff */
+    font-size: 11px;
+    padding: 6px 15px;
+    border-top: none;          /* 去掉分割线，让整体浑然一体 */
+}
+
+/* 已领取状态变灰 */
+.chat-family-card.claimed {
+    opacity: 0.8;
+    filter: grayscale(100%);
+}
+
+/* --- 支付界面样式优化版 --- */
+
+/* 1. 支付弹窗遮罩 */
+
+.payment-modal-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.6);
+    z-index: 10000;
+    display: none; flex-direction: column; justify-content: flex-end;
+    /* 新增：默认透明度为0，防止闪烁 */
+    opacity: 0;
+    transition: opacity 0.3s ease; 
+}
+
+.payment-modal-overlay.show { 
+    display: flex;
+    /* 新增：显示时变为不透明，产生渐变效果 */
+    opacity: 1;
+}
+
+/* 2. 支付内容区域 (增高了高度) */
+
+.payment-modal-content {
+    background: #fff; 
+    border-radius: 16px 16px 0 0; 
+    width: 100%;
+    min-height: 550px;
+    padding-bottom: 40px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    
+    /* --- 核心修改在这里 --- */
+    /* 使用我们刚才定义的 paySlideUp，强制它从最底下钻出来 */
+    animation: paySlideUp 0.3s cubic-bezier(0.25, 1, 0.5, 1) forwards; 
+}
+
+.pay-header {
+    display: flex; align-items: center; padding: 18px;
+    border-bottom: 1px solid #f5f5f5; position: relative;
+    flex-shrink: 0;
+}
+.pay-close { position: absolute; left: 18px; font-size: 24px; cursor: pointer; color: #333; height: 24px; line-height: 24px;}
+.pay-title { width: 100%; text-align: center; font-weight: 600; font-size: 17px; color: #000; }
+
+.pay-info { text-align: center; padding: 30px 0 20px; flex-shrink: 0; }
+.pay-to-user { font-size: 15px; color: #333; margin-bottom: 12px; }
+.pay-amount { font-size: 46px; font-weight: 700; font-family: -apple-system, sans-serif; letter-spacing: -1px; }
+
+/* 付款方式行 */
+.pay-method-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 18px 25px; border-top: 1px solid #f7f7f7; border-bottom: 1px solid #f7f7f7;
+    cursor: pointer; margin-bottom: 10px;
+}
+.pay-method-label { color: #666; font-size: 15px; }
+.pay-method-value { flex: 1; text-align: right; font-size: 15px; color: #333; margin-right: 8px; display: flex; align-items: center; justify-content: flex-end; font-weight: 500; }
+
+/* 3. 密码框 (变大、变方、居中黑点) */
+.pay-pwd-box {
+    display: flex; justify-content: center; gap: 8px; 
+    margin: 10px 0 40px; /* 调整上下间距 */
+}
+.pwd-dot {
+    width: 48px;   /* 【修改】宽度变大 */
+    height: 48px;  /* 【修改】高度变大 */
+    border: 1px solid #d0d0d0; /* 边框颜色 */
+    border-radius: 6px;    /* 小圆角 */
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+/* 这是一个空心框被填满时的样式：显示中间的黑点 */
+.pwd-dot.filled::before {
+    content: '';
+    display: block;
+    width: 12px;   /* 黑点大小 */
+    height: 12px;
+    background-color: #000;
+    border-radius: 50%;
+}
+/* 移除旧的 .filled 背景色样式，防止变成全黑块 */
+.pwd-dot.filled {
+    background: #fff; 
+    border-color: #d0d0d0;
+}
+
+/* 数字键盘 */
+.pay-keypad {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; background: #f2f2f2; gap: 1px;
+    margin-top: auto; /* 强制键盘推到最底部 */
+}
+.key {
+    background: #fff; height: 60px; /* 稍微增高按键 */
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: 500; cursor: pointer; color: #000;
+}
+.key:active { background: #e8e8e8; }
+.key.bg-grey { background: #f9f9f9; }
+.key.bg-grey:active { background: #fff; }
+
+/* 4. 【关键修复】付款方式选择弹窗的层级 */
+#paymentMethodModal {
+    z-index: 10002 !important; /* 【修改】必须比 10000 大，才能盖住支付密码框 */
+}
+/* 让选择弹窗也稍微圆润一点 */
+#paymentMethodModal .modal-content {
+    border-radius: 16px 16px 0 0 !important;
+    padding-bottom: env(safe-area-inset-bottom) !important; /* 适配 iPhone 底部 */
+}
+
+/* 定义专属的支付弹窗滑入动画 */
+@keyframes paySlideUp {
+    0% { transform: translateY(100%); } /* 0%的时候强制在屏幕下面 */
+    100% { transform: translateY(0); }   /* 100%的时候回到正常位置 */
+}
+
+/* --- 付款方式弹窗优化 --- */
+#paymentMethodModal {
+    z-index: 10005 !important; /* 确保层级最高，盖住密码键盘 */
+    align-items: center !important; /* 垂直居中 */
+    justify-content: center !important; /* 水平居中 */
+}
+
+#paymentMethodModal .modal-content {
+    /* 核心：取消底部吸附，改为居中卡片 */
+    position: relative !important;
+    bottom: auto !important;
+    width: 80% !important; 
+    max-width: 300px !important;
+    border-radius: 12px !important; /* 四周圆角 */
+    padding-bottom: 15px !important;
+    background: #fff !important;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3) !important;
+}
+
+/* --- 黑白风开关 --- */
+.toggle-switch.bw-switch input:checked + .toggle-slider {
+    background-color: #000 !important; /* 开启变黑 */
+}
+.toggle-switch.bw-switch .toggle-slider:before {
+    background-color: #fff; /* 圆点永远是白 */
+}
+
+/* --- 亲属卡详情页 UI 设计 --- */
+
+/* 1. 顶部卡片展示区 */
+.fc-detail-header-card {
+    background: linear-gradient(135deg, #1c1c1e 0%, #000 100%);
+    border-radius: 12px;
+    padding: 25px;
+    color: rgba(255,255,255,0.9);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+}
+/* 装饰纹理 */
+.fc-detail-header-card::after {
+    content: ''; position: absolute; right: -20px; top: -20px;
+    width: 100px; height: 100px; border-radius: 50%;
+    border: 10px solid rgba(255,255,255,0.05);
+}
+
+/* 2. 账单列表项 (时间轴风格) */
+.fc-bill-item {
+    display: flex;
+    margin-top: 25px;
+    position: relative;
+}
+/* 左侧时间线 */
+.fc-bill-time {
+    width: 50px;
+    flex-shrink: 0;
+    text-align: right;
+    font-size: 12px;
+    color: #999;
+    padding-top: 5px;
+    margin-right: 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+.fc-bill-time .day { font-size: 16px; font-weight: bold; color: #333; }
+.fc-bill-time .month { font-size: 10px; }
+
+/* 右侧内容区 */
+.fc-bill-content {
+    flex: 1;
+    padding-bottom: 25px;
+    border-left: 2px solid #f0f0f0; /* 时间轴线 */
+    padding-left: 20px;
+    position: relative;
+}
+/* 时间轴节点 */
+.fc-bill-content::before {
+    content: '';
+    position: absolute; left: -6px; top: 5px;
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #fff; border: 3px solid #000;
+}
+
+/* 账单卡片 */
+.fc-bill-card {
+    background: #f9f9f9;
+    border-radius: 8px;
+    padding: 12px 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+.fc-bill-title { font-size: 14px; color: #333; font-weight: 500; }
+.fc-bill-amount { font-size: 16px; font-weight: bold; color: #000; font-family: -apple-system, sans-serif; }
+
+/* 留言气泡区 */
+.fc-message-box {
+    display: flex;
+    gap: 10px;
+}
+.fc-message-avatar {
+    width: 32px; height: 32px; border-radius: 6px;
+    background-size: cover; background-position: center;
+    flex-shrink: 0; background-color: #eee;
+    border: 1px solid #eee;
+}
+.fc-message-bubble {
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 0 10px 10px 10px;
+    padding: 10px 14px;
+    font-size: 14px;
+    color: #333;
+    line-height: 1.5;
+    position: relative;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+}
+.fc-message-bubble::before {
+    content: ''; position: absolute; top: 0; left: -6px;
+    width: 0; height: 0;
+    border-top: 6px solid #e0e0e0; border-left: 6px solid transparent;
+}
+.fc-message-bubble::after {
+    content: ''; position: absolute; top: 1px; left: -4px;
+    width: 0; height: 0;
+    border-top: 5px solid #fff; border-left: 5px solid transparent;
+}
+
+/* --- 亲属卡反馈弹窗样式 --- */
+
+/* 1. 卡片容器 */
+.fc-reaction-card {
+    background: #fff;
+    border-radius: 20px;
+    width: 85%;
+    max-width: 320px;
+    position: relative;
+    padding: 40px 25px 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    overflow: visible; /* 允许头像超出 */
+    animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes popIn {
+    0% { transform: scale(0.8); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+/* 2. 顶部头像 (半悬浮) */
+.fc-reaction-avatar {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    position: absolute;
+    top: -35px; /* 悬浮在卡片上方 */
+    left: 50%;
+    transform: translateX(-50%);
+    border: 4px solid #fff;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    background-color: #333;
+    background-size: cover;
+    background-position: center;
+    z-index: 2;
+}
+
+/* 3. 文本信息 */
+.fc-reaction-title {
+    font-size: 16px;
+    font-weight: bold;
+    color: #000;
+    margin-top: 25px; /* 给头像留位置 */
+}
+
+.fc-reaction-meta {
+    font-size: 12px;
+    color: #999;
+    margin-top: 5px;
+    background: #f5f5f5;
+    padding: 4px 12px;
+    border-radius: 100px;
+    font-family: -apple-system, monospace;
+}
+
+/* 4. 留言内容 (重点设计) */
+.fc-reaction-content {
+    margin: 25px 0;
+    font-size: 16px;
+    line-height: 1.6;
+    color: #333;
+    position: relative;
+    width: 100%;
+    font-style: italic; /* 斜体更有留言感 */
+}
+
+/* 双引号装饰 */
+.quote-icon-left, .quote-icon-right {
+    font-size: 14px;
+    color: #ddd;
+    position: relative;
+}
+.quote-icon-left { top: -8px; margin-right: 5px; }
+.quote-icon-right { top: -8px; margin-left: 5px; }
+
+/* 5. 底部按钮 */
+.fc-reaction-btn {
+    background: #000;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 0;
+    width: 100%;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+.fc-reaction-btn:active { opacity: 0.8; }
+
+/* --- 修复发布页面滚动问题 --- */
+
+/* 1. 强制让发布页面占满高度并允许垂直滚动 */
+#fanqieApp #publish-page.page-container.active {
+    height: 100% !important;
+    overflow-y: auto !important;      /* 开启垂直滚动 */
+    -webkit-overflow-scrolling: touch; /* 让手机滚动更丝滑 */
+    box-sizing: border-box !important;
+    
+    /* 2. 关键：给顶部和底部留出足够的安全距离 */
+    /* 顶部避开标题栏，底部避开“发布”按钮 */
+    padding-top: 60px !important; 
+    padding-bottom: 90px !important; 
+    display: block !important;
+}
+
+/* 3. 确保标题栏固定在顶部，不随页面滚动 */
+#fanqieApp .publish-header {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 200; /* 层级要高 */
+    background-color: #fff;
+    height: 50px; /* 明确高度 */
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+/* 4. 确保底部按钮固定在底部，不随页面滚动 */
+#fanqieApp .publish-footer {
+    position: fixed !important;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 200; /* 层级要高 */
+    background-color: #fff;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom)); /* 适配全面屏底部 */
+}
+
+/* --- 修复发布分类弹窗样式 --- */
+
+/* 1. 标签容器布局 */
+#fanqieCategorySelectModal #fanqieCategoryList {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 12px !important;           /* 标签之间的间距 */
+    justify-content: center !important; /* 居中排列 */
+    padding: 10px 5px !important;
+}
+
+/* 2. 单个标签样式 (未选中) */
+#fanqieCategorySelectModal .char-tag {
+    display: inline-block;
+    background-color: #f4f5f7;      /* 浅灰背景 */
+    color: #555;                    /* 深灰文字 */
+    padding: 8px 16px;              /* 内边距，让它变胖一点 */
+    border-radius: 20px;            /* 圆角 */
+    font-size: 14px;
+    cursor: pointer;
+    border: 1px solid #e8e8e8;      /* 浅边框 */
+    transition: all 0.2s ease;      /* 动画效果 */
+}
+
+/* 3. 鼠标悬停效果 */
+#fanqieCategorySelectModal .char-tag:hover {
+    background-color: #e0e0e0;
+    transform: translateY(-1px);    /* 微微上浮 */
+}
+
+/* 4. 选中状态 (变绿) */
+#fanqieCategorySelectModal .char-tag.selected {
+    background-color: #ff6b35 !important; /* 番茄小说App主题绿 */
+    color: white !important;
+    border-color: #ff6b35 !important;
+    font-weight: 600;
+    box-shadow: 0 4px 10px rgba(255, 107, 53, 0.3); /* 加一点阴影 */
+}

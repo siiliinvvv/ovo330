@@ -1,0 +1,410 @@
+/* ============================================================
+ * 番茄小说真实首页样式（参考官方 App 首页重构）
+ * 契约：只作用于 #fanqieApp 内部，不污染其他页面
+ * ============================================================ */
+
+/* ---------- 顶部搜索行 ---------- */
+#fanqieApp .header-top.fq-search-row {
+    padding: 10px 12px 10px 12px;
+    gap: 10px;
+    border-bottom: none;
+    background: #fff;
+}
+#fanqieApp .fq-logo-hidden { display: none; }
+#fanqieApp .fq-search-box {
+    flex: 1;
+    height: 38px;
+    background: #f4f5f7;
+    border-radius: 19px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 8px;
+    min-width: 0;
+}
+#fanqieApp .fq-search-icon { color: #9aa0a6; font-size: 15px; flex: none; }
+#fanqieApp .fq-search-input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 13px;
+    color: #333;
+    min-width: 0;
+    text-overflow: ellipsis;
+}
+#fanqieApp .fq-search-input::placeholder { color: #9aa0a6; }
+#fanqieApp .fq-search-clear { color: #bbb; font-size: 13px; display: none; cursor: pointer; flex: none; }
+#fanqieApp .fq-search-clear.show { display: block; }
+#fanqieApp .fq-category-btn {
+    flex: none;
+    height: 38px;
+    padding: 0 12px;
+    background: #fff;
+    border: 1px solid #f0f0f0;
+    border-radius: 10px;
+    color: #333;
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+#fanqieApp .fq-category-btn i { color: #ff6b35; font-size: 14px; }
+#fanqieApp .fq-legacy-actions { display: none; }
+
+/* ---------- 顶部频道标签栏 ---------- */
+#fanqieApp .top-nav { background: #fff; border-bottom: 1px solid #f2f2f2; }
+#fanqieApp .top-nav-content { padding: 0 8px; }
+#fanqieApp .tag-item {
+    padding: 12px 12px;
+    font-size: 15px;
+    color: #555;
+    font-weight: 400;
+}
+#fanqieApp .tag-item.active {
+    color: #1a1a1a;
+    font-weight: 700;
+    font-size: 17px;
+}
+#fanqieApp .tag-item.active::after {
+    bottom: 4px;
+    width: 18px;
+    height: 3px;
+    background: #ff6b35;
+    border-radius: 2px;
+}
+/* ---------- 恢复原有顶部栏功能：标题返回、搜索/刷新、分类管理 ---------- */
+#fanqieApp .header-top.fq-search-row {
+    flex-wrap: nowrap;
+    gap: 8px;
+}
+#fanqieApp .logo {
+    flex: none;
+    font-size: 14px;
+    font-weight: 700;
+    color: #ff6b35;
+    letter-spacing: 0;
+    white-space: nowrap;
+    cursor: pointer;
+}
+#fanqieApp .logo i { font-size: 15px; margin-right: 3px; }
+#fanqieApp .header-actions {
+    display: flex;
+    flex: none;
+    gap: 4px;
+    align-items: center;
+}
+#fanqieApp .header-actions button {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-size: 14px;
+    padding: 0;
+}
+#fanqieApp .add-tag-btn {
+    display: inline-flex;
+    flex: none;
+    padding: 7px 9px;
+    margin-left: 4px;
+    font-size: 12px;
+    border-width: 1px;
+    border-radius: 7px;
+}
+#fanqieApp .top-nav-content { padding: 0 10px; }
+#fanqieApp .tag-item { padding: 12px 11px; }
+
+/* 题材时间线返回书城首页按钮 */
+#fanqieApp .fq-back-to-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 10px 12px 0;
+    padding: 7px 12px;
+    background: #fff;
+    border: 1px solid #ffd9c7;
+    border-radius: 16px;
+    color: #ff6b35;
+    font-size: 12px;
+    cursor: pointer;
+}
+#fanqieApp .fq-back-to-home i { font-size: 11px; }
+
+/* ---------- 首页真实视图容器 ---------- */
+#fanqieApp .fq-real-home {
+    background: #f7f8fa;
+    min-height: 100%;
+    padding: 12px 12px 20px;
+}
+#fanqieApp .fq-real-home.hidden { display: none; }
+
+/* ---------- 榜单卡片 ---------- */
+#fanqieApp .fq-board-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 14px 12px 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+}
+#fanqieApp .fq-board-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+#fanqieApp .fq-board-tabs {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+#fanqieApp .fq-board-tab {
+    font-size: 14px;
+    color: #999;
+    flex: none;
+    cursor: pointer;
+}
+#fanqieApp .fq-board-tab.active {
+    font-size: 19px;
+    font-weight: 800;
+    color: #1a1a1a;
+}
+#fanqieApp .fq-board-more {
+    font-size: 11px;
+    color: #999;
+    flex: none;
+    cursor: pointer;
+}
+#fanqieApp .fq-board-more i { font-size: 9px; }
+#fanqieApp .fq-board-list {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+}
+#fanqieApp .fq-board-list::-webkit-scrollbar { display: none; }
+#fanqieApp .fq-book {
+    flex: 0 0 88px;
+    width: 88px;
+    cursor: pointer;
+}
+#fanqieApp .fq-book-cover {
+    width: 88px;
+    height: 112px;
+    border-radius: 6px;
+    background: linear-gradient(135deg,#ffb26b,#ff7a45);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 8px;
+    box-sizing: border-box;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.3;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+    position: relative;
+    overflow: hidden;
+}
+#fanqieApp .fq-book-cover span {
+    text-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+#fanqieApp .fq-book-rank {
+    position: absolute;
+    top: 0; left: 0;
+    background: #ff4d2d;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-bottom-right-radius: 6px;
+}
+#fanqieApp .fq-book-title {
+    margin-top: 7px;
+    font-size: 12px;
+    color: #333;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    height: 32px;
+}
+#fanqieApp .fq-book-heat {
+    margin-top: 3px;
+    font-size: 11px;
+    color: #ff7a45;
+}
+
+/* ---------- 书荒广场 + 精选 双栏 ---------- */
+#fanqieApp .fq-discover {
+    display: flex;
+    gap: 12px;
+}
+#fanqieApp .fq-discover-col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+#fanqieApp .fq-mini-list {
+    background: #fff;
+    border-radius: 14px;
+    padding: 6px 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+}
+#fanqieApp .fq-mini-item {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid #f5f5f5;
+    cursor: pointer;
+}
+#fanqieApp .fq-mini-item:last-child { border-bottom: none; }
+#fanqieApp .fq-mini-thumb {
+    width: 42px; height: 42px;
+    border-radius: 6px;
+    flex: none;
+    background: linear-gradient(135deg,#ffd9b3,#ff9a6b);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 18px;
+}
+#fanqieApp .fq-mini-info { min-width: 0; flex: 1; }
+#fanqieApp .fq-mini-title {
+    font-size: 12px;
+    color: #333;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+#fanqieApp .fq-mini-meta { font-size: 10px; color: #ff9a6b; margin-top: 3px; }
+#fanqieApp .fq-plaza-btn {
+    margin-top: 10px;
+    align-self: flex-start;
+    background: #fff3ea;
+    color: #ff7a45;
+    border: none;
+    border-radius: 16px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+#fanqieApp .fq-plaza-btn i { font-size: 9px; margin-left: 2px; }
+
+/* 精选大图卡 */
+#fanqieApp .fq-feature-card {
+    background: #fff;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+    cursor: pointer;
+}
+#fanqieApp .fq-feature-cover {
+    height: 150px;
+    background: linear-gradient(160deg,#f3e2b8 0%,#e8c98a 45%,#c99a5b 100%);
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+}
+#fanqieApp .fq-feature-cover-text {
+    font-family: 'Ma Shan Zheng','STKaiti',serif;
+    font-size: 30px;
+    color: #8b2f1d;
+    writing-mode: vertical-rl;
+    letter-spacing: 4px;
+    text-shadow: 0 2px 6px rgba(255,255,255,0.5);
+    max-height: 130px;
+    overflow: hidden;
+}
+#fanqieApp .fq-feature-score {
+    position: absolute;
+    left: 8px; bottom: 8px;
+    background: rgba(255,106,53,0.92);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 10px;
+}
+#fanqieApp .fq-feature-title {
+    font-size: 15px; font-weight: 700; color: #1a1a1a;
+    padding: 10px 10px 0;
+}
+#fanqieApp .fq-feature-desc {
+    font-size: 11px; color: #888; line-height: 1.4;
+    padding: 4px 10px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+#fanqieApp .fq-feature-meta {
+    font-size: 10px; color: #ff7a45;
+    padding: 0 10px 12px;
+}
+#fanqieApp .fq-feature-meta i { margin-right: 3px; }
+
+/* ---------- 搜索结果 / 分类浮层（通用） ---------- */
+#fanqieApp .fq-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.35);
+    z-index: 900;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+}
+#fanqieApp .fq-overlay.show { display: flex; }
+#fanqieApp .fq-sheet {
+    width: 100%;
+    max-width: 100%;
+    background: #fff;
+    border-radius: 18px 18px 0 0;
+    padding: 18px 16px 24px;
+    max-height: 70%;
+    overflow-y: auto;
+}
+#fanqieApp .fq-sheet-title {
+    font-size: 16px; font-weight: 700; color: #1a1a1a;
+    margin-bottom: 14px;
+    display: flex; justify-content: space-between; align-items: center;
+}
+#fanqieApp .fq-sheet-close { color: #999; font-size: 18px; cursor: pointer; }
+#fanqieApp .fq-cat-grid {
+    display: grid; grid-template-columns: repeat(4,1fr); gap: 12px;
+}
+#fanqieApp .fq-cat-item {
+    background: #f7f8fa; border-radius: 12px;
+    padding: 14px 4px; text-align: center;
+    font-size: 13px; color: #333; cursor: pointer;
+}
+#fanqieApp .fq-cat-item i { display: block; font-size: 20px; color: #ff7a45; margin-bottom: 6px; }
+#fanqieApp .fq-result-item {
+    display: flex; gap: 10px; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid #f5f5f5; cursor: pointer;
+}
+#fanqieApp .fq-result-cover {
+    width: 44px; height: 56px; border-radius: 5px; flex: none;
+    background: linear-gradient(135deg,#ffb26b,#ff7a45);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 11px; font-weight: 700; text-align: center; padding: 4px;
+}
+#fanqieApp .fq-result-info { min-width: 0; }
+#fanqieApp .fq-result-title { font-size: 13px; color: #333; font-weight: 600; }
+#fanqieApp .fq-result-meta { font-size: 11px; color: #999; margin-top: 4px; }
+#fanqieApp .fq-empty { text-align: center; color: #999; font-size: 13px; padding: 30px 0; }
+
+/* ---------- 底部导航：发布按钮改为橙红 ---------- */
+#fanqieApp .nav-item.active { color: #ff6b35; }
+#fanqieApp .nav-item.publish .nav-icon {
+    background: linear-gradient(135deg,#ff8a5b 0%,#ff5a2d 100%);
+    box-shadow: 0 4px 16px rgba(255,106,53,0.4);
+}
