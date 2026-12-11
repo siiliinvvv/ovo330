@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Gochi+Hand&family=Inter:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="splash.css">
+  <link rel="stylesheet" href="splash.css?v=20261211v286">
   <link rel="stylesheet" href="desktop.css?v=20261211c">
   <link rel="stylesheet" href="polish.css?v=20261210f">
   <script>
@@ -33,28 +33,36 @@
           if (splash) splash.classList.add('fade-out');
           setTimeout(hideOverlay, 220);
       };
-      /* v2.8.5：原来直接 setTimeout(..., 2400)，但慢网下 body 还没解析出来，
-         #splash / #loadingOverlay 都查不到，遮罩就会永远挂在屏幕上
-         （表现就是“打开后一直停在开屏，或者看到旧界面”）。
-         现在改成先等元素出现再开始计时，整个 load 完还没关就直接兜底关掉。 */
+      /* v2.8.6：原来固定 2.4 秒撤开屏，但移动端脚本要下载解析很久，
+         撤得太早用户就盯着一个「点不动、滑不动」的界面，看着像卡死。
+         现在改成「应用真正可交互了再撤」（showScreen/XHS 就绪），
+         至少停 1.2 秒让开屏动画走完，最多等 12 秒兜底。 */
+      var HOLD_MIN = 1200;
+      var HOLD_MAX = 12000;
+      function appReady() {
+          return typeof window.showScreen === 'function' && typeof window.XHS === 'object';
+      }
       var waited = 0;
       var iv = setInterval(function () {
-          waited += 40;
+          waited += 100;
           if (!document.getElementById('splash')) {
               if (waited >= 20000) { clearInterval(iv); window.ovoiiDismissSplash(); }
               return;
           }
-          clearInterval(iv);
-          setTimeout(window.ovoiiDismissSplash, Math.max(0, 2400 - (Date.now() - startedAt)));
-      }, 40);
+          var elapsed = Date.now() - startedAt;
+          if ((appReady() && elapsed >= HOLD_MIN) || elapsed >= HOLD_MAX) {
+              clearInterval(iv);
+              window.ovoiiDismissSplash();
+          }
+      }, 100);
       window.addEventListener('load', function () {
           setTimeout(function () {
-              if (!window.ovoiiSplashDismissed) window.ovoiiDismissSplash();
-          }, Math.max(0, 2400 - (Date.now() - startedAt)));
+              if (!window.ovoiiSplashDismissed && appReady()) window.ovoiiDismissSplash();
+          }, Math.max(0, HOLD_MIN - (Date.now() - startedAt)));
       });
   })();
   </script>
-  <script src="splash.js" defer="defer"></script>
+  <script src="splash.js?v=20261211v286" defer="defer"></script>
   <!-- 番茄小说独立界面 -->
   <link rel="stylesheet" href="fanqie-bridge.css?v=20261211b">
   <script src="fanqie-bridge.js?v=20261211b" defer="defer"></script>
@@ -69,7 +77,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <script src="vendor/dexie.min.js?v=20261210b" defer></script>
   <script src="vendor/html2canvas.min.js?v=20261210b" defer></script>
-  <script src="vendor/pp.js?v=20261210b" defer></script>
+  <!-- v2.8.6：pp.js（X 社交应用，5.5MB 混淆代码）原来随页面一起解析执行，
+       把移动端首屏主线程堵住几十秒。现在点 X 图标时按需加载，见 lazy-apps.js。 -->
+  <script src="lazy-apps.js?v=20261211v286" defer></script>
   <script src="vendor/streamsaver.js?v=20261210b" defer></script>
   <script src="vendor/jszip.min.js?v=20261210b" defer></script>
   <!-- v2.8.5：这 4 个库原来是同步脚本，会卡住 HTML 解析（慢网下 body 迟迟不出现，
@@ -78,7 +88,7 @@
   <script src="vendor/tone.js?v=20261210b" defer></script>
   <script src="vendor/mammoth.browser.min.js?v=20261210b" defer></script>
   <script src="vendor/crypto-js.min.js?v=20261210b" defer></script>
-  <script src="script.js" defer="defer"></script>
+  <script src="script.js?v=20261211v286" defer="defer"></script>
   <!-- 强制自动刷新：防浏览器/SW 缓存导致更新后仍是旧文件 -->
   <script src="auto-refresh.js?v=20261211b" defer="defer"></script>
   <script src="xhs/xhs-bridge.js?v=20261211v284" defer="defer"></script>
@@ -263,7 +273,7 @@
             </div> 
             <span class="small-widget-label" data-lang-key="homeAppWerewolf">狼人杀</span>
         </div>
-        <div class="small-widget" onclick="showScreen('x-social-screen')">
+        <div class="small-widget" onclick="openXSocialApp()">
             <div class="small-widget-icon-wrapper"> 
                 <img class="small-widget-img" id="icon-img-x" src="assets/app-icons/x.png?v=20261130b" alt="X"> 
             </div> 

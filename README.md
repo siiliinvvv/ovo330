@@ -282,3 +282,14 @@ assets/               图标与演示图
   - 验证：390 手机视口下，超长标题（30 字）标题盒 66–324（258px），`scrollWidth 486 > clientWidth 258` 正常出省略号，返回键 8–52 与标题零重叠；短标题自适应收缩居中；桌面视口同样零重叠、零 JS 错误。
   - 资源 `xhs-app.css?v=20261211v285`，SW 升 v2.8.5。
   - **顺带修掉「开屏遮罩关不掉」的真因**：线上复测发现 `#loadingOverlay` 在 100 秒后仍是 `display:flex`。因果链是——`<head>` 里 2.4s 硬超时先触发，把 `ovoiiSplashDismissed` 置为 true，但此刻慢网下 `body` 还没解析出来，`#splash` / `#loadingOverlay` 都取不到，于是什么也没发生；等 `splash.js` 在 `DOMContentLoaded` 后真正要关时，又被这个 true 挡了回去，遮罩就永久留在屏幕上。现在改成「先等到 `#splash` 出现再开始计时」，并在 `load` 后兜底关闭；同时给 `browser-image-compression / tone / mammoth / crypto-js` 四个同步脚本加 `defer`，不再让它们卡住 HTML 解析（慢网下这就是 body 迟迟不出现的元凶）。本地实测遮罩 1.5s 内正常关闭，`Tone / mammoth / CryptoJS / imageCompression / JSZip / Dexie / html2canvas` 全局全部可用，零 JS 错误。
+
+- **2026-12-11（移动端启动卡死治理：首屏瘦身 + 缓存策略重做，v2.8.6）**：
+  - **现象**：移动端打开后长时间滑不动、点不动，像卡死。
+  - **实测（4× CPU 降速 + 1.6Mbps 限速，本地无 gzip）**：修复前 `DOMContentLoaded 99.6s`、`load 104.8s`、应用可交互 `95s`、主线程累计阻塞 `7.66s`（27 个长任务、最大单个 `1.27s`）、单次打开传输 `11.7MB`。
+  - **元凶一：`vendor/pp.js` 是 5.5MB 的第三方 X（推特）应用，又只在点 X 图标时才用，却随首屏一起解析执行**。改为按需加载：新增 `lazy-apps.js`，X 图标 `onclick` 走 `openXSocialApp()`——先显示加载提示、加载完 pp.js 再 `showScreen('x-social-screen')`（该屏是 pp.js 自己创建的，必须先加载后显示）。实测点 X 后 1 秒内出界面，零报错。
+  - **元凶二：SW 把几乎全部核心文件都设为「网络优先」**，等于每次打开都把 11MB 重新下一遍，缓存形同虚设。改为：`index.html` / `manifest.json` / 任何没有 `?v=` 的代码类资源仍走网络优先（保证发版即生效）；带 `?v=` 的资源走缓存优先（URL 变了才会重新下载）；不带版本号的图片字体也缓存优先。同时给 `script.js` / `splash.js` / `splash.css` 补上版本号，让它们也进缓存。
+  - **顺带修掉一个会串版本的坑**：缓存优先分支原来用 `ignoreSearch` 兜底，`style.css?v=新` 未命中时会捞出 `?v=旧` 的旧文件，发版后就会「新版本里混进旧样式」。现在带版本号的请求 miss 直接回源，绝不拿旧版本凑数。
+  - **开屏撤罩时机改为「应用真正可交互」**：原来固定 2.4 秒就撤，移动端脚本还没跑完，用户就盯着一个点不动的界面看，正是「像卡死」的观感来源。现在等到 `showScreen` 与 `XHS` 就绪才撤（至少停 1.2 秒让动画走完，最多 12 秒兜底）。
+  - **实测对比（同一降速参数）**：冷启动 `11.7MB → 6.4MB`、可交互 `95s → 63s`；**二次打开（老用户日常场景）`11.7MB → 0MB` 网络、可交互 `95s → 3s`、FCP `7.9s → 1.2s`、主线程阻塞 `7.66s → 3.47s`**。
+  - 验证：38 个 `.screen` + 5 个 XHS `.page` 全量审计 `BAD: []`，双视口零 JS 错误；打开 X 后切首页 / 小红书 / 消息，可见屏始终只有目标屏（动态创建的 X 屏不残留）；小红书内部页签正常。
+  - 资源 `index.html`、`sw.js`、`lazy-apps.js?v=20261211v286`、`script.js?v=20261211v286`、`splash.js?v=20261211v286`、`splash.css?v=20261211v286`，SW 升 v2.8.6。

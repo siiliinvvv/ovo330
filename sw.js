@@ -2,7 +2,7 @@
 // 依赖已全部本地化到 vendor/，这里只缓存同源资源，不再依赖外部 CDN。
 
 // 缓存版本号（每次发布核心文件有更新时 +1，会触发旧缓存清理）
-const CACHE_VERSION = 'v2.8.5';
+const CACHE_VERSION = 'v2.8.6';
 const CACHE_NAME = `ephone-cache-${CACHE_VERSION}`;
 
 // 安装时预缓存：只放体积小、首屏必需的文件
@@ -16,6 +16,7 @@ const PRECACHE = [
   './splash.css',
   './splash.js',
   './auto-refresh.js',
+  './lazy-apps.js',
   './img-fallback.js',
   './empty-state.js',
   './gr-cleanup.js',
@@ -34,18 +35,25 @@ const PRECACHE = [
   './assets/apple-touch-icon.png'
 ];
 
-// 需要「网络优先」的同源文件：先取网络最新版本，失败才回退缓存。
-// 这样更新后能立刻拿到新的 index.html / 样式 / 脚本，而不是旧缓存。
+// 哪些请求必须走网络才能保证「拿到最新代码」：
+//   - index.html / manifest.json 没有 ?v=，必须每次取网络；
+//   - 任何没有 ?v= 的 html / js / css / json（代码类资源），也走网络优先，避免漏更新。
+// 其余同源资源（带 ?v= 的，以及图片 / 字体这类不变的内容）走缓存优先：
+//   ?v= 变了 URL 就变了，天然不会取到旧内容；而每次打开都重新下载 11MB 正是
+//   移动端「打开后长时间点不动」的主因之一。
 const NETWORK_FIRST = new Set([
-  'index.html', 'style.css', 'script.js', 'white-base.css', 'clarity-fix.css',
-  'desktop.css', 'polish.css', 'splash.css', 'splash.js', 'auto-refresh.js', 'img-fallback.js',
-  'empty-state.js', 'gr-cleanup.js', 'chat-group.js',
-  'fanqie-bridge.css', 'fanqie-bridge.js', 'manifest.json',
-  'xhs-app.css', 'xhs-bridge.js', 'xhs-core.js', 'xhs-icon.svg'
+  'index.html', 'manifest.json'
 ]);
 
-// 大体积依赖（pp.js / echarts / tone 等）：缓存优先，命中即用，未命中再走网络
-const RUNTIME_CACHE_PREFIXES = ['vendor/', 'assets/', 'fanqie/'];
+const CODE_EXT = /\.(?:js|mjs|css|html|json)$/i;
+
+function hasVersionQuery(requestUrl) {
+  try {
+    return /[?&]v=/.test(new URL(requestUrl).search);
+  } catch (e) {
+    return false;
+  }
+}
 
 function isNetworkFirst(requestUrl) {
   try {
@@ -53,22 +61,15 @@ function isNetworkFirst(requestUrl) {
     if (u.origin !== self.location.origin) return false;
     let name = u.pathname.split('/').pop();
     if (!name) name = 'index.html';
-    return NETWORK_FIRST.has(decodeURIComponent(name));
+    if (NETWORK_FIRST.has(decodeURIComponent(name))) return true;
+    if (hasVersionQuery(requestUrl)) return false;
+    // 没版本号的图片 / 字体（含 CSS 里的 url(...)）：缓存优先即可，不必每次回源
+    return CODE_EXT.test(u.pathname) || u.pathname.endsWith('/');
   } catch (e) {
     return false;
   }
 }
 
-function isRuntimeCacheable(requestUrl) {
-  try {
-    const u = new URL(requestUrl);
-    if (u.origin !== self.location.origin) return false;
-    const path = u.pathname.replace(/^\//, '');
-    return RUNTIME_CACHE_PREFIXES.some(p => path.startsWith(p));
-  } catch (e) {
-    return false;
-  }
-}
 
 // 1. 安装：预缓存首屏资源
 self.addEventListener('install', event => {
@@ -130,23 +131,28 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // 依赖与静态资源：缓存优先
-  if (isRuntimeCacheable(req.url)) {
-    event.respondWith(
-      caches.match(req)
-        .then(hit => hit || caches.match(req, { ignoreSearch: true }))
-        .then(hit => {
-          if (hit) return hit;
-          return fetch(req).then(res => {
-            if (res && res.ok) {
-              const copy = res.clone();
-              caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});
-            }
-            return res;
-          });
-        })
-    );
+  // 其余同源资源：缓存优先。
+  //  · 带 ?v= 的（代码 / 样式）：发版时 index.html 换了版本号 → URL 变 → 必然 miss
+  //    → 重新下载，所以不会拿到旧内容；而日常重复打开完全不产生网络请求。
+  //  · 不带版本号的（图片 / 字体）：命中即用，未命中再回源并缓存。
+  // 注意：带版本号时绝不能用 ignoreSearch 兜底去捞旧版本的缓存，否则发版后会
+  //       拿上一版 CSS/JS 顶上，表现就是“新版本里混进了旧样子”。
+  const versioned = hasVersionQuery(req.url);
+  function store(res) {
+    if (res && res.ok) {
+      const copy = res.clone();
+      caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});
+    }
+    return res;
   }
+  event.respondWith(
+    caches.match(req).then(hit => {
+      if (hit) return hit;
+      if (versioned) return fetch(req).then(store);
+      return caches.match(req, { ignoreSearch: true })
+        .then(loose => loose || fetch(req).then(store));
+    })
+  );
 });
 
 // 4. 消息：跳过等待 / 清缓存
