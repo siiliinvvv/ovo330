@@ -2,7 +2,7 @@
 // 依赖已全部本地化到 vendor/，这里只缓存同源资源，不再依赖外部 CDN。
 
 // 缓存版本号（每次发布核心文件有更新时 +1，会触发旧缓存清理）
-const CACHE_VERSION = 'v2.8.3';
+const CACHE_VERSION = 'v2.8.4';
 const CACHE_NAME = `ephone-cache-${CACHE_VERSION}`;
 
 // 安装时预缓存：只放体积小、首屏必需的文件
@@ -20,7 +20,6 @@ const PRECACHE = [
   './empty-state.js',
   './gr-cleanup.js',
   './chat-group.js',
-  './home-drag.js',
   './fanqie-bridge.css',
   './fanqie-bridge.js',
   './xhs/xhs-app.css',
@@ -40,7 +39,7 @@ const PRECACHE = [
 const NETWORK_FIRST = new Set([
   'index.html', 'style.css', 'script.js', 'white-base.css', 'clarity-fix.css',
   'desktop.css', 'polish.css', 'splash.css', 'splash.js', 'auto-refresh.js', 'img-fallback.js',
-  'empty-state.js', 'gr-cleanup.js', 'chat-group.js', 'home-drag.js',
+  'empty-state.js', 'gr-cleanup.js', 'chat-group.js',
   'fanqie-bridge.css', 'fanqie-bridge.js', 'manifest.json',
   'xhs-app.css', 'xhs-bridge.js', 'xhs-core.js', 'xhs-icon.svg'
 ]);
@@ -113,8 +112,12 @@ self.addEventListener('fetch', event => {
 
   // 核心文件：网络优先
   if (isNetworkFirst(req.url)) {
+    // index.html 没有版本 query，GitHub Pages 又允许 HTTP 缓存；如果只写 fetch(req)，
+    // 浏览器可能拿 10 分钟前的旧 HTML，看起来就是“之前的页面又出现了”。
+    // 文档请求强制绕过 HTTP 缓存；脚本/样式仍靠 ?v= 版本号换 URL。
+    const isDoc = req.mode === 'navigate' || req.destination === 'document';
     event.respondWith(
-      fetch(req).then(res => {
+      fetch(req, isDoc ? { cache: 'no-store' } : undefined).then(res => {
         if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});

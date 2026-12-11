@@ -33,6 +33,7 @@
         model: '',
         autoPost: false,
         worldEvent: false,
+        worldIntervalSec: 120,
         anonymous: false,
         minPosts: 8,
         maxPosts: 14,

@@ -16953,3 +16953,24 @@ body.frame-mode-active .cphone-dock-container {
     background-color: rgba(255, 255, 255, 0.15) !important; /* 深色下的半透明白 */
     color: #8d8d92 !important; /* 浅灰字 */
 }
+
+/* ===== v2.8.4：根治“切页时上一页残留/闪现” =====
+   原来 .screen 带 opacity + visibility 0.3s 过渡：旧页面在 class 被移除后
+   还要淡出 300ms，新页面同时从 0 淡入，两层叠在一起，看起来就像“之前的
+   页面又出现了”。这里让非 active 页面立刻隐藏、active 页面立刻显示，
+   页面切换不再保留任何旧画面；小红书内部的 .page 滑动动画不受影响。 */
+.screen {
+    transition: none !important;
+}
+.screen:not(.active) {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    z-index: 0 !important;
+}
+.screen.active {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto;
+    z-index: 2 !important;
+}

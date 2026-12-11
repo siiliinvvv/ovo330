@@ -873,25 +873,102 @@
   }
 
   // 世界热点详情：这条事是怎么一步步走到今天的
+  function topicWaveList(h) {
+    return (h.waves || []).slice().sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+  }
+
+  function formatClock(ts) {
+    const d = new Date(ts || Date.now());
+    if (isNaN(d.getTime())) return '';
+    const now = new Date();
+    const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    const sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    return sameDay ? hm : ((d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hm);
+  }
+
+  function formatDuration(ms) {
+    const total = Math.max(0, Math.round((ms || 0) / 60000));
+    if (total < 1) return '不到 1 分钟';
+    if (total < 60) return total + ' 分钟';
+    const h = Math.floor(total / 60);
+    const m = total % 60;
+    if (h < 24) return h + ' 小时' + (m ? ' ' + m + ' 分钟' : '');
+    const d = Math.floor(h / 24);
+    const rest = h % 24;
+    return d + ' 天' + (rest ? ' ' + rest + ' 小时' : '');
+  }
+
+  function topicArcState(h) {
+    const waves = topicWaveList(h);
+    const last = waves[waves.length - 1];
+    if (h.stage === 'ended') {
+      return {
+        key: 'ended',
+        label: '已收尾',
+        text: '事件已经收尾，热度回落，讨论基本停止。' + (last && last.kind !== 'aftermath' ? '没有等到更明确的最终说法。' : '')
+      };
+    }
+    if (last && last.kind === 'aftermath') {
+      return { key: 'open', label: '暂无下文', text: '余波之后没有新的进展，事情暂时停在这里，后续是否还有下文并不确定。' };
+    }
+    return { key: 'open', label: '暂无下文', text: '事情暂时停在这里，还没有最终结果，后续仍可能继续发酵。' };
+  }
+
+  function topicArcSummary(h) {
+    if (h.arcSummary) return h.arcSummary;
+    const waves = topicWaveList(h);
+    const state = topicArcState(h);
+    const stage = WORLD_STAGE_LABEL[h.stage] || h.stage;
+    if (!waves.length) return (h.summary || '这条热点还没有留下可追溯的进展。') + ' ' + state.text;
+    const flow = [];
+    waves.forEach(function (w) {
+      const n = WAVE_KIND_NAME[w.kind] || '进展';
+      if (flow.indexOf(n) < 0) flow.push(n);
+    });
+    const first = waves[0];
+    const last = waves[waves.length - 1];
+    let text = '从「' + first.text + '」开始';
+    if (flow.length > 1) text += '，随后经历 ' + flow.join(' → ');
+    if (last && last !== first) text += '，最新一步是「' + last.text + '」';
+    text += '。';
+    if (state.key === 'open') text += '目前仍在' + stage + '阶段，' + state.text;
+    else text += state.text;
+    return text;
+  }
+
   function renderWorldTopicDetail(h) {
     const box = document.getElementById('trendDetailContent');
     if (!box) return;
     const related = (S().posts || []).filter(function (p) { return p.topicId === h.id; })
       .sort(function (a, b) { return b.timestamp - a.timestamp; });
     const heat = Math.round(h.heat);
+    const waves = topicWaveList(h);
+    const state = topicArcState(h);
+    const start = h.bornAt || (waves[0] && waves[0].ts) || h.updatedAt || Date.now();
+    const end = h.endedAt || h.updatedAt || (waves[waves.length - 1] && waves[waves.length - 1].ts) || start;
 
-    const steps = (h.waves || []).slice().reverse().map(function (w) {
-      return '<div class="we-step">' +
-          '<span class="we-dot"></span>' +
+    const steps = waves.map(function (w, i) {
+      const latest = i === waves.length - 1;
+      return '<div class="we-step we-kind-' + esc(w.kind || 'scene') + (latest ? ' is-latest' : '') + '">' +
+          '<div class="we-step-rail"><span class="we-dot"></span></div>' +
           '<div class="we-step-body">' +
             '<div class="we-step-head">' +
               '<span class="we-kind">' + esc(WAVE_KIND_NAME[w.kind] || '进展') + '</span>' +
-              '<span class="we-time">' + (function (ts) { const s = timeSince(ts); return s === '刚刚' ? '刚刚' : s + '前'; })(w.ts) + '</span>' +
+              '<span class="we-time">' + formatClock(w.ts) + '</span>' +
+              (latest ? '<span class="we-now">最新</span>' : '') +
             '</div>' +
             '<div class="we-text">' + esc(w.text) + '</div>' +
           '</div>' +
         '</div>';
     }).join('');
+
+    const tail = '<div class="we-step we-step-tail ' + state.key + '">' +
+        '<div class="we-step-rail"><span class="we-dot"></span></div>' +
+        '<div class="we-step-body">' +
+          '<div class="we-tail-title">' + state.label + '</div>' +
+          '<div class="we-text">' + state.text + '</div>' +
+        '</div>' +
+      '</div>';
 
     box.innerHTML =
       '<div class="we-card">' +
@@ -904,8 +981,20 @@
         (h.summary ? '<div class="we-summary">' + esc(h.summary) + '</div>' : '') +
         '<div class="we-bar"><i style="width:' + heat + '%"></i></div>' +
       '</div>' +
-      '<div class="we-sub">事件进展</div>' +
-      '<div class="we-timeline">' + steps + '</div>' +
+      '<div class="we-arc">' +
+        '<div class="we-arc-head">' +
+          '<span class="we-arc-title">事件脉络</span>' +
+          '<span class="we-arc-state ' + state.key + '">' + state.label + '</span>' +
+        '</div>' +
+        '<p class="we-arc-text">' + esc(topicArcSummary(h)) + '</p>' +
+        '<div class="we-arc-meta">' +
+          '<span>开始 ' + formatClock(start) + '</span>' +
+          '<span>持续 ' + formatDuration(end - start) + '</span>' +
+          '<span>' + waves.length + ' 个节点</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="we-sub">事件进展 <span class="we-sub-hint">从早到晚</span></div>' +
+      '<div class="we-timeline">' + steps + tail + '</div>' +
       '<div class="we-sub">大家在讨论' + (related.length ? '（' + related.length + '）' : '') + '</div>' +
       '<div id="weRelatedPosts"></div>';
 
@@ -919,6 +1008,52 @@
     related.slice(0, 30).forEach(function (p) {
       try { holder.appendChild(createPostEl(p)); } catch (e) { /* 单条渲染失败不影响其它 */ }
     });
+  }
+
+  function openWorldTopicArchive() {
+    const modal = document.getElementById('worldArchiveModal');
+    const box = document.getElementById('worldArchiveList');
+    if (!modal || !box) return;
+    closeXhsSideMenu();
+    const list = (S().worldTopics || []).slice().sort(function (a, b) {
+      return (b.updatedAt || b.bornAt || 0) - (a.updatedAt || a.bornAt || 0);
+    });
+    if (!list.length) {
+      box.innerHTML = '<div class="we-empty">还没有世界事件。<br>打开「世界事件运转」，让世界先转起来。</div>';
+    } else {
+      box.innerHTML = list.map(function (h) {
+        const state = topicArcState(h);
+        const waves = topicWaveList(h);
+        const start = h.bornAt || (waves[0] && waves[0].ts) || h.updatedAt || Date.now();
+        const end = h.endedAt || h.updatedAt || (waves[waves.length - 1] && waves[waves.length - 1].ts) || start;
+        return '<div class="we-archive-item" onclick="openWorldTopicFromArchive(\'' + esc(h.id) + '\')">' +
+          '<div class="we-archive-top">' +
+            '<span class="we-archive-title">' + esc(h.title) + '</span>' +
+            '<span class="we-arc-state ' + state.key + '">' + state.label + '</span>' +
+          '</div>' +
+          '<div class="we-archive-meta">' +
+            esc(h.category) + ' · ' + formatClock(start) + ' → ' + (h.stage === 'ended' ? formatClock(end) : '至今') +
+            ' · 持续 ' + formatDuration(end - start) + ' · ' + waves.length + ' 个节点' +
+          '</div>' +
+          '<div class="we-archive-text">' + esc(topicArcSummary(h)) + '</div>' +
+        '</div>';
+      }).join('');
+    }
+    modal.classList.add('show');
+  }
+
+  function closeWorldTopicArchive() {
+    const modal = document.getElementById('worldArchiveModal');
+    if (modal) modal.classList.remove('show');
+  }
+
+  function openWorldTopicFromArchive(id) {
+    const h = topicById(id);
+    closeWorldTopicArchive();
+    closeXhsSideMenu();
+    if (!h) { toast('这条世界事件已经不在档案里了'); return; }
+    showScreen('xhs-app');
+    openTrendDetailView(h.title, h.id);
   }
 
   async function generateTopicDiscussion(topicId) {
@@ -1565,6 +1700,7 @@
     if (anon) anon.checked = !!S().settings.anonymous;
     if (auto) auto.checked = !!S().settings.autoPost;
     if (worldEvt) worldEvt.checked = !!S().settings.worldEvent;
+    syncWorldIntervalSelect();
     if (menu) menu.classList.add('show');
     if (overlay) overlay.classList.add('show');
   }
@@ -1632,15 +1768,53 @@
         （围观 / 共情 / 质疑 / 理性 / 玩梗 / 当事人 / 本地人 / 行业内）。
      5) 热搜榜由存活的热点实时驱动，热度会涨会掉，过气就掉榜。
   */
-  const WORLD_TICK = 2 * 60 * 1000;          // 每 2 分钟推进一步
-  const WORLD_MAX_ACTIVE = 5;                // 同时存活的热点上限
+  const WORLD_TICK_DEFAULT = 120;             // 默认每 2 分钟推进一步
+  const WORLD_TICK_MIN = 30;                  // 最快 30 秒
+  const WORLD_TICK_MAX = 1800;                // 最慢 30 分钟
+  const WORLD_MAX_ACTIVE = 5;                 // 同时存活的热点上限
   const WORLD_STAGE_LABEL = { breaking: '突发', rising: '发酵', peak: '峰值', cooling: '回落', ended: '收尾' };
+  const WORLD_INTERVAL_OPTIONS = [
+    { value: 30, label: '30 秒' },
+    { value: 60, label: '1 分钟' },
+    { value: 120, label: '2 分钟' },
+    { value: 300, label: '5 分钟' },
+    { value: 600, label: '10 分钟' },
+    { value: 900, label: '15 分钟' }
+  ];
 
   let worldTimer = null;
 
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
   function chance(p) { return Math.random() < p; }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  function worldIntervalSec() {
+    const n = Number(S().settings.worldIntervalSec);
+    return clamp(Number.isFinite(n) ? Math.round(n) : WORLD_TICK_DEFAULT, WORLD_TICK_MIN, WORLD_TICK_MAX);
+  }
+
+  function worldIntervalLabel(sec) {
+    const item = WORLD_INTERVAL_OPTIONS.find(function (o) { return o.value === sec; });
+    if (item) return item.label;
+    if (sec < 60) return sec + ' 秒';
+    if (sec % 60 === 0) return Math.round(sec / 60) + ' 分钟';
+    return Math.floor(sec / 60) + ' 分 ' + (sec % 60) + ' 秒';
+  }
+
+  function syncWorldIntervalSelect() {
+    const sel = document.getElementById('xhsWorldInterval');
+    if (sel) sel.value = String(worldIntervalSec());
+  }
+
+  function setWorldEventInterval(value) {
+    const sec = clamp(parseInt(value, 10) || WORLD_TICK_DEFAULT, WORLD_TICK_MIN, WORLD_TICK_MAX);
+    S().settings.worldIntervalSec = sec;
+    S().settings.worldTickAt = Date.now();
+    persist();
+    setupWorldEvent();
+    syncWorldIntervalSelect();
+    toast('世界每 ' + worldIntervalLabel(sec) + ' 推进一次');
+  }
 
   function ensureWorldState() {
     if (!Array.isArray(S().worldTopics)) S().worldTopics = [];
@@ -1857,7 +2031,7 @@
       if (h.peakTicks >= 3) h.stage = 'cooling';
     } else if (h.stage === 'cooling') {
       h.heat -= 4 + Math.random() * 6;
-      if (h.heat <= 10) { h.heat = Math.max(3, h.heat); h.stage = 'ended'; }
+      if (h.heat <= 10) { h.heat = Math.max(3, h.heat); h.stage = 'ended'; if (!h.endedAt) h.endedAt = Date.now(); }
     }
     h.heat = clamp(h.heat, 3, cap);
     return h.stage;
@@ -2098,9 +2272,9 @@
     if (worldTimer) { clearTimeout(worldTimer); worldTimer = null; }
     if (!S().settings.worldEvent) return;
     worldTimer = setTimeout(function loop() {
-      worldTimer = setTimeout(loop, WORLD_TICK);
+      worldTimer = setTimeout(loop, worldIntervalSec() * 1000);
       worldTick(false);
-    }, WORLD_TICK);
+    }, worldIntervalSec() * 1000);
   }
 
   async function worldTick(manual) {
@@ -2197,7 +2371,7 @@
     ensureWorldState();
     const last = S().settings.worldTickAt || 0;
     if (!last || !S().settings.worldEvent) { S().settings.worldTickAt = Date.now(); return 0; }
-    const ticks = Math.min(12, Math.floor((Date.now() - last) / WORLD_TICK));
+    const ticks = Math.min(12, Math.floor((Date.now() - last) / (worldIntervalSec() * 1000)));
     if (ticks <= 0) return 0;
     const active = activeTopics();
     for (let i = 0; i < ticks; i++) {
@@ -2223,7 +2397,7 @@
     S().settings.worldTickAt = Date.now();
     await persist();
     setupWorldEvent();
-    toast(S().settings.worldEvent ? '世界开始运转：热点会自己发酵、反转、冷却' : '已停止世界运转');
+    toast(S().settings.worldEvent ? ('世界开始运转：每 ' + worldIntervalLabel(worldIntervalSec()) + ' 自动推进一次') : '已停止世界运转');
     if (S().settings.worldEvent && !activeTopics().length) {
       setTimeout(function () { worldTick(true); }, 500);
     }
@@ -2690,10 +2864,14 @@
     toggleXhsAnonymity: toggleXhsAnonymity,
     toggleXhsAutoPost: toggleXhsAutoPost,
     toggleWorldEventEngine: toggleWorldEventEngine,
+    setWorldEventInterval: setWorldEventInterval,
     worldTickNow: worldTickNow,
     resetWorld: resetWorld,
     generateTopicDiscussion: generateTopicDiscussion,
     renderWorldTopicDetail: renderWorldTopicDetail,
+    openWorldTopicArchive: openWorldTopicArchive,
+    closeWorldTopicArchive: closeWorldTopicArchive,
+    openWorldTopicFromArchive: openWorldTopicFromArchive,
     openXhsSettingsModal: openXhsSettingsModal,
     closeXhsSettingsModal: closeXhsSettingsModal,
     saveXhsWorldviewSettings: saveXhsWorldviewSettings,
