@@ -102,6 +102,21 @@
     }
   } catch (e) { /* 环境不支持时静默跳过，不影响原有兜底 */ }
 
+  /* 同上：有些旧代码用 setAttribute('src', 'linear-gradient(...)') 写渐变，
+     浏览器会把它当相对路径请求、产生一条无意义的 404。这里同样忽略。 */
+  try {
+    var rawSetAttr = HTMLImageElement.prototype.setAttribute;
+    if (rawSetAttr) {
+      HTMLImageElement.prototype.setAttribute = function (name, value) {
+        if (String(name).toLowerCase() === 'src' && typeof value === 'string' &&
+            /^\s*(linear-gradient|radial-gradient|conic-gradient|url)\(/i.test(value)) {
+          return;
+        }
+        return rawSetAttr.apply(this, arguments);
+      };
+    }
+  } catch (e) { /* 环境不支持时静默跳过 */ }
+
   /* setAttribute / 定时校正的强制锁已移除：
      它们会把用户上传的头像/背景（data: 图片）也一并改回默认图，
      导致「无法自定义更换」。现在仅在图片真正加载失败时由 pick() 兜底。 */

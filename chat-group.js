@@ -1,29 +1,41 @@
 /* ============================================================
- * chat-group.js —— 消息界面增强（v2，微信式布局 + 三种分组）
+ * chat-group.js —— 消息界面增强（v3，微信式布局 + 三种视图）
  *
  * 不改动混淆的 script.js 核心渲染，只在 #messages-view 内注入：
- *   - 横向「故事/联系人」头像栏
+ *   - 顶部「最近聊天」头像栏：只显示最近聊天的 5 个角色
  *   - 搜索框「搜索好友 / 群聊」（实时过滤会话）
  *   - 三个切换标签：好友 / 群聊 / 自定义分组
  * 并把底部导航改成 4 个图标（回忆 + 收藏合并到同一个图标槽）。
  *
- * 分组映射（复用原有逻辑，移动 DOM 节点保留事件）：
- *   好友(all)        → 全部会话平铺
- *   群聊(none)       → 还原脚本原生渲染（含内建群聊分组）
- *   自定义分组(role) → 按 NPC 分组归类，可折叠
+ * 三种视图：
+ *   好友(all)       → 全部会话平铺，置顶优先 + 按最近消息排序
+ *   群聊(group)     → 只显示群聊会话
+ *   自定义分组(role) → 按角色分组归类，可折叠，未归类统一进「未分组」
+ *
+ * 关键点：始终移动原生 DOM 节点（保留点击/长按事件），不克隆。
+ * 排序依据直接读 IndexedDB 里的 chats（最近一条消息时间），
+ * 不依赖 DOM 顺序 —— 否则切换分组后顺序会被打乱、无法还原。
  *
  * 状态持久化：localStorage['ovoii_chat_group_mode']
+ *            localStorage['ovoii_chat_group_collapsed']
  * ============================================================ */
 (function () {
   'use strict';
 
   var MODE_KEY = 'ovoii_chat_group_mode';
-  var mode = 'all';                  // all | none | role
-  var isApplying = false;
+  var COLLAPSE_KEY = 'ovoii_chat_group_collapsed';
+  var MODES = ['all', 'group', 'role'];
+
+  var mode = 'all';
+  var applying = false;
   var applyTimer = null;
-  var origTop = null;
-  var origParent = [];
-  var groupCache = null;
+  var storyTimer = null;
+  var collapsed = {};
+
+  var meta = null;              // chatId -> { id, name, isGroup, ts, pinned, avatar, group }
+  var metaAt = 0;
+  var loading = false;
+  var waiting = [];
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -42,7 +54,7 @@
     var st = document.createElement('style');
     st.id = 'chat-group-style';
     st.textContent = [
-      '/* ---- 顶部微信式区块：故事 / 搜索 / 分组标签（在列表滚动区内、顶栏之下）---- */',
+      '/* ---- 顶部微信式区块：最近聊天 / 搜索 / 视图标签（在列表滚动区内、顶栏之下）---- */',
       '#messages-view > #chat-ui-header{box-sizing:border-box;padding:93px 0 0;background:var(--secondary-bg,#f7f7f7);}',
       '#messages-view > #chat-ui-header .chat-ui-sticky{background:var(--secondary-bg,#f7f7f7);}',
       '@media (min-width:1024px){#messages-view > #chat-ui-header{padding-top:62px;}}',
@@ -64,6 +76,9 @@
 
       '/* ---- 列表本身不需要再为旧的绝对按钮条留白 ---- */',
       '#chat-list-screen #chat-list{padding-top:0 !important;}',
+
+      '/* ---- 空视图提示 ---- */',
+      '#chat-list .cg-empty{padding:56px 20px;text-align:center;font-size:13px;color:var(--text-secondary,#999);}',
 
       '/* ---- 底栏：4 图标悬浮胶囊；回忆+收藏合并到同一图标槽 ---- */',
       '@media (max-width:1023px){',
@@ -145,7 +160,7 @@
         '<div class="chat-search">' + SVG.search + '<input id="chat-ui-search" type="text" placeholder="搜索好友 / 群聊" autocomplete="off"></div>' +
         '<div class="chat-ui-tabs">' +
           '<div class="chat-ui-tab" data-cgmode="all">好友</div>' +
-          '<div class="chat-ui-tab" data-cgmode="none">群聊</div>' +
+          '<div class="chat-ui-tab" data-cgmode="group">群聊</div>' +
           '<div class="chat-ui-tab" data-cgmode="role">自定义分组</div>' +
         '</div>' +
       '</div>';
@@ -163,24 +178,129 @@
     });
   }
 
-  // 故事栏：优先用会话头像/昵称，其次用 NPC 资料
+  /* ---------------- 数据层：从 IndexedDB 读会话/角色/分组 ---------------- */
+
+  function loadMeta(cb, force) {
+    if (!force && meta && Date.now() - metaAt < 4000) { cb(meta); return; }
+    waiting.push(cb);
+    if (loading) return;
+    loading = true;
+
+    function done(val) {
+      meta = val || {};
+      metaAt = Date.now();
+      loading = false;
+      var list = waiting.slice();
+      waiting.length = 0;
+      list.forEach(function (fn) { try { fn(meta); } catch (e) { /* 单个回调出错不影响其它 */ } });
+    }
+
+    try {
+      if (!indexedDB.databases) { done({}); return; }
+      indexedDB.databases().then(function (dbs) {
+        if (!dbs.some(function (d) { return d.name === 'GeminiChatDB'; })) { done({}); return; }
+        var req = indexedDB.open('GeminiChatDB');
+        req.onsuccess = function () {
+          var db = req.result;
+          var names = db.objectStoreNames;
+          if (!names.contains('chats')) { try { db.close(); } catch (e) {} done({}); return; }
+          var stores = ['chats'];
+          ['npcs', 'npcGroups'].forEach(function (n) { if (names.contains(n)) stores.push(n); });
+          var tx = db.transaction(stores, 'readonly');
+          var allChats = tx.objectStore('chats').getAll();
+          var allNpc = stores.indexOf('npcs') >= 0 ? tx.objectStore('npcs').getAll() : null;
+          var allGrp = stores.indexOf('npcGroups') >= 0 ? tx.objectStore('npcGroups').getAll() : null;
+          // 读完即关闭连接，避免反复开库把连接数占满
+          tx.oncomplete = function () {
+            try { db.close(); } catch (e) {}
+            done(buildMeta(allChats.result || [], (allNpc && allNpc.result) || [], (allGrp && allGrp.result) || []));
+          };
+          tx.onerror = tx.onabort = function () { try { db.close(); } catch (e) {} done({}); };
+        };
+        req.onerror = function () { done({}); };
+      }).catch(function () { done({}); });
+    } catch (e) { done({}); }
+  }
+
+  function buildMeta(chats, npcs, groups) {
+    var groupName = {};
+    (groups || []).forEach(function (g) { if (g && g.id != null) groupName[g.id] = g.name || ''; });
+
+    var npcById = {}, npcByName = {};
+    (npcs || []).forEach(function (n) {
+      if (!n) return;
+      if (n.id != null) npcById[n.id] = n;
+      if (n.name) npcByName[n.name] = n;
+    });
+
+    var map = {};
+    (chats || []).forEach(function (c) {
+      if (!c || c.id == null) return;
+      var last = 0;
+      if (Array.isArray(c.history)) {
+        for (var i = 0; i < c.history.length; i++) {
+          var t = c.history[i] && c.history[i].timestamp;
+          if (t > last) last = t;
+        }
+      }
+      if (!last && c.lastActive) last = c.lastActive;
+      var npc = npcById[c.id] || npcById[c.npcId] || npcByName[c.name] || npcByName[c.originalName] || null;
+      var gid = c.groupId != null ? c.groupId : (npc ? npc.npcGroupId : null);
+      var st = c.settings || {};
+      var member = (c.members && c.members[0]) || null;
+      map[c.id] = {
+        id: c.id,
+        name: c.name || c.originalName || (npc && npc.name) || '未命名',
+        isGroup: !!c.isGroup,
+        ts: last,
+        pinned: !!c.isPinned,
+        avatar: (npc && npc.avatar) || st.avatar || st.aiAvatar || (member && member.avatar) || '',
+        group: groupName[gid] || ''
+      };
+    });
+    return map;
+  }
+
+  /* ---------------- 顶部最近聊天：最近 5 个角色 ---------------- */
+
+  var STORY_LIMIT = 5;
+
   function renderStories() {
     var box = $('#chat-stories');
     if (!box) return;
-    var items = [];
-    $$('#chat-list .chat-list-item').forEach(function (el) {
-      var img = $('img', el) || $('.avatar-img', el);
-      var nameEl = $('.name', el);
-      var name = nameEl ? nameEl.textContent.trim() : '';
-      if (name) items.push({ name: name, avatar: img ? (img.getAttribute('src') || '') : '', chatId: el.getAttribute('data-chat-id') });
-    });
-    var done = function (extra) {
-      if (!items.length) items = extra || [];
-      else (extra || []).forEach(function (e) {
-        if (!items.some(function (i) { return i.name === e.name; })) items.push(e);
+    loadMeta(function (map) {
+      var list = [];
+      Object.keys(map).forEach(function (id) {
+        var m = map[id];
+        if (!m || m.isGroup) return;      // 只要角色，不要群聊
+        list.push(m);
       });
+      list.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+
+      var seen = {}, out = [];
+      list.forEach(function (m) {
+        if (seen[m.name]) return;
+        seen[m.name] = 1;
+        out.push({ id: m.id, name: m.name, avatar: m.avatar });
+      });
+      out = out.slice(0, STORY_LIMIT);
+
+      // 会话数据还没写入时，退回列表前 5 条（列表本身就是最近聊天顺序）
+      if (!out.length) {
+        out = $$('#chat-list .chat-list-item').slice(0, STORY_LIMIT).map(function (el) {
+          var img = $('.avatar', el);
+          var nameEl = $('.name', el);
+          return {
+            id: el.getAttribute('data-chat-id'),
+            name: nameEl ? nameEl.textContent.trim() : '',
+            avatar: img ? img.getAttribute('src') || '' : ''
+          };
+        }).filter(function (it) { return it.name; });
+      }
+
       box.innerHTML = '';
-      items.slice(0, 12).forEach(function (it) {
+      box.style.display = out.length ? '' : 'none';
+      out.forEach(function (it) {
         var s = document.createElement('div');
         s.className = 'chat-story';
         var av = document.createElement('div');
@@ -198,208 +318,168 @@
         nm.textContent = it.name;
         s.appendChild(av);
         s.appendChild(nm);
-        s.addEventListener('click', function () {
-          if (it.chatId) {
-            var target = $('.chat-list-item[data-chat-id="' + it.chatId + '"]');
-            if (target) { target.click(); return; }
-          }
-          var addBtn = $('#add-chat-btn');
-          if (addBtn) addBtn.click();
-        });
+        s.addEventListener('click', function () { openChatById(it.id); });
         box.appendChild(s);
       });
-    };
-    try {
-      if (!indexedDB.databases) { done([]); return; }
-      indexedDB.databases().then(function (dbs) {
-        if (!dbs.some(function (d) { return d.name === 'GeminiChatDB'; })) { done([]); return; }
-        var req = indexedDB.open('GeminiChatDB');
-        req.onsuccess = function () {
-          var db = req.result;
-          if (!db.objectStoreNames.contains('npcs')) { done([]); return; }
-          var tx = db.transaction(['npcs'], 'readonly');
-          var all = tx.objectStore('npcs').getAll();
-          tx.oncomplete = function () {
-            done((all.result || []).map(function (n) {
-              return { name: n.name, avatar: n.avatar || '' };
-            }));
-          };
-          tx.onerror = function () { done([]); };
-        };
-        req.onerror = function () { done([]); };
-      }).catch(function () { done([]); });
-    } catch (e) { done([]); }
+    });
   }
+
+  // 原生会话项的「打开聊天」监听挂在 .info 上，必须点它（点整行无效）
+  function openChatById(id) {
+    var item = id != null ? $('.chat-list-item[data-chat-id="' + id + '"]', $('#chat-list')) : null;
+    var info = item ? $('.info', item) : null;
+    if (info) { info.click(); return true; }
+    return false;
+  }
+
+  /* ---------------- 搜索过滤 ---------------- */
 
   function applySearch() {
     var input = $('#chat-ui-search');
     var list = $('#chat-list');
     if (!input || !list) return;
     var q = (input.value || '').trim().toLowerCase();
+    var map = meta || {};
     $$('.chat-list-item', list).forEach(function (el) {
-      el.style.display = (!q || el.textContent.toLowerCase().indexOf(q) >= 0) ? '' : 'none';
+      var okQ = !q || el.textContent.toLowerCase().indexOf(q) >= 0;
+      var okMode = true;
+      if (mode === 'group') {
+        var m = map[el.getAttribute('data-chat-id')];
+        okMode = m ? !!m.isGroup : !!$('.group-tag', el);
+      }
+      el.style.display = (okQ && okMode) ? '' : 'none';
     });
     $$('.chat-group-container', list).forEach(function (g) {
       if (!q) { g.style.display = ''; return; }
       var any = $$('.chat-list-item', g).some(function (i) { return i.style.display !== 'none'; });
       g.style.display = any ? '' : 'none';
     });
-  }
-
-  // 记录原始结构（仅在从 none 切出时调用一次）
-  function captureOriginal() {
-    var list = $('#chat-list');
-    if (!list) return;
-    origTop = Array.prototype.slice.call(list.childNodes);
-    origParent = $$('.chat-list-item', list).map(function (el) {
-      return { el: el, parent: el.parentNode, next: el.nextSibling };
+    $$('.cg-empty', list).forEach(function (h) {
+      h.style.display = q ? 'none' : '';
     });
   }
 
-  function restoreOriginal() {
-    var list = $('#chat-list');
-    if (!list || !origTop) return;
-    isApplying = true;
-    while (list.firstChild) list.removeChild(list.firstChild);
-    origTop.forEach(function (node) { list.appendChild(node); });
-    origParent.forEach(function (rec) {
-      if (!rec.parent || !document.contains(rec.parent)) rec.parent = list;
-      var ref = rec.next && rec.next.parentNode === rec.parent ? rec.next : null;
-      try { rec.parent.insertBefore(rec.el, ref); } catch (e) { rec.parent.appendChild(rec.el); }
-    });
-    setTimeout(function () { isApplying = false; applySearch(); renderStories(); }, 60);
-  }
-
-  function loadGroups(cb) {
-    if (groupCache) { cb(groupCache); return; }
-    var empty = { map: {}, groups: {} };
-    function done(val) { groupCache = val || empty; cb(groupCache); }
-    try {
-      if (!indexedDB.databases) { done(empty); return; }
-      indexedDB.databases().then(function (dbs) {
-        if (!dbs.some(function (d) { return d.name === 'GeminiChatDB'; })) { done(empty); return; }
-        var req = indexedDB.open('GeminiChatDB');
-        req.onsuccess = function () {
-          var db = req.result;
-          var names = db.objectStoreNames;
-          if (!names.contains('npcs') || !names.contains('npcGroups')) { done(empty); return; }
-          var tx = db.transaction(['npcs', 'npcGroups'], 'readonly');
-          var allNpc = tx.objectStore('npcs').getAll();
-          var allGrp = tx.objectStore('npcGroups').getAll();
-          tx.oncomplete = function () {
-            var groups = {};
-            (allGrp.result || []).forEach(function (g) { groups[g.id] = g.name; });
-            var map = {};
-            (allNpc.result || []).forEach(function (n) {
-              var gname = (n.npcGroupId != null && groups[n.npcGroupId]) ? groups[n.npcGroupId] : '';
-              (n.associatedWith || []).forEach(function (name) {
-                if (name && !map[name]) map[name] = { group: gname, npc: n.name };
-              });
-            });
-            done({ map: map, groups: groups });
-          };
-          tx.onerror = function () { done(empty); };
-        };
-        req.onerror = function () { done(empty); };
-      }).catch(function () { done(empty); });
-    } catch (e) { done(empty); }
-  }
-
-  function makeHeader(name, count) {
-    var h = document.createElement('div');
-    h.className = 'chat-group-header';
-    h.innerHTML = '<span class="arrow">▾</span><span class="group-name"></span><span class="group-count">(' + count + ')</span>';
-    h.querySelector('.group-name').textContent = name;
-    return h;
-  }
+  /* ---------------- 视图渲染 ---------------- */
 
   function makeContainer(name, count) {
     var box = document.createElement('div');
     box.className = 'chat-group-container';
-    var h = makeHeader(name, count);
+    var h = document.createElement('div');
+    h.className = 'chat-group-header';
+    h.innerHTML = '<span class="arrow">▾</span><span class="group-name"></span><span class="group-count">(' + count + ')</span>';
+    h.querySelector('.group-name').textContent = name;
     var content = document.createElement('div');
     content.className = 'chat-group-content';
+    if (collapsed[name]) {
+      h.classList.add('collapsed');
+      content.classList.add('collapsed');
+    }
+    h.addEventListener('click', function () {
+      var isCollapsed = h.classList.toggle('collapsed');
+      content.classList.toggle('collapsed', isCollapsed);
+      if (isCollapsed) collapsed[name] = 1; else delete collapsed[name];
+      try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(collapsed)); } catch (e) {}
+    });
     box.appendChild(h);
     box.appendChild(content);
-    h.addEventListener('click', function () {
-      h.classList.toggle('collapsed');
-      content.classList.toggle('collapsed');
+    return { box: box, header: h, content: content };
+  }
+
+  function sortItems(items, map) {
+    var nativeIndex = {};
+    items.forEach(function (el, i) { nativeIndex[el.getAttribute('data-chat-id')] = i; });
+    items.sort(function (a, b) {
+      var ma = map[a.getAttribute('data-chat-id')] || {};
+      var mb = map[b.getAttribute('data-chat-id')] || {};
+      if (!!ma.pinned !== !!mb.pinned) return mb.pinned ? 1 : -1;
+      var d = (mb.ts || 0) - (ma.ts || 0);
+      if (d) return d;
+      return (nativeIndex[a.getAttribute('data-chat-id')] || 0) - (nativeIndex[b.getAttribute('data-chat-id')] || 0);
     });
-    return { box: box, content: content };
+    return items;
   }
 
-  function applyAll() {
-    var list = $('#chat-list');
-    if (!list || !origTop) return;
-    var items = $$('.chat-list-item', list);
-    isApplying = true;
-    while (list.firstChild) list.removeChild(list.firstChild);
-    items.forEach(function (el) { list.appendChild(el); });
-    setTimeout(function () { isApplying = false; applySearch(); renderStories(); }, 60);
-  }
-
-  function applyRole() {
-    var list = $('#chat-list');
-    if (!list || !origTop) return;
-    var items = $$('.chat-list-item', list);
-    if (!items.length) return;
-    loadGroups(function (data) {
-      var buckets = {};
-      items.forEach(function (el) {
-        var nameEl = $('.name', el);
-        var name = nameEl ? nameEl.textContent.trim() : '';
-        var g = (data.map[name] && data.map[name].group) || '';
-        var key = g || name || '未分组';
-        (buckets[key] = buckets[key] || []).push(el);
-      });
-      var keys = Object.keys(buckets).sort(function (a, b) {
-        var ag = !!(data.groups && Object.values(data.groups).indexOf(a) >= 0);
-        var bg = !!(data.groups && Object.values(data.groups).indexOf(b) >= 0);
-        if (ag !== bg) return ag ? -1 : 1;
-        return a.localeCompare(b, 'zh-CN');
-      });
-      isApplying = true;
-      while (list.firstChild) list.removeChild(list.firstChild);
-      keys.forEach(function (k) {
-        var arr = buckets[k];
-        var c = makeContainer(k, arr.length);
-        arr.forEach(function (el) { c.content.appendChild(el); });
-        list.appendChild(c.box);
-      });
-      setTimeout(function () { isApplying = false; applySearch(); renderStories(); }, 80);
-    });
-  }
-
-  function applyCurrent() {
-    injectUi();
-    decorateDock();
+  function applyMode() {
+    if (applying) return;
     var list = $('#chat-list');
     if (!list) return;
-    applySearch();
-    renderStories();
-    if (mode === 'none') return;
-    if (!origTop || !origTop.length || !origTop.some(function (n) { return document.contains(n); })) {
-      captureOriginal();
-    }
-    if (mode === 'all') applyAll();
-    else if (mode === 'role') applyRole();
-    else restoreOriginal();
+
+    loadMeta(function (map) {
+      var items = $$('.chat-list-item', list);
+      if (!items.length) return;
+      sortItems(items, map);
+
+      // 原生「加载更早的会话」等附加节点：重建后放回列表末尾
+      var extras = [];
+      Array.prototype.forEach.call(list.children, function (n) {
+        if (n.classList.contains('chat-list-item')) return;
+        if (n.classList.contains('chat-group-container')) return;
+        extras.push(n);
+      });
+
+      // 重建前记住滚动位置：清空子节点会让滚动高度归零，不还原就会「跳回顶部」
+      var scroller = $('#messages-view');
+      var keepTop = scroller ? scroller.scrollTop : 0;
+
+      applying = true;
+      while (list.firstChild) list.removeChild(list.firstChild);
+
+      if (mode === 'group') {
+        // 群聊视图：所有会话节点都留在列表里，非群聊只是隐藏，切换回来不会丢数据
+        items.forEach(function (el) { list.appendChild(el); });
+        var groups = items.filter(function (el) { return (map[el.getAttribute('data-chat-id')] || {}).isGroup; });
+        // 旧数据没有 isGroup 字段时，退回原生「群聊」角标判断
+        if (!groups.length) groups = items.filter(function (el) { return !!$('.group-tag', el); });
+        if (!groups.length) {
+          var hint = document.createElement('div');
+          hint.className = 'cg-empty';
+          hint.textContent = '还没有群聊会话';
+          list.appendChild(hint);
+        }
+      } else if (mode === 'role') {
+        var buckets = {}, order = [];
+        items.forEach(function (el) {
+          var m = map[el.getAttribute('data-chat-id')] || {};
+          var key = m.group || '未分组';
+          if (!buckets[key]) { buckets[key] = []; order.push(key); }
+          buckets[key].push(el);
+        });
+        var names = order.filter(function (k) { return k !== '未分组'; }).sort(function (a, b) {
+          return a.localeCompare(b, 'zh-CN');
+        });
+        if (buckets['未分组']) names.push('未分组');
+        names.forEach(function (name) {
+          var arr = buckets[name];
+          var c = makeContainer(name, arr.length);
+          arr.forEach(function (el) { c.content.appendChild(el); });
+          list.appendChild(c.box);
+        });
+      } else {
+        items.forEach(function (el) { list.appendChild(el); });
+      }
+
+      extras.forEach(function (n) { list.appendChild(n); });
+
+      if (scroller) {
+        scroller.scrollTop = keepTop;
+        requestAnimationFrame(function () { scroller.scrollTop = keepTop; });
+      }
+
+      setTimeout(function () {
+        applying = false;
+        applySearch();
+        renderStories();
+      }, 60);
+    });
   }
 
   function setMode(next) {
     if (next === mode) return;
-    if (mode !== 'none' && next === 'none') {
-      restoreOriginal();
-      mode = 'none';
-      try { localStorage.setItem(MODE_KEY, mode); } catch (e) {}
-      updateTabs();
-      return;
-    }
-    if (mode === 'none' && next !== 'none') captureOriginal();
+    if (MODES.indexOf(next) < 0) next = 'all';
     mode = next;
     try { localStorage.setItem(MODE_KEY, mode); } catch (e) {}
     updateTabs();
-    applyCurrent();
+    applyMode();
   }
 
   // 顶栏标题「聊天」+ 右侧「加好友」图标（保留原 id 与事件）
@@ -422,18 +502,40 @@
     tweakHeader();
     decorateDock();
     try { mode = localStorage.getItem(MODE_KEY) || 'all'; } catch (e) { mode = 'all'; }
-    if (['all', 'none', 'role'].indexOf(mode) < 0) mode = 'all';
+    if (mode === 'none') mode = 'group';         // 旧版本遗留值
+    if (MODES.indexOf(mode) < 0) mode = 'all';
+    try { collapsed = JSON.parse(localStorage.getItem(COLLAPSE_KEY) || '{}') || {}; } catch (e) { collapsed = {}; }
+
     injectUi();
     updateTabs();
+
     var list = $('#chat-list');
     if (!list) return;
+
     var mo = new MutationObserver(function () {
-      if (isApplying) return;
+      if (applying) return;
+      metaAt = 0;                  // 列表变了（新消息 / 新会话）→ 重新读排序数据
       clearTimeout(applyTimer);
-      applyTimer = setTimeout(applyCurrent, 120);
+      applyTimer = setTimeout(applyMode, 150);
     });
-    mo.observe(list, { childList: true, subtree: false });
-    setTimeout(applyCurrent, 250);
+    mo.observe(list, { childList: true });
+
+    // 从聊天页返回 / 发送消息后，刷新顶部最近聊天
+    var screen = $('#chat-list-screen');
+    if (screen) {
+      var so = new MutationObserver(function () {
+        if (!screen.classList.contains('active')) return;
+        clearTimeout(storyTimer);
+        storyTimer = setTimeout(renderStories, 400);
+      });
+      so.observe(screen, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') { metaAt = 0; renderStories(); }
+    });
+
+    setTimeout(applyMode, 250);
   }
 
   if (document.readyState === 'loading') {
@@ -444,7 +546,8 @@
 
   window.chatGroup = {
     setMode: setMode,
-    reload: function () { groupCache = null; applyCurrent(); },
-    applySearch: applySearch
+    reload: function () { metaAt = 0; applyMode(); },
+    applySearch: applySearch,
+    stories: renderStories
   };
 })();

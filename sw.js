@@ -2,7 +2,7 @@
 // 依赖已全部本地化到 vendor/，这里只缓存同源资源，不再依赖外部 CDN。
 
 // 缓存版本号（每次发布核心文件有更新时 +1，会触发旧缓存清理）
-const CACHE_VERSION = 'v2.7.9';
+const CACHE_VERSION = 'v2.8.0';
 const CACHE_NAME = `ephone-cache-${CACHE_VERSION}`;
 
 // 安装时预缓存：只放体积小、首屏必需的文件
@@ -120,7 +120,9 @@ self.addEventListener('fetch', event => {
           caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});
         }
         return res;
-      }).catch(() => caches.match(req).then(hit => hit || Response.error()))
+      }).catch(() => caches.match(req)
+        .then(hit => hit || caches.match(req, { ignoreSearch: true }))
+        .then(hit => hit || Response.error()))
     );
     return;
   }
@@ -128,16 +130,18 @@ self.addEventListener('fetch', event => {
   // 依赖与静态资源：缓存优先
   if (isRuntimeCacheable(req.url)) {
     event.respondWith(
-      caches.match(req).then(hit => {
-        if (hit) return hit;
-        return fetch(req).then(res => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});
-          }
-          return res;
-        });
-      })
+      caches.match(req)
+        .then(hit => hit || caches.match(req, { ignoreSearch: true }))
+        .then(hit => {
+          if (hit) return hit;
+          return fetch(req).then(res => {
+            if (res && res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});
+            }
+            return res;
+          });
+        })
     );
   }
 });
