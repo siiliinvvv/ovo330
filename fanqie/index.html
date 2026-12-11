@@ -10,43 +10,29 @@
     <meta name="application-name" content="ovoii">
     <meta name="apple-mobile-web-app-title" content="番茄小说">
     <meta name="theme-color" content="#edf3ff">
-    <link rel="manifest" href="manifest.webmanifest?v=20261211a">
-    <link rel="icon" type="image/png" href="assets/icon-192.png?v=20261211a">
-    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261211a">
+    <link rel="manifest" href="manifest.webmanifest?v=20261211b">
+    <link rel="icon" type="image/png" href="assets/icon-192.png?v=20261211b">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261211b">
     <!-- 更新可见性由 sw.js 的「HTML 网络优先」+ 下方 version.json 探测负责，
          不再使用 no-store：那会让每次打开都重新下载 3.2MB 资源，
          浏览器只能逐块绘制，表现为打开时连续闪屏。 -->
     <script>
     (function () {
-        var BUILD_VERSION = '20261211.1030';
+        var BUILD_VERSION = '20261211.1430';
         var VERSION_KEY = 'ovoii_app_version';
         var reloading = false;
 
-        function hardReloadWithCacheBust() {
-            if (reloading) return;
-            var active = document.activeElement;
-            if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) return;
-            reloading = true;
-            var url = new URL(window.location.href);
-            url.searchParams.set('_ovoii_cb', String(Date.now()));
-            window.location.replace(url.toString());
-        }
-
+        /* 移除自动整页重载（v2.7.8）：番茄是 EPhone 里的 iframe，
+           version.json 变化就 location.replace 整页会造成「点开后闪一下 /
+           多一次加载」。sw.js 已对番茄 HTML/CSS/JS 走网络优先，
+           下次打开自然是新版。这里只静默记录版本，不触发 reload。 */
         function checkVersion() {
-            if (reloading || document.hidden || navigator.onLine === false) return;
+            if (document.hidden || navigator.onLine === false) return;
             fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
                 .then(function (response) { return response.ok ? response.json() : null; })
                 .then(function (data) {
-                    if (!data || !data.version) return;
-                    var seen = null;
-                    try { seen = localStorage.getItem(VERSION_KEY); } catch (e) {}
-                    if (!seen) {
+                    if (data && data.version) {
                         try { localStorage.setItem(VERSION_KEY, data.version); } catch (e) {}
-                        return;
-                    }
-                    if (seen !== data.version) {
-                        try { localStorage.setItem(VERSION_KEY, data.version); } catch (e) {}
-                        hardReloadWithCacheBust();
                     }
                 })
                 .catch(function () {});
@@ -54,7 +40,7 @@
 
         window.OVOII_BUILD_VERSION = BUILD_VERSION;
         checkVersion();
-        setInterval(checkVersion, 60000);
+        /* 只在重新可见时安静校验一次；不再 setInterval、不再重载页面 */
         document.addEventListener('visibilitychange', function () {
             if (!document.hidden) checkVersion();
         });
@@ -70,29 +56,31 @@
     })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
+    <!-- 网络字体改异步加载（media=print + onload）：不再阻塞首屏渲染，
+         番茄内嵌打开时立即显示内容；字体到期后自动套用，失败则用本地 fallback。 -->
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=Roboto+Mono:wght@400;700&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=Roboto+Mono:wght@400;700&family=Inter:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
       <link rel="stylesheet" href="../vendor/fontawesome/all.min.css?v=20261210">
       <link href="../vendor/remixicon/remixicon.css?v=20261210" rel="stylesheet">
       <script src="../img-fallback.js?v=20261210"></script>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Gochi+Hand&family=Indie+Flower&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Long+Cang&family=Ma+Shan+Zheng&family=Zhi+Mang+Xing&family=Liu+Jian+Mao+Cao&family=ZCOOL+KuaiLe&family=ZCOOL+XiaoWei&family=Noto+Serif+SC:wght@300&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Gochi+Hand&family=Indie+Flower&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Long+Cang&family=Ma+Shan+Zheng&family=Zhi+Mang+Xing&family=Liu+Jian+Mao+Cao&family=ZCOOL+KuaiLe&family=ZCOOL+XiaoWei&family=Noto+Serif+SC:wght@300&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 
     <style id="customBubblePreviewStyle"></style>
     <style id="customBubbleStyle"></style>
-    <link rel="stylesheet" href="css/01-core.css?v=20261211a">
-    <link rel="stylesheet" href="css/02-home-desktop.css?v=20261211a">
-    <link rel="stylesheet" href="css/03-social-xhs.css?v=20261211a">
-        <link rel="stylesheet" href="css/05-features.css?v=20261211a">
-    <link rel="stylesheet" href="css/06-games.css?v=20261211a">
-    <link rel="stylesheet" href="css/07-fanqie-store.css?v=20261211a">
-    <link rel="stylesheet" href="css/08-lovers.css?v=20261211a">
-    <link rel="stylesheet" href="css/09-undercover.css?v=20261211a">
-    <link rel="stylesheet" href="css/10-live.css?v=20261211a">
-    <link rel="stylesheet" href="css/11-white-base.css?v=20261211a">
-    <link rel="stylesheet" href="css/12-fanqie-realhome.css?v=20261211a">
-    <link rel="stylesheet" href="css/13-clarity-fix.css?v=20261211a">
-    <link rel="stylesheet" href="css/14-embed-desktop.css?v=20261211a">
+    <link rel="stylesheet" href="css/01-core.css?v=20261211b">
+    <link rel="stylesheet" href="css/02-home-desktop.css?v=20261211b">
+    <link rel="stylesheet" href="css/03-social-xhs.css?v=20261211b">
+        <link rel="stylesheet" href="css/05-features.css?v=20261211b">
+    <link rel="stylesheet" href="css/06-games.css?v=20261211b">
+    <link rel="stylesheet" href="css/07-fanqie-store.css?v=20261211b">
+    <link rel="stylesheet" href="css/08-lovers.css?v=20261211b">
+    <link rel="stylesheet" href="css/09-undercover.css?v=20261211b">
+    <link rel="stylesheet" href="css/10-live.css?v=20261211b">
+    <link rel="stylesheet" href="css/11-white-base.css?v=20261211b">
+    <link rel="stylesheet" href="css/12-fanqie-realhome.css?v=20261211b">
+    <link rel="stylesheet" href="css/13-clarity-fix.css?v=20261211b">
+    <link rel="stylesheet" href="css/14-embed-desktop.css?v=20261211b">
     <!-- 番茄小说专属外壳：隐藏 ovoii 桌面首页，直接呈现番茄功能 -->
     <style id="fanqie-only-style">
       #homeScreen { display: none !important; }
@@ -8145,32 +8133,32 @@ onchange="handleFriendAvatarUpload(event)"><span id="friendAvatarPreview">+</spa
     </div>
 </div>
 
-    <script src="js/00-core-state.js?v=20261211a"></script>
-    <script src="js/01-appearance.js?v=20261211a"></script>
-    <script src="js/02-chat-ai.js?v=20261211a"></script>
-    <script src="js/03-transfer-simphone.js?v=20261211a"></script>
-    <script src="js/04-memory-summary.js?v=20261211a"></script>
-    <script src="js/05-offline-xhs.js?v=20261211a"></script>
-    <script src="js/06-xhs-world.js?v=20261211a"></script>
-    <script src="js/07-init-shopping.js?v=20261211a"></script>
-    <script src="js/08-mars-settings.js?v=20261211a"></script>
-    <script src="js/09-fanqie.js?v=20261211a"></script>
-    <script src="js/10-read-together.js?v=20261211a"></script>
-    <script src="js/11-moments-sound.js?v=20261211a"></script>
-    <script src="js/12-wallet-family.js?v=20261211a"></script>
-    <script src="js/13-lovers.js?v=20261211a"></script>
-    <script src="js/14-lovers-letter.js?v=20261211a"></script>
-    <script src="js/15-offline-style.js?v=20261211a"></script>
-    <script src="js/16-undercover.js?v=20261211a"></script>
-    <script src="js/17-games.js?v=20261211a"></script>
-    <script src="js/18-soup-truthdare.js?v=20261211a"></script>
-    <script src="js/19-xhs-dm.js?v=20261211a"></script>
-    <script src="js/20-diary.js?v=20261211a"></script>
-    <script src="js/21-qq-live.js?v=20261211a"></script>
-    <script src="js/22-dream-redemption.js?v=20261211a"></script>
-    <script src="js/23-github-storage.js?v=20261211a"></script>
+    <script src="js/00-core-state.js?v=20261211b"></script>
+    <script src="js/01-appearance.js?v=20261211b"></script>
+    <script src="js/02-chat-ai.js?v=20261211b"></script>
+    <script src="js/03-transfer-simphone.js?v=20261211b"></script>
+    <script src="js/04-memory-summary.js?v=20261211b"></script>
+    <script src="js/05-offline-xhs.js?v=20261211b"></script>
+    <script src="js/06-xhs-world.js?v=20261211b"></script>
+    <script src="js/07-init-shopping.js?v=20261211b"></script>
+    <script src="js/08-mars-settings.js?v=20261211b"></script>
+    <script src="js/09-fanqie.js?v=20261211b"></script>
+    <script src="js/10-read-together.js?v=20261211b"></script>
+    <script src="js/11-moments-sound.js?v=20261211b"></script>
+    <script src="js/12-wallet-family.js?v=20261211b"></script>
+    <script src="js/13-lovers.js?v=20261211b"></script>
+    <script src="js/14-lovers-letter.js?v=20261211b"></script>
+    <script src="js/15-offline-style.js?v=20261211b"></script>
+    <script src="js/16-undercover.js?v=20261211b"></script>
+    <script src="js/17-games.js?v=20261211b"></script>
+    <script src="js/18-soup-truthdare.js?v=20261211b"></script>
+    <script src="js/19-xhs-dm.js?v=20261211b"></script>
+    <script src="js/20-diary.js?v=20261211b"></script>
+    <script src="js/21-qq-live.js?v=20261211b"></script>
+    <script src="js/22-dream-redemption.js?v=20261211b"></script>
+    <script src="js/23-github-storage.js?v=20261211b"></script>
     <!-- 番茄小说真实首页（参考官方 App 重构） -->
-    <script src="js/24-fanqie-realhome.js?v=20261211a"></script>
+    <script src="js/24-fanqie-realhome.js?v=20261211b"></script>
     <!-- 第三方库：pinyin-pro / pako / echarts -->
  <script async src="../vendor/pinyin-pro.js?v=20261210"></script>
  <script async src="../vendor/pako.min.js?v=20261210"></script>

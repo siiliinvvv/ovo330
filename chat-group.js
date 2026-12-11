@@ -32,11 +32,39 @@
     var st = document.createElement('style');
     st.id = 'chat-group-style';
     st.textContent = [
-      '#chat-group-switch{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--bg-color,#fff);border-bottom:1px solid var(--border-color,#eee);position:sticky;top:0;z-index:12;flex-wrap:wrap;}',
-      '#chat-group-switch .cgs-label{font-size:12px;color:var(--text-secondary,#999);margin-right:2px;}',
-      '#chat-group-switch .cgs-btn{border:1px solid var(--border-color,#e0e0e0);background:transparent;color:var(--text-color,#333);font-size:13px;line-height:1;padding:7px 12px;border-radius:999px;cursor:pointer;transition:background .15s,color .15s,border-color .15s;}',
-      '#chat-group-switch .cgs-btn.active{background:var(--accent-color,#ff4d6d);border-color:var(--accent-color,#ff4d6d);color:#fff;}',
-      '#chat-group-switch .cgs-empty{font-size:12px;color:#aaa;padding-left:4px;}',
+      /* 分组切换按钮条：独立成一条，上边缘贴合顶部栏下沿、下边缘贴合第一条
+         消息条框。用 absolute 定位压在 #chat-list 顶部的 padding 区内，
+         不占用 flowing 高度，因此不会把消息列表整体往下推。移动端顶栏 93px、
+         桌面顶栏 62px，分别用媒体查询对齐；桌面还要避开左侧 76px 导航轨。 */
+      '#main-chat-list-header ~ #chat-group-switch,' +
+      '#chat-list-screen > #chat-group-switch{' +
+        'position:absolute;top:93px;left:0;right:0;height:40px;' +
+        'box-sizing:border-box;display:flex;align-items:stretch;' +
+        'gap:8px;padding:5px 15px 6px;background:#f7f7f7;' +
+        'border-bottom:1px solid var(--border-color,#ececec);z-index:12;' +
+        'font-size:0;}',
+      '#chat-group-switch .cg-btn{' +
+        'flex:1 1 0;min-width:0;appearance:none;-webkit-appearance:none;' +
+        'border:1px solid var(--border-color,#e2e2e2);background:#fff;' +
+        'color:var(--text-secondary,#666);font-size:13px;line-height:1;' +
+        'border-radius:6px;cursor:pointer;padding:0 4px;white-space:nowrap;' +
+        'transition:background .15s,color .15s,border-color .15s;}',
+      '#chat-group-switch .cg-btn.active{' +
+        'background:var(--accent-color,#ff2442);border-color:var(--accent-color,#ff2442);' +
+        'color:#fff;font-weight:600;}',
+      '#phone-screen.dark-mode #chat-group-switch{' +
+        'background:#1c1c1e;border-bottom-color:#2b2c30;}',
+      '#phone-screen.dark-mode #chat-group-switch .cg-btn{' +
+        'background:#2a2a2d;border-color:#3a3a3d;color:#ccc;}',
+      '#phone-screen.dark-mode #chat-group-switch .cg-btn.active{' +
+        'background:var(--accent-color,#ff2442);border-color:var(--accent-color,#ff2442);color:#fff;}',
+      '/* 给消息列表顶部留出按钮条高度（按钮条底 133px），避免第一条消息被压住 */',
+      '#chat-list-screen #chat-list{padding-top:138px !important;}',
+      '@media (min-width:1024px){' +
+        '#chat-list-screen > #chat-group-switch{' +
+          'top:62px;left:76px;padding:5px 28px 6px;height:44px;}' +
+        '#chat-list-screen #chat-list{padding-top:112px !important;}' +
+      '}',
       '.chat-list .chat-group-container,.chat-list-view .chat-group-container{border-bottom:1px solid var(--border-color,#eee);}',
       '.chat-group-header{display:flex;align-items:center;gap:8px;padding:11px 15px;cursor:pointer;background:var(--group-header-bg,#f7f7f7);user-select:none;}',
       '.chat-group-header .arrow{font-size:14px;transition:transform .2s;color:var(--text-secondary,#888);}',
@@ -50,28 +78,39 @@
   }
 
   function injectBar() {
-    var view = $('#messages-view');
+    var screen = $('#chat-list-screen');
+    var header = $('#main-chat-list-header');
     var list = $('#chat-list');
-    if (!view || !list || $('#chat-group-switch')) return;
-    if ($('#chat-group-switch', view)) return;
+    if (!screen || !header || !list || $('#chat-group-switch')) return;
     var bar = document.createElement('div');
     bar.id = 'chat-group-switch';
-    bar.innerHTML =
-      '<span class="cgs-label">分组</span>' +
-      '<button class="cgs-btn" data-cgmode="none">按群聊</button>' +
-      '<button class="cgs-btn" data-cgmode="all">全部</button>' +
-      '<button class="cgs-btn" data-cgmode="role">按角色</button>';
-    bar.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-cgmode]');
-      if (!b) return;
-      setMode(b.getAttribute('data-cgmode'));
+    bar.className = 'chat-group-switch';
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', '分组显示');
+    var opts = [
+      { v: 'none', t: '按群聊' },
+      { v: 'all', t: '全部' },
+      { v: 'role', t: '按角色' }
+    ];
+    opts.forEach(function (o) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cg-btn';
+      b.setAttribute('data-cgmode', o.v);
+      b.textContent = o.t;
+      b.addEventListener('click', function () { setMode(o.v); });
+      bar.appendChild(b);
     });
-    view.insertBefore(bar, list);
+    // 紧贴顶部栏下沿：作为 header 的下一个兄弟节点
+    if (header.nextSibling) screen.insertBefore(bar, header.nextSibling);
+    else screen.appendChild(bar);
     updateBar();
   }
 
   function updateBar() {
-    $$('#chat-group-switch .cgs-btn').forEach(function (b) {
+    var bar = $('#chat-group-switch');
+    if (!bar) return;
+    $$('.cg-btn', bar).forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-cgmode') === mode);
     });
   }

@@ -8,12 +8,12 @@
   <link rel="stylesheet" href="white-base.css?v=20261130">
   <link rel="stylesheet" href="clarity-fix.css?v=20261210c">
   <link rel="stylesheet" href="vendor/remixicon/remixicon.css?v=20261210b">
-  <link rel="stylesheet" href="xhs/xhs-app.css?v=20261211b">
+  <link rel="stylesheet" href="xhs/xhs-app.css?v=20261211d">
   <script src="img-fallback.js?v=20261211a"></script>
   <!-- ovoii 开屏：字体与样式 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Gochi+Hand&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Gochi+Hand&family=Inter:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="splash.css">
   <link rel="stylesheet" href="desktop.css?v=20261211c">
   <link rel="stylesheet" href="polish.css?v=20261210f">
@@ -36,8 +36,8 @@
   </script>
   <script src="splash.js" defer="defer"></script>
   <!-- 番茄小说独立界面 -->
-  <link rel="stylesheet" href="fanqie-bridge.css?v=20261211a">
-  <script src="fanqie-bridge.js?v=20261211a" defer="defer"></script>
+  <link rel="stylesheet" href="fanqie-bridge.css?v=20261211b">
+  <script src="fanqie-bridge.js?v=20261211b" defer="defer"></script>
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261130">
   <link rel="manifest" href="manifest.json?v=20261130">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -58,15 +58,15 @@
 <script src="vendor/crypto-js.min.js?v=20261210b"></script>
   <script src="script.js" defer="defer"></script>
   <!-- 强制自动刷新：防浏览器/SW 缓存导致更新后仍是旧文件 -->
-  <script src="auto-refresh.js" defer="defer"></script>
-  <script src="xhs/xhs-bridge.js?v=20261210b" defer="defer"></script>
-  <script src="xhs/xhs-core.js?v=20261211a" defer="defer"></script>
+  <script src="auto-refresh.js?v=20261211b" defer="defer"></script>
+  <script src="xhs/xhs-bridge.js?v=20261211c" defer="defer"></script>
+  <script src="xhs/xhs-core.js?v=20261211c" defer="defer"></script>
   <!-- 空列表统一提示（图标 + 标题 + 说明） -->
   <script src="empty-state.js?v=20261210a" defer="defer"></script>
   <!-- 绿江功能已下线：清理其遗留数据（一次性） -->
   <script src="gr-cleanup.js?v=20261210a" defer="defer"></script>
   <!-- 消息界面「按角色分组」切换（按群聊 / 全部 / 按角色） -->
-  <script src="chat-group.js?v=20261211b" defer="defer"></script>
+  <script src="chat-group.js?v=20261211d" defer="defer"></script>
 </head>
 <body>
 <!-- ===== ovoii 开屏：手绘字体 + 心电图进度 ===== -->
@@ -2335,6 +2335,14 @@
         <span>角色自动发帖</span>
         <label class="toggle-switch">
             <input type="checkbox" id="xhsAutoPostToggle" onchange="toggleXhsAutoPost()">
+            <span class="toggle-slider"></span>
+        </label>
+    </div>
+   <!-- ▼▼▼ 新增：世界事件运转开关 ▼▼▼ -->
+    <div class="xhs-menu-item" style="display: flex; justify-content: space-between; align-items: center;">
+        <span>世界事件运转</span>
+        <label class="toggle-switch">
+            <input type="checkbox" id="xhsWorldEventToggle" onchange="toggleWorldEventEngine()">
             <span class="toggle-slider"></span>
         </label>
     </div>

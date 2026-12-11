@@ -227,7 +227,11 @@
 
   function createPostEl(post) {
     const item = document.createElement('div');
-    item.className = 'post-item';
+    item.className = 'post-item' + (post.isWorldEvent ? ' post-world-event' : '');
+    if (post.isWorldEvent) {
+      item.setAttribute('data-world-event', '1');
+      item.title = '世界事件运转 · 由世界自动生成';
+    }
     item.onclick = function () { openXhsDetailView(post.id); };
 
     const isMe = post.authorId === 'me';
@@ -1401,8 +1405,10 @@
     const overlay = document.getElementById('xhsMenuOverlay');
     const anon = document.getElementById('xhsAnonymousToggle');
     const auto = document.getElementById('xhsAutoPostToggle');
+    const worldEvt = document.getElementById('xhsWorldEventToggle');
     if (anon) anon.checked = !!S().settings.anonymous;
     if (auto) auto.checked = !!S().settings.autoPost;
+    if (worldEvt) worldEvt.checked = !!S().settings.worldEvent;
     if (menu) menu.classList.add('show');
     if (overlay) overlay.classList.add('show');
   }
@@ -1453,6 +1459,99 @@
       console.warn('[xhs] 自动发帖失败', e);
     } finally {
       XHS._autoPosting = false;
+    }
+  }
+
+  /* ---------------- 世界事件运转 ----------------
+     开关打开后，世界会「自己运转」：每隔一段时间自动推进一条世界事件——
+     从世界观 / 角色 / 规则里取材，让 AI 生成一条「世界里刚刚发生的事」，
+     以系统事件卡的形式插入时间线顶部。点开侧栏开关即可随时开/关。 */
+  let worldEventTimer = null;
+  const WORLD_EVENT_INTERVAL = 2 * 60 * 1000; // 每 2 分钟推进一次
+
+  function setupWorldEvent() {
+    if (worldEventTimer) { clearInterval(worldEventTimer); worldEventTimer = null; }
+    if (!S().settings.worldEvent) return;
+    worldEventTimer = setInterval(runWorldEvent, WORLD_EVENT_INTERVAL);
+  }
+
+  function buildWorldEventContext() {
+    const parts = [];
+    const wvIds = (S().settings.worldviewIds) || {};
+    const wvs = S().worldviews || [];
+    const used = {};
+    Object.keys(wvIds).forEach(function (k) {
+      const id = wvIds[k];
+      if (id && !used[id]) {
+        const w = wvs.find(function (x) { return x.id === id; });
+        if (w) { parts.push('世界观：' + w.name + (w.description ? '（' + w.description + '）' : '')); used[id] = 1; }
+      }
+    });
+    const chars = S().characters || [];
+    if (chars.length) parts.push('在场角色：' + chars.slice(0, 8).map(function (c) { return c.name; }).filter(Boolean).join('、'));
+    const rules = S().rules || [];
+    if (rules.length) parts.push('世界规则：' + rules.slice(0, 5).map(function (r) { return r.title || r.content || r; }).join('；'));
+    return parts.join('\n');
+  }
+
+  async function runWorldEvent(manual) {
+    if (!manual && !S().settings.worldEvent) return;
+    if (!manual && document.visibilityState && document.visibilityState !== 'visible') return;
+    if (XHS._worldEventing) return;
+    XHS._worldEventing = true;
+    try {
+      const ctx = buildWorldEventContext();
+      const prompt = '你是「世界事件运转引擎」。请基于下面的世界设定，写一条「这个世界里刚刚发生的事」，' +
+        '像一条突发新闻/目击播报，具体、有画面感、能推动剧情，20~60 字，只输出事件正文，不要标题、不要解释。\n\n' +
+        (ctx || '（一个当代都市世界，人物众多，关系复杂）');
+      let text = '';
+      try {
+        if (window.XHS.apiReady) {
+          const res = await window.XHS.ai(prompt + '\n【输出】只输出事件正文这段中文，不要 JSON、不要引号。', { temperature: 0.9 });
+          if (typeof res === 'string') text = res;
+          else if (res && typeof res.content === 'string') text = res.content;
+          else if (res && typeof res.text === 'string') text = res.text;
+        }
+      } catch (e) { /* 用下面的本地兜底 */ }
+      if (!text) {
+        const fallback = [
+          '就在刚才，圈子里传出一条消息，几个当事人陆续开始回应，气氛一下子热闹起来。',
+          '有人在某处撞见了一幕意外场景，照片还没发出来，讨论已经先炸开了锅。',
+          '一条新线索浮出水面，原本不相干的几个人，似乎都被卷了进来。',
+          '夜里的一点动静惊动了周围的人，第二天一早，说法已经传得五花八门。'
+        ];
+        text = fallback[Math.floor(Math.random() * fallback.length)];
+      }
+      text = String(text).replace(/^[\s"“”]+|[\s"“”]+$/g, '').slice(0, 200);
+      S().posts.unshift({
+        id: 'we_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        authorName: '世界事件',
+        authorAvatar: '',
+        isWorldEvent: true,
+        content: text,
+        category: 'recommended',
+        timestamp: Date.now(),
+        likes: 0, comments: [], shares: 0
+      });
+      await persist();
+      renderTimeline(true);
+      if (manual) toast('世界事件已推进');
+    } catch (e) {
+      console.warn('[xhs] 世界事件推进失败', e);
+      if (manual) toast('世界事件推进失败，请稍后再试');
+    } finally {
+      XHS._worldEventing = false;
+    }
+  }
+
+  function toggleWorldEventEngine() {
+    const t = document.getElementById('xhsWorldEventToggle');
+    S().settings.worldEvent = !!(t && t.checked);
+    persist();
+    setupWorldEvent();
+    toast(S().settings.worldEvent ? '世界事件已开始自动运转' : '已停止世界事件运转');
+    if (S().settings.worldEvent && !S().posts.some(function (p) { return p.isWorldEvent; })) {
+      setTimeout(function () { runWorldEvent(true); }, 500);
     }
   }
 
@@ -1830,6 +1929,7 @@
     bindProfileTabs();
     renderXhsNavAvatar();
     setupAutoPost();
+    setupWorldEvent();
 
     // 自动让首页有点内容（仅在 AI 已配置时静默生成，避免一进来就弹错误框）
     if (!S().posts.length && window.XHS.apiReady) {
@@ -1894,6 +1994,7 @@
     closeXhsSideMenu: closeXhsSideMenu,
     toggleXhsAnonymity: toggleXhsAnonymity,
     toggleXhsAutoPost: toggleXhsAutoPost,
+    toggleWorldEventEngine: toggleWorldEventEngine,
     openXhsSettingsModal: openXhsSettingsModal,
     closeXhsSettingsModal: closeXhsSettingsModal,
     saveXhsWorldviewSettings: saveXhsWorldviewSettings,

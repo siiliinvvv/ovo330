@@ -68,14 +68,20 @@
         return overlay;
     }
 
+    /* 后台预创建：页面空闲时就 iframe 预热，点开时内容已就绪、直接显示，
+       消除「点开 -> 白屏/转圈 -> 内容」的多余加载等待。
+       用 requestIdleCallback（无则 setTimeout）避免在首屏渲染期抢资源。 */
+    function prewarm() {
+        ensureOverlay();
+    }
+    if (document.readyState === 'complete') {
+        setTimeout(prewarm, 600);
+    } else {
+        window.addEventListener('load', function () { setTimeout(prewarm, 600); });
+    }
+
     window.openFanqieBoard = function () {
         var overlay = ensureOverlay();
-        var veil = document.getElementById('fanqie-board-veil');
-        var frame = document.getElementById('fanqie-board-frame');
-        // 首次打开（还没 load 完）才显示遮罩；之后复用已有内容，直接显示
-        if (veil && frame && frame.dataset.loaded !== '1') {
-            veil.classList.remove('is-hidden');
-        }
         overlay.classList.add('show');
     };
 

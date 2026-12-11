@@ -2036,3 +2036,60 @@
     height: calc(50px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+/* ===== v2.7.8 调整（底栏整栏变矮+按钮贴底 / 顶部栏对齐下移 / 世界事件卡样式）=====
+   1) 底栏「上边界下移约 0.5cm」：相对线上 v2.7.6 的 50px 栏高，把上边界下移
+      约 19px（0.5cm）→ 栏高收到 32px。栏体变矮，按钮用 justify-content:flex-end
+      贴紧底边、随之下移；图标从 26px 缩到 22px 以适配更矮的栏。 */
+@media (max-width: 1023px) {
+  #xhs-app .xhs-bottom-nav {
+    height: calc(32px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-top: 0 !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+  }
+  #xhs-app .xhs-tab {
+    gap: 0 !important;
+    justify-content: flex-end !important;
+    padding-bottom: 1px !important;
+  }
+  #xhs-app .xhs-tab i,
+  #xhs-app .xhs-tab svg {
+    font-size: 22px !important;
+    width: 22px !important;
+    height: 22px !important;
+    line-height: 1 !important;
+  }
+  #xhs-app .xhs-tab span,
+  #xhs-app .xhs-tab .xhs-tab-label {
+    font-size: 10px !important;
+    line-height: 1.1 !important;
+  }
+}
+
+/* 2) 顶部栏对齐 + 下移 0.2cm：
+      主页内容视图原点 = 状态栏(40) + 导航栏(52) = 92px；搜索页此前被单独设为
+      top:40px，导致它比主页高一整个导航栏、两条顶部栏不对齐。这里统一所有内容
+      视图的原点，并在对齐的基础上再整体下移 0.2cm（约 7.5px）。 */
+#phone-screen.status-bar-visible #xhs-app .xhs-content-view,
+#phone-screen.status-bar-visible #xhs-app #xhsSearchView,
+#phone-screen.status-bar-visible #xhs-app #xhsMeView,
+#phone-screen.status-bar-visible #xhs-app #xhsNotificationsView {
+  top: calc(var(--xhs-safe-top, 40px) + var(--xhs-nav-h, 52px) + 0.2cm) !important;
+}
+
+/* 3) 世界事件卡：系统自动生成的事件动态，左侧描边 + 淡色背景，和真人帖区分 */
+#xhs-app .post-world-event {
+  background: linear-gradient(90deg, #fff8ec 0%, #fffdf8 100%);
+  border-left: 3px solid #ff9d2e;
+}
+#xhs-app .post-world-event .post-author-name::after {
+  content: '· 世界事件';
+  color: #e8871a;
+  font-size: 11px;
+  font-weight: 500;
+  margin-left: 5px;
+}
+#phone-screen.dark-mode #xhs-app .post-world-event {
+  background: linear-gradient(90deg, #3a2e1a 0%, #2a2620 100%);
+  border-left-color: #ff9d2e;
+}

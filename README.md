@@ -209,3 +209,11 @@ assets/               图标与演示图
   - **小红书移动端底栏图标过小**：移动视口下 `<i>` 图标只继承默认 16px（22px 规则只在桌面 @media 内生效）；在 `@media (max-width:1023px)` 下统一 `font-size:24px`（svg 也 24px），底栏高降到 50px+安全区，「栏大按钮小」观感纠正，桌面端不受影响。
   - 验证：Chrome 注入 4 条会话（家人组林黛玉/薛宝钗、同事组老板、路人甲独立组）三档切换 + 折叠 + 点击打开聊天全通过，无 JS 错误；XHS 移动视口实测状态栏 0–40、搜索框 48–90 可见、图标 24px。资源 `xhs-app.css?v=20261211b`、`chat-group.js?v=20261211b`，主 SW v2.7.6。
 
+- **2026-12-11（分组按钮条 + 底栏变矮 + 世界事件 + 首屏/番茄去加载，v2.7.8）**：
+  - **消息分组改为贴合式按钮条**：`chat-group.js` 把顶栏内的下拉框改为独立按钮条（「按群聊 / 全部 / 按角色」），用 absolute 定位紧贴顶栏下沿（移动 93px / 桌面 62px），按钮条底 133px；`#chat-list` padding-top 相应加到 138px（桌面 112px）让第一条消息不被压住，按钮条不占 flowing 高度。选中态用主色高亮，点击切换分组逻辑不变。
+  - **小红书底栏整栏变矮 + 按钮贴底**：按用户确认的「整栏变矮 + 按钮贴底」方案，移动端底栏高度从 50px 收到 32px（上边界下移约 0.5cm），`justify-content:flex-end` 让按钮贴紧底边随之下移，图标 26→22px、文字 10px 适配更矮的栏。顶部栏搜索页与主页已对齐并下移 0.2cm（`top: calc(40+52+0.2cm)`，实测 t=100）保持不变。
+  - **小红书侧边栏「世界事件运转」开关**：（v2.7.7 已完成，本次随 v2.7.8 一并发布）`#xhsWorldEventToggle` + `toggleWorldEventEngine()`，开启后每隔一段时间由 AI 自动生成一条「世界事件」帖子（带 `isWorldEvent` 标记的橙色描边卡），开启时立即推进一条；状态存 `S().settings.worldEvent`。
+  - **消除首屏「先旧后新」闪现**：`auto-refresh.js` 移除 controllerchange 时的自动 `location.reload()`（这是新 SW 接管时先渲染旧 DOM 再整页刷新的元凶）。SW 已对 index.html / 全部 CSS/JS 网络优先，下次打开自然是新版，无需 reload；仅用户已交互时显示温和的「有新版本」药丸。实测 5 秒内导航次数从 2 降为 1。
+  - **番茄小说「打开即显示、去多余加载」**：① `fanqie-bridge.js` 在 app 空闲时后台预创建 iframe（`prewarm`），点开时内容已就绪直接显示，去掉「白屏/转圈 → 内容」等待；② `fanqie/index.html` 移除版本变化时的 `hardReloadWithCacheBust()` 整页 replace（改为静默记录版本），去掉 60s 定时探测；③ 主 app 与番茄的 Google Fonts stylesheet 改 `media="print" onload="this.media='all'"` 异步加载，不再阻塞首屏；④ veil 早已 `display:none!important`。
+  - 验证：Chrome 390 视口四项全过——分组按钮条贴顶栏、底栏上边界 812/h32/图标 22px、顶栏对齐下移、世界事件按钮在位、番茄 iframe 后台预加载已 loaded、5s 导航仅 1 次、零 JS 错误。资源 `xhs-app.css?v=20261211d`、`chat-group.js?v=20261211d`、`auto-refresh.js?v=20261211b`、`fanqie-bridge.js/css?v=20261211b`，主 SW v2.7.8、番茄 SW `fq-20261211b`、version.json `20261211.1430`。
+

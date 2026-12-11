@@ -18,7 +18,7 @@
  * ------------------------------------------------------------
  * 升级番茄内部文件时，把 CACHE_VERSION 的日期改一下即可（旧缓存自动清）。
  */
-const CACHE_VERSION = 'fq-20261211a';
+const CACHE_VERSION = 'fq-20261211b';
 const CACHE_NAME = 'fanqie-' + CACHE_VERSION;
 
 const CORE = [
