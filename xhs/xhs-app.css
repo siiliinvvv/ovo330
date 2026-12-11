@@ -2382,13 +2382,21 @@
    会正好落在状态栏文字上。这里把标题放进导航栏的“内容区”里居中：
    top 从安全区下沿开始，高度只占 --xhs-nav-h。 */
 #xhs-app .nav-title {
+  /* v2.8.5 修正：这里原来用 display:flex 居中，但文字会变成“不可收缩的 flex 项”，
+     text-overflow:ellipsis 失效，长标题直接溢出并按容器裁掉，视觉上就是压住返回键、
+     左右两端被切。改回 block + line-height 做垂直居中，把省略号交还给 overflow 规则。 */
   top: var(--xhs-safe-top, 0px);
   height: var(--xhs-nav-h, 44px);
   line-height: var(--xhs-nav-h, 44px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   transform: translateX(-50%);
+  text-align: center;
+  /* 两侧各留 66px 给返回键 / 右侧按钮，标题再长也不会压住它们 */
+  width: calc(100% - 132px);
+  max-width: calc(100% - 132px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* 热搜详情内容：内联 74px 会让卡片顶到导航栏下面，这里统一让出
    “安全区 + 导航栏 + 10px” 的空间，且覆盖内联样式。 */

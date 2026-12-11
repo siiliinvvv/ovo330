@@ -275,3 +275,9 @@ assets/               图标与演示图
   - **切页旧画面残留治理**：`.screen` 原来带 0.3s opacity + visibility 过渡，旧页面在 class 移除后仍会淡出 300ms，新页面同时从 0 淡入，两层叠加就会被看成「之前的页面又出现了」。现在非 active 屏幕立即 `visibility:hidden; opacity:0`，active 屏幕立即显示，切页不再保留上一页画面；小红书内部 `.page` 滑动不受影响。
   - 验证：390 手机 + 1440 桌面双视口——标题位于安全区下方、卡片顶 112 / 导航底 92、时间线竖线 3px、5 个节点 + 「暂无下文」终止节点、已收尾状态切为「已收尾」；世界间隔 120 → 30 切换生效；主屏第一屏 4 个 App、第二屏网格 支付宝/黑市/番茄小说/邮箱 且番茄与邮箱同一行、在黑市下方；`window.homeDrag` 不存在；切页后可见 screen 只有目标页；双端零 JS 错误。
   - 资源 `style.css?v=20261211v284`、`xhs-app.css?v=20261211v284`、`xhs-core.js?v=20261211v284`、`xhs-bridge.js?v=20261211v284`，SW 升 v2.8.4；`home-drag.js` 已删除。
+
+- **2026-12-11（详情页长标题不再压返回键，v2.8.5）**：
+  - **长标题被裁 + 压住返回键**：v2.8.4 把 `.nav-title` 改成 `display:flex` 做垂直居中，文字因此成了「不可收缩的 flex 项」，`text-overflow:ellipsis` 失效——标题一长就横向撑出容器，被 `overflow:hidden` 硬切，两端正好切掉，视觉上就是标题压住左边的返回箭头、右边也被吃掉。
+  - **改回 block + line-height 居中**：垂直居中改由 `line-height: var(--xhs-nav-h)` 完成，省略号交还给 `overflow:hidden / text-overflow:ellipsis`；同时把宽度固定为 `calc(100% - 132px)`，左右各留 66px 给返回键和右侧按钮。
+  - 验证：390 手机视口下，超长标题（30 字）标题盒 66–324（258px），`scrollWidth 486 > clientWidth 258` 正常出省略号，返回键 8–52 与标题零重叠；短标题自适应收缩居中；桌面视口同样零重叠、零 JS 错误。
+  - 资源 `xhs-app.css?v=20261211v285`，SW 升 v2.8.5。
