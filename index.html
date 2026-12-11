@@ -66,9 +66,9 @@
   <!-- 绿江功能已下线：清理其遗留数据（一次性） -->
   <script src="gr-cleanup.js?v=20261210a" defer="defer"></script>
   <!-- 消息界面微信式布局（好友 / 群聊 / 自定义分组 + 搜索 + 故事栏） -->
-  <script src="chat-group.js?v=20261211f" defer="defer"></script>
+  <script src="chat-group.js?v=20261211h" defer="defer"></script>
   <!-- 主屏 App 长按拖拽移动 -->
-  <script src="home-drag.js?v=20261211a" defer="defer"></script>
+  <script src="home-drag.js?v=20261211c" defer="defer"></script>
 </head>
 <body>
 <!-- ===== ovoii 开屏：手绘字体 + 心电图进度 ===== -->
@@ -1213,7 +1213,8 @@
         <div id="favorites-list" class="list-container"> </div>
         <div id="favorites-action-bar" style="display: none;"> <button id="favorites-delete-selected-btn" class="action-bar-btn">删除 (0)</button> </div>
       </div>
-      <div id="memories-view" class="chat-list-view">
+      <!-- 回忆板块已与收藏合并，入口已移除；保留空壳节点仅为兼容混淆脚本里的 id 引用 -->
+      <div id="memories-view" class="chat-list-view" style="display:none" aria-hidden="true">
         <div class="header"> <span class="back-btn" id="memories-back-btn">‹</span> <span>我们的回忆</span> <span class="action-btn" id="add-countdown-btn">+</span> </div>
         <div id="memories-list" class="list-container" style="padding: 15px; display: flex; flex-direction: column; gap: 15px;"> </div>
       </div>
@@ -1226,7 +1227,8 @@
       <div id="chat-list-bottom-nav">
         <div class="nav-item active" data-view="messages-view"> <span data-lang-key="navMessages">消息</span> </div>
         <div class="nav-item" data-view="qzone-screen"> <span data-lang-key="navQzone">动态</span> </div>
-        <div class="nav-item" data-view="memories-view"> <span data-lang-key="navMemories">回忆</span> </div>
+        <!-- 回忆入口已下线（与收藏合并）：节点保留但隐藏，混淆脚本会按 data-view 绑定点击 -->
+        <div class="nav-item" data-view="memories-view" style="display:none"> <span data-lang-key="navMemories">回忆</span> </div>
         <div class="nav-item" data-view="favorites-view"> <span data-lang-key="navFavorites">收藏</span> </div>
         <div class="nav-item" data-view="npc-list-view"> <span data-lang-key="navNpcList">NPC</span> </div>
       </div>

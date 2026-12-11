@@ -2,18 +2,22 @@
  * home-drag.js —— 主屏 App 图标「长按拖拽移动」增强
  *
  * - 作用域：#home-screen 内的应用图标（.desktop-app-icon / .small-widget）
- * - 长按 ~420ms 进入拖拽态：出现幽灵图标跟随手指/鼠标，原位置留占位
- * - 拖动过程中实时与目标交换位置；松手落位并保存到 localStorage
- * - 短按仍然正常 onclick 打开 App；拖拽后抑制误触点击
- * - 刷新后按保存顺序还原
+ * - 长按 ~420ms 进入拖拽态：出现幽灵图标跟随手指/鼠标，原位留占位
+ * - 拖动时只移动图标，不再带动主屏翻页（原生翻页手势被拦在捕获阶段）
+ * - 拖到屏幕左右边缘停留约 0.5s 会翻到另一屏，可跨屏放置
+ * - 松手落位并保存到 localStorage；短按仍然打开 App；拖拽后抑制误触点击
  * ============================================================ */
 (function () {
   'use strict';
 
   var STORE_KEY = 'ovoii_home_icon_order_v1';
-  var LONG_PRESS = 420;
-  var MOVE_TOL = 10;
+  var LONG_PRESS = 420;   // 长按判定
+  var MOVE_TOL = 10;      // 长按前允许的抖动
+  var SWIPE_TOL = 30;     // 长按前横滑多少算翻页
+  var EDGE_ZONE = 42;     // 左右边缘热区宽度
+  var EDGE_HOLD = 480;    // 边缘悬停多久翻页
   var ICON_SEL = '#home-screen .desktop-app-icon, #home-screen .small-widget';
+  var ICON_LOCAL = '.desktop-app-icon, .small-widget';
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -23,7 +27,7 @@
     var st = document.createElement('style');
     st.id = 'home-drag-style';
     st.textContent = [
-      ICON_SEL + '{touch-action:manipulation;}',
+      ICON_SEL + '{touch-action:none;-webkit-user-select:none;user-select:none;}',
       ICON_SEL + '.hd-dragging{opacity:.28;filter:grayscale(.4);}',
       '.hd-ghost{position:fixed;z-index:2147483000;pointer-events:none;margin:0;',
         'display:flex;flex-direction:column;align-items:center;gap:8px;',
@@ -73,8 +77,7 @@
     if (!Object.keys(store).length) return;
     $$(ICON_SEL).forEach(function (el) {
       var box = el.parentNode;
-      var ck = containerKey(el);
-      var order = store[ck];
+      var order = store[containerKey(el)];
       if (!order || !order.length) return;
       var kids = $$(':scope > .desktop-app-icon, :scope > .small-widget', box);
       kids.sort(function (a, b) {
@@ -86,20 +89,68 @@
     });
   }
 
-  function saveCurrent(box) {
+  // 保存当前所有图标容器的顺序（支持跨屏拖拽后多个容器都落盘）
+  function saveAll() {
     var store = readStore();
-    store[containerKey(box.firstElementChild || box)] = $$(':scope > .desktop-app-icon, :scope > .small-widget', box).map(keyOf);
-    // containerKey from a child is stable even if box has no icons (edge case)
+    var boxes = [];
+    $$(ICON_SEL).forEach(function (el) {
+      var b = el.parentNode;
+      if (!b || boxes.indexOf(b) >= 0) return;
+      boxes.push(b);
+      store[containerKey(b)] = $$(':scope > .desktop-app-icon, :scope > .small-widget', b).map(keyOf);
+    });
     saveStore(store);
   }
 
-  var pressTimer = null, drag = null, hint = null;
+  /* ---------------- 主屏翻页（拖到边缘时用） ---------------- */
+
+  var pageIdx = 0;
+
+  function pagesEl() { return document.getElementById('home-screen-pages'); }
+
+  function syncPageIdx() {
+    var el = pagesEl();
+    if (!el) return;
+    var t = el.style.transform || '';
+    var m = /translateX\((-?[\d.]+)%\)/.exec(t);
+    if (m) { pageIdx = parseFloat(m[1]) < -1 ? 1 : 0; return; }
+    var mt = /matrix\(([^)]+)\)/.exec(getComputedStyle(el).transform || '');
+    if (mt) {
+      var parts = mt[1].split(',');
+      var x = parseFloat(parts[4] || '0') || 0;
+      pageIdx = x < -1 ? 1 : 0;
+    }
+  }
+
+  function setPage(i, animate) {
+    var el = pagesEl();
+    if (!el) return;
+    i = i ? 1 : 0;
+    if (!animate) {
+      el.style.transition = 'none';
+      el.style.transform = i ? 'translateX(-50%)' : 'translateX(0%)';
+      // 下一帧恢复过渡，避免影响后续手势
+      requestAnimationFrame(function () { setTimeout(function () { el.style.transition = ''; }, 32); });
+    } else {
+      el.style.transition = '';
+      el.style.transform = i ? 'translateX(-50%)' : 'translateX(0%)';
+    }
+    pageIdx = i;
+    $$('#home-screen-pagination .pagination-dot').forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+    });
+  }
+
+  /* ---------------- 拖拽 ---------------- */
+
+  var pressTimer = null, drag = null, hint = null, edgeTimer = null, edgeDir = 0;
+  var lastDownAt = 0, lastDownEl = null;
 
   function ensureHint() {
     if (hint) return hint;
     hint = document.createElement('div');
     hint.className = 'hd-hint';
-    hint.textContent = '松手放置 · 拖动调整位置';
+    hint.textContent = '松手放置 · 拖到边缘可换屏';
     document.body.appendChild(hint);
     return hint;
   }
@@ -117,30 +168,46 @@
 
   function onDown(e) {
     if (e.button != null && e.button !== 0) return;
-    var el = e.target.closest ? e.target.closest(ICON_SEL.replace('#home-screen ', '')) : null;
-    if (!el || !$('#home-screen').contains(el)) return;
+    var el = e.target && e.target.closest ? e.target.closest(ICON_LOCAL) : null;
+    var home = document.getElementById('home-screen');
+    if (!el || !home || !home.contains(el)) return;   // 非图标 → 放行，主屏照常翻页
+
+    // 关键：拦住原生主屏翻页手势（pointerdown / touchstart 都拦），
+    // 否则长按图标时整屏会跟着横向平移，图标反而拖不动。
+    // 横滑翻页改由下面的 onMove 自行处理，保证图标上起手也能翻页。
+    if (e.stopPropagation) e.stopPropagation();
+
+    // pointerdown 与 touchstart 会成对触发，同一次按下只初始化一次
+    var now = Date.now();
+    if (now - lastDownAt < 90 && lastDownEl === el) return;
+    lastDownAt = now;
+    lastDownEl = el;
+
     var p = point(e);
     var start = { x: p.x, y: p.y, el: el, box: el.parentNode };
     clearTimeout(pressTimer);
     pressTimer = setTimeout(function () { begin(start); }, LONG_PRESS);
-    drag = { phase: 'pending', start: start, moved: false };
+    drag = { phase: 'pending', start: start, last: p };
+
     document.addEventListener('pointermove', onMove, { passive: false });
     document.addEventListener('pointerup', onUp);
     document.addEventListener('pointercancel', onUp);
-    document.addEventListener('touchmove', blockTouch, { passive: false });
+    document.addEventListener('touchmove', onMove, { passive: false });
+    document.addEventListener('touchend', onUp);
+    document.addEventListener('touchcancel', onUp);
   }
 
   function point(e) {
     if (e.touches && e.touches[0]) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    if (e.changedTouches && e.changedTouches[0] && !e.clientX) {
+      return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+    }
     return { x: e.clientX, y: e.clientY };
   }
-
-  function blockTouch(e) { if (drag && drag.phase === 'active') e.preventDefault(); }
 
   function begin(start) {
     if (!drag || drag.phase !== 'pending') return;
     drag.phase = 'active';
-    drag.moved = true;
     var p = drag.last || start;
     start.el.classList.add('hd-dragging');
     drag.ghost = makeGhost(start.el, p.x, p.y);
@@ -148,42 +215,84 @@
     if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) {} }
   }
 
+  // 拖到左右边缘 → 悬停一会儿翻页，让图标可以放到另一屏
+  function checkEdge(p) {
+    var vw = window.innerWidth || 390;
+    var dir = 0;
+    if (p.x <= EDGE_ZONE && pageIdx > 0) dir = -1;
+    else if (p.x >= vw - EDGE_ZONE && pageIdx < 1) dir = 1;
+    if (dir === edgeDir) return;
+    clearTimeout(edgeTimer);
+    edgeDir = dir;
+    if (!dir) return;
+    edgeTimer = setTimeout(function () {
+      setPage(pageIdx + dir, true);
+      if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} }
+      edgeDir = 0;
+    }, EDGE_HOLD);
+  }
+
   function onMove(e) {
-    if (!drag || drag.phase === 'pending') {
-      if (!drag) return;
-      var p0 = point(e);
-      drag.last = p0;
-      if (Math.abs(p0.x - drag.start.x) > MOVE_TOL || Math.abs(p0.y - drag.start.y) > MOVE_TOL) {
-        clearTimeout(pressTimer);
+    if (!drag) return;
+    var p = point(e);
+
+    if (drag.phase === 'pending') {
+      drag.last = p;
+      var dx = p.x - drag.start.x, dy = p.y - drag.start.y;
+      var adx = Math.abs(dx), ady = Math.abs(dy);
+      // 手指动了就不再算长按，但仍继续判断是不是翻页手势
+      if (adx > MOVE_TOL || ady > MOVE_TOL) clearTimeout(pressTimer);
+      // 横向为主且过阈值 → 翻页（图标上起手也能翻屏）
+      if (adx > SWIPE_TOL && adx > ady * 1.2) {
+        if (dx < 0 && pageIdx < 1) setPage(1, true);
+        else if (dx > 0 && pageIdx > 0) setPage(0, true);
+        suppressClick();
+        cleanupListeners();
+        drag = null;
+        return;
+      }
+      // 纵向为主 → 不是翻页，也不是长按
+      if (ady > SWIPE_TOL && ady > adx * 0.8) {
         cleanupListeners();
         drag = null;
       }
       return;
     }
     if (drag.phase !== 'active') return;
-    e.preventDefault();
-    var p = point(e);
+
+    if (e.cancelable) e.preventDefault();
     drag.last = p;
     if (drag.ghost) { drag.ghost.style.left = p.x + 'px'; drag.ghost.style.top = p.y + 'px'; }
+    checkEdge(p);
 
-    var el = drag.start.el, box = drag.start.box;
-    if (!document.contains(el)) { box = $('#' + (box.id || '')) || box; }
+    var el = drag.start.el;
+    if (!document.contains(el)) return;
+
     var under = document.elementFromPoint(p.x, p.y);
-    var target = under && under.closest ? under.closest(ICON_SEL.replace('#home-screen ', '')) : null;
-    if (!target || target === el || target.parentNode !== box) return;
+    var target = under && under.closest ? under.closest(ICON_LOCAL) : null;
+    if (!target || target === el || el.contains(target)) return;
+
+    var box = target.parentNode;
+    if (!box) return;
+
     var r = target.getBoundingClientRect();
-    var before = p.y < r.top + r.height / 2;
+    // 同一行按左右判断，否则按上下判断（适配网格与纵向列表）
+    var sameRow = p.y > r.top - r.height * 0.3 && p.y < r.bottom + r.height * 0.3;
+    var before = sameRow ? (p.x < r.left + r.width / 2) : (p.y < r.top + r.height / 2);
+
     box.insertBefore(el, before ? target : target.nextSibling);
+    drag.box = box;
   }
 
-  function onUp(e) {
+  function onUp() {
     clearTimeout(pressTimer);
+    clearTimeout(edgeTimer);
+    edgeDir = 0;
     if (drag && drag.phase === 'active') {
-      var box = drag.start.box;
       drag.start.el.classList.remove('hd-dragging');
       if (drag.ghost && drag.ghost.parentNode) drag.ghost.parentNode.removeChild(drag.ghost);
       if (hint) hint.classList.remove('show');
-      saveCurrent(box);
+      saveAll();
       suppressClick();
     }
     cleanupListeners();
@@ -194,7 +303,9 @@
     document.removeEventListener('pointermove', onMove);
     document.removeEventListener('pointerup', onUp);
     document.removeEventListener('pointercancel', onUp);
-    document.removeEventListener('touchmove', blockTouch);
+    document.removeEventListener('touchmove', onMove);
+    document.removeEventListener('touchend', onUp);
+    document.removeEventListener('touchcancel', onUp);
   }
 
   var suppressUntil = 0;
@@ -208,7 +319,18 @@
   function init() {
     injectStyle();
     restore();
-    $('#home-screen').addEventListener('pointerdown', onDown, { passive: true });
+    syncPageIdx();
+
+    var pages = pagesEl();
+    if (pages) {
+      new MutationObserver(syncPageIdx).observe(pages, { attributes: true, attributeFilter: ['style'] });
+    }
+
+    var home = document.getElementById('home-screen');
+    if (!home) return;
+    // 捕获阶段：先于主屏翻页处理器执行，只在按到图标时拦截
+    home.addEventListener('pointerdown', onDown, true);
+    home.addEventListener('touchstart', onDown, { capture: true, passive: false });
   }
 
   if (document.readyState === 'loading') {
@@ -216,6 +338,10 @@
   } else {
     setTimeout(init, 60);
   }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') syncPageIdx();
+  });
 
   window.homeDrag = { restore: restore, reset: function () { localStorage.removeItem(STORE_KEY); } };
 })();

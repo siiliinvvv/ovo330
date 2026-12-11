@@ -54,8 +54,10 @@
     var st = document.createElement('style');
     st.id = 'chat-group-style';
     st.textContent = [
-      '/* ---- 顶部微信式区块：最近聊天 / 搜索 / 视图标签（在列表滚动区内、顶栏之下）---- */',
-      '#messages-view > #chat-ui-header{box-sizing:border-box;padding:93px 0 0;background:var(--secondary-bg,#f7f7f7);}',
+      '/* ---- 顶部微信式区块：最近聊天 / 搜索 / 视图标签（钉在滚动区顶部，只让列表滚动）---- */',
+      '#messages-view{overscroll-behavior-y:contain;}',
+      '#messages-view > #chat-ui-header{box-sizing:border-box;padding:93px 0 0;background:var(--secondary-bg,#f7f7f7);',
+        'position:-webkit-sticky;position:sticky;top:0;z-index:6;flex:0 0 auto;}',
       '#messages-view > #chat-ui-header .chat-ui-sticky{background:var(--secondary-bg,#f7f7f7);}',
       '@media (min-width:1024px){#messages-view > #chat-ui-header{padding-top:62px;}}',
       '#chat-ui-header .chat-stories{display:flex;gap:14px;overflow-x:auto;padding:12px 15px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}',
@@ -80,7 +82,12 @@
       '/* ---- 空视图提示 ---- */',
       '#chat-list .cg-empty{padding:56px 20px;text-align:center;font-size:13px;color:var(--text-secondary,#999);}',
 
-      '/* ---- 底栏：4 图标悬浮胶囊；回忆+收藏合并到同一图标槽 ---- */',
+      '/* ---- 回忆板块已并入收藏：整块隐藏（保留 DOM，避免混淆脚本空引用报错）---- */',
+      '#memories-view{display:none !important;}',
+      '#chat-list-bottom-nav .nav-item[data-view="memories-view"],',
+      '#chat-list-screen > #chat-list-bottom-nav .nav-item[data-view="memories-view"]{display:none !important;}',
+
+      '/* ---- 底栏：4 图标悬浮胶囊（消息 / 动态 / 收藏 / NPC）---- */',
       '@media (max-width:1023px){',
         '#chat-list-bottom-nav{left:12px !important;right:12px !important;width:auto !important;bottom:calc(8px + env(safe-area-inset-bottom,0px)) !important;height:56px !important;max-width:none !important;border-radius:28px !important;background:rgba(255,255,255,.97) !important;border:1px solid rgba(0,0,0,.06) !important;box-shadow:0 6px 22px rgba(0,0,0,.13) !important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:4px 6px !important;gap:2px;align-items:center;}',
         '#phone-screen.dark-mode #chat-list-bottom-nav{background:rgba(40,40,42,.97) !important;border-color:#3a3a3d !important;}',
@@ -91,14 +98,8 @@
         '#chat-list-bottom-nav .nav-item.active .dock-ico{background:var(--text-color,#1a1a1a);color:#fff;}',
         '#phone-screen.dark-mode #chat-list-bottom-nav .nav-item.active .dock-ico{background:#f2f2f2;color:#111;}',
         '#chat-list-bottom-nav .nav-item .dock-sub{position:absolute;top:2px;right:calc(50% - 24px);font-size:9px;line-height:1;padding:1px 4px;border-radius:8px;background:var(--accent-color,#ff2442);color:#fff;transform:scale(.9);pointer-events:auto;}',
-        '#chat-list-bottom-nav .nav-item[data-view="memories-view"]{position:relative;}',
-        '#chat-list-bottom-nav .nav-item[data-view="favorites-view"]{display:none !important;}',
       '}',
-      '/* 桌面端保留左侧竖导航，仅隐藏「收藏」独立项并给回忆加子入口 */',
-      '@media (min-width:1024px){',
-        '#chat-list-bottom-nav .nav-item[data-view="favorites-view"]{display:none !important;}',
-        '#chat-list-bottom-nav .nav-item[data-view="memories-view"]{position:relative;}',
-      '}',
+      '/* 桌面端保留左侧竖导航 */',
       '#chat-list-bottom-nav .nav-item .dock-sub{pointer-events:auto;cursor:pointer;}',
       '#chat-list-bottom-nav .dock-ico{display:flex;align-items:center;justify-content:center;}',
       '#chat-list-bottom-nav .dock-ico svg{width:22px;height:22px;}',
@@ -117,33 +118,27 @@
     document.head.appendChild(st);
   }
 
-  // 把现有底栏改造成 4 图标（回忆+收藏合并）
+  // 把底栏改成图标版（回忆已删除，收藏为独立入口）
   function decorateDock() {
     var nav = $('#chat-list-bottom-nav');
     if (!nav || nav.dataset.dockReady) return;
     nav.dataset.dockReady = '1';
-    var map = { 'messages-view': SVG.chat, 'qzone-screen': SVG.discover, 'memories-view': SVG.bookmark, 'npc-list-view': SVG.people };
+    var map = {
+      'messages-view': { ico: SVG.chat, name: '消息' },
+      'qzone-screen': { ico: SVG.discover, name: '动态' },
+      'favorites-view': { ico: SVG.bookmark, name: '收藏' },
+      'npc-list-view': { ico: SVG.people, name: 'NPC' }
+    };
     $$('.nav-item', nav).forEach(function (item) {
       var v = item.getAttribute('data-view');
-      if (!map[v]) return;
+      var cfg = map[v];
+      if (!cfg) return;
       var span = $('span', item);
-      if (span) span.textContent = v === 'memories-view' ? '回忆' : span.textContent;
+      if (span) span.textContent = cfg.name;
       var ico = document.createElement('span');
       ico.className = 'dock-ico';
-      ico.innerHTML = map[v];
+      ico.innerHTML = cfg.ico;
       item.insertBefore(ico, item.firstChild);
-      if (v === 'memories-view') {
-        var sub = document.createElement('span');
-        sub.className = 'dock-sub';
-        sub.textContent = '收藏';
-        sub.title = '打开我的收藏';
-        sub.addEventListener('click', function (e) {
-          e.stopPropagation();
-          var fav = $('.nav-item[data-view="favorites-view"]', nav);
-          if (fav) fav.click();
-        });
-        item.appendChild(sub);
-      }
     });
   }
 
