@@ -17,6 +17,16 @@
   <link rel="stylesheet" href="splash.css?v=20261211v286">
   <link rel="stylesheet" href="desktop.css?v=20261211c">
   <link rel="stylesheet" href="polish.css?v=20261210f">
+  <style id="ephone-critical">
+    /* v2.9.0：样式兜底。style.css 有 498KB，一旦它没加载完（弱网、SW 缓存被清、
+       代理抽风），39 个 .screen 和所有 .modal 会按浏览器默认样式全部竖着排开，
+       看起来就是「界面错乱、旧页面叠在新页面上」。这里给最要命的两个默认值：
+       非当前界面一律不占位，弹窗默认关闭。与 style.css 等价，只是保证
+       「样式缺失时也不至于一团糟」；不加 !important，不和 JS 直接写
+       style.display 的弹窗冲突。 */
+    .screen:not(.active) { display: none; }
+    .modal { display: none; }
+  </style>
   <script>
   (function () {
       // 开屏硬超时：不依赖脚本执行结果，避免被外部资源拖慢
@@ -33,31 +43,58 @@
           if (splash) splash.classList.add('fade-out');
           setTimeout(hideOverlay, 220);
       };
-      /* v2.8.6：原来固定 2.4 秒撤开屏，但移动端脚本要下载解析很久，
-         撤得太早用户就盯着一个「点不动、滑不动」的界面，看着像卡死。
-         现在改成「应用真正可交互了再撤」（showScreen/XHS 就绪），
-         至少停 1.2 秒让开屏动画走完，最多等 12 秒兜底。 */
-      var HOLD_MIN = 1200;
-      var HOLD_MAX = 12000;
+      /* v2.9.0：开屏「等应用就绪」的策略本身就制造了「长时间停在开屏」。
+         线上实测（4× CPU 降速）主屏标记 1.7s 就解析完了，但 DOMContentLoaded
+         要 9.1s、showScreen 要到 11.3s —— 旧逻辑一直等 appReady()，于是用户
+         盯着开屏十几秒。现在改成：主屏静态结构一出现（≈1s）就撤开屏，让真实
+         界面立刻可见；应用还没接管时顶部显示一条细进度条，接管后自动消失。
+         这样「看到界面」和「能点」就不再是同义词，也不会再长时间卡在开屏。 */
+      var HOLD_MIN = 700;    // 最少停留，保证开屏动画不闪一下就没
+      var HOLD_MAX = 4000;   // 再慢也要把界面交出去
+      var STRIP_MAX = 20000; // 进度条兜底隐藏，避免脚本异常时一直挂着
       function appReady() {
           return typeof window.showScreen === 'function' && typeof window.XHS === 'object';
       }
-      var waited = 0;
-      var iv = setInterval(function () {
-          waited += 100;
-          if (!document.getElementById('splash')) {
-              if (waited >= 20000) { clearInterval(iv); window.ovoiiDismissSplash(); }
-              return;
-          }
+      function showBootStrip(on) {
+          var el = document.getElementById('ephone-boot-strip');
+          if (!on) { if (el && el.parentNode) el.parentNode.removeChild(el); return; }
+          if (el) return;
+          el = document.createElement('div');
+          el.id = 'ephone-boot-strip';
+          el.style.cssText = 'position:absolute;left:0;top:0;height:3px;width:34%;' +
+              'background:linear-gradient(90deg,#ff7a59,#ffb04a);border-radius:0 2px 2px 0;' +
+              'z-index:99999;pointer-events:none;transition:width 1.2s ease;';
+          var host = document.getElementById('phone-screen') || document.body;
+          host.appendChild(el);
+          requestAnimationFrame(function () { el.style.width = '78%'; });
+      }
+      function tick() {
           var elapsed = Date.now() - startedAt;
-          if ((appReady() && elapsed >= HOLD_MIN) || elapsed >= HOLD_MAX) {
-              clearInterval(iv);
+          // 主屏结构解析出来即可撤开屏（不再等 2MB 的 script.js 执行完）
+          var carved = !!document.getElementById('home-screen');
+          if ((carved && appReady() && elapsed >= HOLD_MIN) ||
+              (carved && elapsed >= 900) ||
+              elapsed >= HOLD_MAX) {
               window.ovoiiDismissSplash();
+              showBootStrip(!appReady());
+              startWatch();
+              return true;
           }
-      }, 100);
+          return false;
+      }
+      var iv = setInterval(function () { if (tick()) clearInterval(iv); }, 100);
+      function startWatch() {
+          var t0 = Date.now();
+          var w = setInterval(function () {
+              if (appReady() || Date.now() - t0 > STRIP_MAX) {
+                  showBootStrip(false);
+                  clearInterval(w);
+              }
+          }, 150);
+      }
       window.addEventListener('load', function () {
           setTimeout(function () {
-              if (!window.ovoiiSplashDismissed && appReady()) window.ovoiiDismissSplash();
+              if (!window.ovoiiSplashDismissed) { window.ovoiiDismissSplash(); showBootStrip(!appReady()); startWatch(); }
           }, Math.max(0, HOLD_MIN - (Date.now() - startedAt)));
       });
   })();
@@ -90,15 +127,17 @@
   <script src="vendor/crypto-js.min.js?v=20261210b" defer></script>
   <script src="script.js?v=20261211v286" defer="defer"></script>
   <!-- 强制自动刷新：防浏览器/SW 缓存导致更新后仍是旧文件 -->
-  <script src="auto-refresh.js?v=20261211b" defer="defer"></script>
+  <script src="auto-refresh.js?v=20261212v290" defer="defer"></script>
   <script src="xhs/xhs-bridge.js?v=20261211v284" defer="defer"></script>
   <script src="xhs/xhs-core.js?v=20261211v284" defer="defer"></script>
   <!-- 空列表统一提示（图标 + 标题 + 说明） -->
-  <script src="empty-state.js?v=20261210a" defer="defer"></script>
+  <script src="empty-state.js?v=20261212v290" defer="defer"></script>
   <!-- 绿江功能已下线：清理其遗留数据（一次性） -->
   <script src="gr-cleanup.js?v=20261210a" defer="defer"></script>
   <!-- 消息界面微信式布局（好友 / 群聊 / 自定义分组 + 搜索 + 故事栏） -->
   <script src="chat-group.js?v=20261211j" defer="defer"></script>
+  <!-- 未设置头像的角色：用名字第一个字当头像（白底黑字），替代境外图床的默认卡通脸 -->
+  <script src="avatar-initial.js?v=20261212v290" defer="defer"></script>
 </head>
 <body>
 <!-- ===== ovoii 开屏：手绘字体 + 心电图进度 ===== -->

@@ -2,7 +2,7 @@
 // 依赖已全部本地化到 vendor/，这里只缓存同源资源，不再依赖外部 CDN。
 
 // 缓存版本号（每次发布核心文件有更新时 +1，会触发旧缓存清理）
-const CACHE_VERSION = 'v2.8.8';
+const CACHE_VERSION = 'v2.9.0';
 const CACHE_NAME = `ephone-cache-${CACHE_VERSION}`;
 
 // 安装时预缓存：只放体积小、首屏必需的文件
@@ -96,11 +96,21 @@ self.addEventListener('install', event => {
   );
 });
 
-// 2. 激活：清理旧版本缓存并接管页面
+// 2. 激活：清理「自己这个前缀」的旧版本缓存并接管页面
+//    注意：CacheStorage 是整个源共享的，番茄小说（fanqie/sw.js）用的是同一份。
+//    以前这里写的是「删掉所有不等于 CACHE_NAME 的缓存」，结果每次主应用升级
+//    SW 都会把番茄的缓存一并删掉，反过来番茄 SW 激活时又把主应用缓存删掉。
+//    后果：① 每次打开都要重新下载几 MB（慢、卡）；② 番茄的 15 个 CSS 只要
+//    有一个没下完，弹窗就裸露成没有样式的白块（就是「界面错乱」）。
+//    现在只删自己前缀的缓存，两边互不干扰。
+const CACHE_PREFIX = 'ephone-cache-';
+
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(names => Promise.all(names.map(name => (name !== CACHE_NAME ? caches.delete(name) : null))))
+      .then(names => Promise.all(names.map(name => (
+        name.indexOf(CACHE_PREFIX) === 0 && name !== CACHE_NAME ? caches.delete(name) : null
+      ))))
       .then(() => self.clients.claim())
   );
 });
@@ -121,16 +131,12 @@ self.addEventListener('fetch', event => {
   try { sameOrigin = new URL(req.url).origin === self.location.origin; } catch (e) { sameOrigin = false; }
   if (!sameOrigin) return;
 
-  // 核心文件：网络优先，但带「超时即用缓存」兜底
+  // 核心文件：网络优先，网络失联时回退缓存
+  // v2.9.0：v2.8.7 给 index.html 加过「0.5 秒没回来就先用缓存」，结果手机网络上
+  // 307KB 的 HTML 基本永远超过 0.5 秒 —— 于是**每次打开都在画上一版**，用户看到
+  // 的就是「先出现旧版界面，隔一阵才变成最新版」。现在不再抢跑缓存：HTML 拿到
+  // 网络结果才渲染（开屏遮罩覆盖这段等待），只有网络真的失败才用缓存兜底。
   if (isNetworkFirst(req.url)) {
-    // index.html 没有版本 query，GitHub Pages 又允许 HTTP 缓存；如果只写 fetch(req)，
-    // 浏览器可能拿 10 分钟前的旧 HTML，看起来就是“之前的页面又出现了”。
-    // 文档请求强制绕过 HTTP 缓存。
-    //
-    // v2.8.6：光有网络优先不够——慢网下 307KB 的 index.html 要等好几秒，页面白屏/停在
-    // 开屏，体验就是“打开后很久点不动”。这里改成：已有缓存时，网络 1.2 秒内回来就用
-    // 最新的（发版当天照样立刻生效），超过 1.2 秒就先用缓存把界面拉起来，网络结果在
-    // 后台落盘、下次打开即最新。
     const isDoc = req.mode === 'navigate' || req.destination === 'document';
     // 导航请求的 URL 可能是 `.../ovo330/`，而预缓存里的 key 是 `.../ovo330/index.html`，
     // 两者不相等，这里统一成同一个 key，否则永远命不中。
@@ -138,29 +144,19 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       const cacheKey = keyUrl || req.url;
-      const cached = await cache.match(cacheKey);
-      const netP = fetch(req, isDoc ? { cache: 'no-store' } : undefined)
-        .then(res => {
-          if (res && res.ok) {
-            cache.put(cacheKey, res.clone()).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() => null);
-
-      if (!cached) {
-        const res = await netP;
-        if (res) return res;
+      try {
+        // 文档绕开 HTTP 缓存，确保拿到的是最新那份 HTML
+        const res = await fetch(req, isDoc ? { cache: 'no-store' } : undefined);
+        if (res && res.ok) {
+          cache.put(cacheKey, res.clone()).catch(() => {});
+        }
+        return res;
+      } catch (e) {
+        const cached = await cache.match(cacheKey);
+        if (cached) return cached;
         const loose = await cache.match(cacheKey, { ignoreSearch: true });
         return loose || Response.error();
       }
-
-      const NET_TIMEOUT = 500;
-      const timeout = new Promise(r => setTimeout(() => r(null), NET_TIMEOUT));
-      const winner = await Promise.race([netP, timeout]);
-      if (winner) return winner;      // 网络够快：直接用最新 HTML
-      event.waitUntil(netP);          // 超时：先给缓存，网络结果后台落盘
-      return cached;
     })());
     return;
   }
@@ -195,7 +191,10 @@ self.addEventListener('message', event => {
   if (data && data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   } else if (data && data.type === 'CLEAR_CACHE') {
-    event.waitUntil(caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))));
+    // 只清自己的缓存，别把番茄小说的缓存一起清掉（同一份 CacheStorage）
+    event.waitUntil(caches.keys().then(keys => Promise.all(
+      keys.filter(k => k.indexOf(CACHE_PREFIX) === 0).map(k => caches.delete(k))
+    )));
   }
 });
 

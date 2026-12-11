@@ -53,7 +53,26 @@
 
   if (!('serviceWorker' in navigator)) return;
 
+  var bootAt = Date.now();
+  // 页面加载时是否已经被某个 SW 接管：
+  //   true  → 说明是「旧 SW 换成了新 SW」，此时页面里的 HTML 可能是旧版本，值得重载；
+  //   false → 首次访问（原来没有 SW），HTML 本来就是网络拿的新版，重载纯属浪费。
+  var hadController = !!navigator.serviceWorker.controller;
+
   navigator.serviceWorker.addEventListener('controllerchange', function () {
+    // v2.9.0：新 SW 接管时，如果页面还停在开屏阶段（用户还没看到、也没操作），
+    // 立刻静默重载一次 —— 闪屏被开屏挡着，用户看不到，但拿到的一定是最新代码。
+    // 这是「打开后先显示上一版界面、隔一会儿才变成最新版」的根治手段之一：
+    // 老 SW 已经把旧 HTML 交给了页面，只有重载才能换掉它。
+    // 每次标签页最多重载一次（sessionStorage 打标），不可能形成刷新死循环。
+    var early = hadController && !interacted && (Date.now() - bootAt) < 8000;
+    var reloaded = false;
+    try { reloaded = sessionStorage.getItem('ephone_sw_reloaded') === '1'; } catch (e) {}
+    if (early && !reloaded) {
+      try { sessionStorage.setItem('ephone_sw_reloaded', '1'); } catch (e) {}
+      location.reload();
+      return;
+    }
     // 绝不自动 reload：页面已在显示，整页刷新会造成「旧界面→新界面」闪现。
     // SW 网络优先保证下次打开即最新；这里只在用户已交互时给一个温和提示。
     if (interacted) showUpdatePill();

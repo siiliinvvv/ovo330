@@ -94,6 +94,17 @@
          且 !important 的 .page.page:not(#fanqieApp) 统一隐藏，只留番茄本体。
          番茄自身的页面切换都在 fanqieApp 内部，不受影响。 */
       .page.page:not(#fanqieApp) { display: none !important; }
+      /* v2.9.0：弹窗兜底隐藏。
+         现象：番茄界面里突然叠出「撤回的消息」「设置支付密码」「-- 批注人」
+         三块没有样式的白块，压在推荐页上面。
+         原因：这三个都是 .modal，默认隐藏规则写在 css/01-core.css（160KB）。
+         只要那一个样式文件没下完/被 SW 清缓存后回源失败，.modal 就退回浏览器
+         默认的块级显示，于是全部按文档顺序裸露出来。
+         这里把「未 .show 的弹窗一律不显示」写进内联样式：CSS 正常时与
+         01-core.css 里的规则等价，CSS 缺失时它就是唯一的保险。不加 !important，
+         避免和 JS 直接写 style.display 的弹窗打架。 */
+      .modal:not(.show) { display: none; }
+      .recalled-message-popup:not(.show) { display: none; }
     </style>
 </head>
 <body>

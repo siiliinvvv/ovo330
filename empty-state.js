@@ -42,7 +42,12 @@
         ['#favorites-list', 'star', '还没有收藏', '在动态或聊天里长按内容即可收藏', true],
         ['#npc-list', 'user', '还没有 NPC', '在角色设定里添加 NPC 后会显示在这里', true],
         ['#memories-list', 'folder', '还没有回忆', '对话积累到一定程度会自动生成回忆', true],
-        ['#cart-items-list', 'cart', '购物车还是空的', '回商城挑几件喜欢的吧', true]
+        ['#cart-items-list', 'cart', '购物车还是空的', '回商城挑几件喜欢的吧', true],
+        // v2.9.0：这三个页面原来无数据时是整片空白（连提示都没有），
+        // 看起来像「页面没渲染出来」。补上统一的空态提示。
+        ['#rules-content-container', 'star', '还没有渲染规则', '点右上角「+」新建一条渲染规则', true],
+        ['#memory-list-container', 'folder', '还没有长期记忆', '多聊几轮，或点右上角「总结」生成记忆', true],
+        ['#preset-content-container', 'folder', '还没有预设', '点右上角「+」新建第一个预设', true]
     ];
 
     function svg(name) {
