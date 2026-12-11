@@ -2005,3 +2005,34 @@
   background: #2a2022;
   color: #ff6b83;
 }
+
+/* ===== 移动端布局修复（v2.7.6）=====
+   1) 状态栏（#status-bar，高 40px、z-index:100）覆盖在 xhsSearchView / xhsMeView /
+      xhsNotificationsView 顶部（这三个视图被强制 top:0），其中 .trends-header 是
+      sticky top:0、z-index:10，搜索框正好落在状态栏下面被遮住 —— 表现为「顶部搜索框
+      太上移看不到」。这几个视图本身没有 nav-bar，顶部就是自己的 header，所以只需在
+      状态栏可见时把视图原点下移一个状态栏高度，header 随之落在状态栏下方、完整可见。
+      用 :has() 兼容不支持的浏览器时，状态栏默认隐藏，不加也没影响。 */
+#phone-screen.status-bar-visible #xhs-app #xhsSearchView,
+#phone-screen.status-bar-visible #xhs-app #xhsMeView,
+#phone-screen.status-bar-visible #xhs-app #xhsNotificationsView {
+  top: 40px !important;
+}
+
+/* 2) 底栏按钮过小：移动端 <i> 图标此前只继承默认 16px（桌面端 22px 规则在
+      @media min-width 内、移动端不生效）。统一放大到 24px，并把栏高压到 50px，
+      「栏体过大 + 图标过小」的观感随之纠正。桌面端由 desktop.css 的规则接管，
+      这里用 max-width 媒体查询只作用于窄屏，不影响桌面。 */
+@media (max-width: 1023px) {
+  #xhs-app .xhs-tab i {
+    font-size: 24px !important;
+    line-height: 1 !important;
+  }
+  #xhs-app .xhs-tab svg {
+    width: 24px !important;
+    height: 24px !important;
+  }
+  #xhs-app .xhs-bottom-nav {
+    height: calc(50px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}

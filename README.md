@@ -203,3 +203,9 @@ assets/               图标与演示图
   - 缓存版本：`style.css?v=20261211d`（原裸引用）、`img-fallback.js?v=20261211a`、`fanqie-bridge.css/js?v=20261211a`，番茄内部资源统一 `20261211a` + version.json `20261211.1030`，主 SW v2.7.5、番茄 SW `fq-20261211a`。
   - 验证：Chrome 1440 桌面 + 390 手机双视口，返回按钮箭头坐标一致；头像/背景模拟上传后 src 为 data: 且无 fallback 标记；番茄可见页仅 `fanqieApp`、遮罩 display:none；iframe 开关两次仍只加载 1 次。
 
+- **2026-12-11（消息界面按角色分组 + 小红书移动端顶部/底栏修复，v2.7.6）**：
+  - **消息界面「按角色分组」切换**：新增独立脚本 `chat-group.js`（不改混淆的 script.js 核心），在消息列表顶部注入「按群聊 / 全部 / 按角色」三档切换，状态存 localStorage `ovoii_chat_group_mode`。「按角色」读取 IndexedDB 的 `npcs`（associatedWith→角色名、npcGroupId）与 `npcGroups`，按会话角色名匹配 NPC 分组归类（未命中则角色自身单独成组），用**移动 DOM 节点**方式插入可折叠 `.chat-group-container`（复用原生分组样式），完整保留原点击事件；「全部」平铺、「按群聊」还原原生渲染（含内建群聊分组）。用 MutationObserver 监听脚本重渲染后自动重新应用；`isApplying` 标志避免自触发递归。
+  - **小红书移动端顶部搜索框被遮挡**：状态栏（`#status-bar`，高 40px、z-index:100）盖在 `#xhsSearchView` / `#xhsMeView` / `#xhsNotificationsView`（被强制 top:0）顶部，其中 `.trends-header` 是 sticky top:0、z:10，搜索框落在 8–50px 区间被状态栏遮住，表现为「顶部搜索框太上移看不到」。在状态栏可见时把这三个视图 `top:40px`，header 随之落到状态栏下方完整可见。
+  - **小红书移动端底栏图标过小**：移动视口下 `<i>` 图标只继承默认 16px（22px 规则只在桌面 @media 内生效）；在 `@media (max-width:1023px)` 下统一 `font-size:24px`（svg 也 24px），底栏高降到 50px+安全区，「栏大按钮小」观感纠正，桌面端不受影响。
+  - 验证：Chrome 注入 4 条会话（家人组林黛玉/薛宝钗、同事组老板、路人甲独立组）三档切换 + 折叠 + 点击打开聊天全通过，无 JS 错误；XHS 移动视口实测状态栏 0–40、搜索框 48–90 可见、图标 24px。资源 `xhs-app.css?v=20261211b`、`chat-group.js?v=20261211b`，主 SW v2.7.6。
+
