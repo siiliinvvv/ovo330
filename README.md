@@ -281,3 +281,4 @@ assets/               图标与演示图
   - **改回 block + line-height 居中**：垂直居中改由 `line-height: var(--xhs-nav-h)` 完成，省略号交还给 `overflow:hidden / text-overflow:ellipsis`；同时把宽度固定为 `calc(100% - 132px)`，左右各留 66px 给返回键和右侧按钮。
   - 验证：390 手机视口下，超长标题（30 字）标题盒 66–324（258px），`scrollWidth 486 > clientWidth 258` 正常出省略号，返回键 8–52 与标题零重叠；短标题自适应收缩居中；桌面视口同样零重叠、零 JS 错误。
   - 资源 `xhs-app.css?v=20261211v285`，SW 升 v2.8.5。
+  - **顺带修掉「开屏遮罩关不掉」的真因**：线上复测发现 `#loadingOverlay` 在 100 秒后仍是 `display:flex`。因果链是——`<head>` 里 2.4s 硬超时先触发，把 `ovoiiSplashDismissed` 置为 true，但此刻慢网下 `body` 还没解析出来，`#splash` / `#loadingOverlay` 都取不到，于是什么也没发生；等 `splash.js` 在 `DOMContentLoaded` 后真正要关时，又被这个 true 挡了回去，遮罩就永久留在屏幕上。现在改成「先等到 `#splash` 出现再开始计时」，并在 `load` 后兜底关闭；同时给 `browser-image-compression / tone / mammoth / crypto-js` 四个同步脚本加 `defer`，不再让它们卡住 HTML 解析（慢网下这就是 body 迟迟不出现的元凶）。本地实测遮罩 1.5s 内正常关闭，`Tone / mammoth / CryptoJS / imageCompression / JSZip / Dexie / html2canvas` 全局全部可用，零 JS 错误。

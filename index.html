@@ -21,17 +21,37 @@
   (function () {
       // 开屏硬超时：不依赖脚本执行结果，避免被外部资源拖慢
       window.ovoiiSplashDismissed = false;
+      var startedAt = Date.now();
+      function hideOverlay() {
+          var overlay = document.getElementById('loadingOverlay');
+          if (overlay) overlay.style.display = 'none';
+      }
       window.ovoiiDismissSplash = function () {
           if (window.ovoiiSplashDismissed) return;
           window.ovoiiSplashDismissed = true;
           var splash = document.getElementById('splash');
           if (splash) splash.classList.add('fade-out');
-          setTimeout(function () {
-              var overlay = document.getElementById('loadingOverlay');
-              if (overlay) overlay.style.display = 'none';
-          }, 220);
+          setTimeout(hideOverlay, 220);
       };
-      setTimeout(window.ovoiiDismissSplash, 2400);
+      /* v2.8.5：原来直接 setTimeout(..., 2400)，但慢网下 body 还没解析出来，
+         #splash / #loadingOverlay 都查不到，遮罩就会永远挂在屏幕上
+         （表现就是“打开后一直停在开屏，或者看到旧界面”）。
+         现在改成先等元素出现再开始计时，整个 load 完还没关就直接兜底关掉。 */
+      var waited = 0;
+      var iv = setInterval(function () {
+          waited += 40;
+          if (!document.getElementById('splash')) {
+              if (waited >= 20000) { clearInterval(iv); window.ovoiiDismissSplash(); }
+              return;
+          }
+          clearInterval(iv);
+          setTimeout(window.ovoiiDismissSplash, Math.max(0, 2400 - (Date.now() - startedAt)));
+      }, 40);
+      window.addEventListener('load', function () {
+          setTimeout(function () {
+              if (!window.ovoiiSplashDismissed) window.ovoiiDismissSplash();
+          }, Math.max(0, 2400 - (Date.now() - startedAt)));
+      });
   })();
   </script>
   <script src="splash.js" defer="defer"></script>
@@ -52,10 +72,12 @@
   <script src="vendor/pp.js?v=20261210b" defer></script>
   <script src="vendor/streamsaver.js?v=20261210b" defer></script>
   <script src="vendor/jszip.min.js?v=20261210b" defer></script>
-  <script src="vendor/browser-image-compression.js?v=20261210b"></script>
-  <script src="vendor/tone.js?v=20261210b"></script>
-  <script src="vendor/mammoth.browser.min.js?v=20261210b"></script>
-<script src="vendor/crypto-js.min.js?v=20261210b"></script>
+  <!-- v2.8.5：这 4 个库原来是同步脚本，会卡住 HTML 解析（慢网下 body 迟迟不出现，
+       开屏遮罩因此永远关不掉）。它们只在用户操作时才用到，改 defer 不影响任何调用。 -->
+  <script src="vendor/browser-image-compression.js?v=20261210b" defer></script>
+  <script src="vendor/tone.js?v=20261210b" defer></script>
+  <script src="vendor/mammoth.browser.min.js?v=20261210b" defer></script>
+  <script src="vendor/crypto-js.min.js?v=20261210b" defer></script>
   <script src="script.js" defer="defer"></script>
   <!-- 强制自动刷新：防浏览器/SW 缓存导致更新后仍是旧文件 -->
   <script src="auto-refresh.js?v=20261211b" defer="defer"></script>
