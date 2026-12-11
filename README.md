@@ -195,3 +195,11 @@ assets/               图标与演示图
   - **全项目两侧空隙复查**：`desktop.css` 第 6 节把顶栏/内容/底栏/分区条/支付宝/邮箱/消息 tab 从第 3 节的 28px 留白改为 100% 铺满（内边距仍 28px）；覆盖 `polish.css` 给 char 子页与 chat tab 顶栏写的 900px 居中；CPhone 选择手机页 / TA 的手机各应用页顶栏与内容全部贴边；新增第 7 节把 CPhone 首页组件行拉满整窗。消息界面顶栏排除在通用规则外，避免 100% 宽造成右端溢出。
   - 验证：Chrome 1280 桌面 + 390 手机双视口，全部 `.screen` 横向溢出 0、顶栏左右 margin 均为 0、XHS 个人页 left=76（左导航右缘）right=视口右缘；发布人点击 → 主页 → 私信 → 来源卡 / 来源标记全链路通过。资源版本 `desktop.css?v=20261211c`、`xhs-app.css?v=20261211a`、`xhs-core.js?v=20261211a`，主 SW 升 v2.7.4。
 
+- **2026-12-11（好友动态头像/背景自定义 + 返回按钮对齐 + 番茄小说去加载与去重叠，v2.7.5）**：
+  - **好友动态头像/背景可自定义更换**：`img-fallback.js` 原先对 `#qzone-avatar-img` / `#qzone-banner-img` 做了四层强制锁（src setter、setAttribute、定时 pin、pick 固定图），把用户上传的 data: 图片也覆盖回默认图，导致"无法更换"。移除 src/setAttribute 拦截与定时 pin，仅保留图片真正加载失败时的本地兜底；上传链路（script.js 写 `qzoneSettings.avatar/banner` → 保存 → `_0x575cba` 重渲染）现已正常，刷新后从设置恢复。
+  - **消息界面返回按钮对齐**：`.qzone-header .back-btn` 原为自然宽度（箭头 x=104/手机 20），与 `.header .back-btn`（30px flex 居中，箭头 x=115/手机 31）差 11px。给前者补齐 `width:30px; display:flex; justify-content:center`，桌面/手机两视口箭头坐标完全一致。
+  - **番茄小说去掉不必要加载**：`fanqie-bridge.css` 加 `#fanqie-board-veil{display:none!important}`，打开即见内容、不再转圈"正在打开…"（iframe 本就复用、只加载一次）。
+  - **番茄小说内容错乱重叠**：`08-lovers.css` / `09-undercover.css` / `01-core.css` 用 ID 级 `display:block/flex!important`（特异性 1-1-0）覆盖了 `.page{display:none}`，使 lovers/一起听/卧底/账户等 12 个非番茄页面同时可见、互相叠加。在番茄 `index.html` 的 `fanqie-only-style` 加高特异性 `.page.page:not(#fanqieApp){display:none!important}`（1-2-0），只保留番茄本体；番茄内页切换都在 fanqieApp 内部，不受影响。
+  - 缓存版本：`style.css?v=20261211d`（原裸引用）、`img-fallback.js?v=20261211a`、`fanqie-bridge.css/js?v=20261211a`，番茄内部资源统一 `20261211a` + version.json `20261211.1030`，主 SW v2.7.5、番茄 SW `fq-20261211a`。
+  - 验证：Chrome 1440 桌面 + 390 手机双视口，返回按钮箭头坐标一致；头像/背景模拟上传后 src 为 data: 且无 fallback 标记；番茄可见页仅 `fanqieApp`、遮罩 display:none；iframe 开关两次仍只加载 1 次。
+

@@ -24,11 +24,10 @@
     { test: /(avatar|anime|portrait)/i, src: BASE + 'assets/demo/avatar-a.svg' }
   ];
 
-  /* 好友动态（QQ 空间）的头像与背景：固定为同一张本地图，刷新不再变化。
-     原逻辑把这两个 img 的 src 指向已失效的外部图床，加载失败后 pick() 再按
-     「头像/封面」挑本地兜底；由于脚本改写 src 的时机随刷新而变，时而拿到
-     外部图床、时而拿到兜底图，用户看到的就是「头像和背景每次刷新都换」。
-     这里对这两个 id 直接返回固定图，彻底去掉随机性。 */
+  /* 好友动态（QQ 空间）的头像与背景默认图。
+     注意：这里只作为「图片加载失败时的兜底」使用，绝不拦截正常赋值。
+     用户可以自行上传头像/背景（写入 data:/blob: 地址），必须原样放行，
+     否则自定义图片会被覆盖，表现为「头像/背景无法更换」。 */
   var FIXED_QZONE_AVATAR = BASE + 'assets/demo/avatar-b.svg';
   var FIXED_QZONE_BANNER = BASE + 'assets/demo/photo-sea.svg';
 
@@ -93,14 +92,7 @@
         enumerable: desc.enumerable,
         get: desc.get,
         set: function (value) {
-          // 好友动态头像/背景：无论脚本写入什么地址（外部图床或兜底），
-          // 一律固定为本地图，刷新后始终是同一张，不再随机变化。
-          if (this && this.id === 'qzone-avatar-img') {
-            return desc.set.call(this, FIXED_QZONE_AVATAR);
-          }
-          if (this && this.id === 'qzone-banner-img') {
-            return desc.set.call(this, FIXED_QZONE_BANNER);
-          }
+          // 只忽略以渐变/url( 开头的赋值，其它地址（含用户上传的 data: 图片）完全照常。
           if (typeof value === 'string' && /^\s*(linear-gradient|radial-gradient|conic-gradient|url)\(/i.test(value)) {
             return;
           }
@@ -110,36 +102,7 @@
     }
   } catch (e) { /* 环境不支持时静默跳过，不影响原有兜底 */ }
 
-  /* 再兜一层：混淆脚本可能用 setAttribute('src', ...) 写入外部图床，
-     绕过上面的 .src setter。这里对两个固定 id 做属性级拦截。 */
-  try {
-    var origSetAttr = Element.prototype.setAttribute;
-    Element.prototype.setAttribute = function (name, value) {
-      if (this && this.id === 'qzone-avatar-img' && name === 'src') {
-        return origSetAttr.call(this, name, FIXED_QZONE_AVATAR);
-      }
-      if (this && this.id === 'qzone-banner-img' && name === 'src') {
-        return origSetAttr.call(this, name, FIXED_QZONE_BANNER);
-      }
-      return origSetAttr.call(this, name, value);
-    };
-  } catch (e) { /* 静默跳过 */ }
-
-  /* 最后一层保险：DOM 就绪后定时把这两个 img 校正回固定图，
-     覆盖「脚本晚于本文件、用 innerHTML 重建节点」等情况。 */
-  function pinQzone() {
-    var av = document.getElementById('qzone-avatar-img');
-    var bn = document.getElementById('qzone-banner-img');
-    if (av && av.getAttribute('src') !== FIXED_QZONE_AVATAR) av.setAttribute('src', FIXED_QZONE_AVATAR);
-    if (bn && bn.getAttribute('src') !== FIXED_QZONE_BANNER) bn.setAttribute('src', FIXED_QZONE_BANNER);
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () {
-      setTimeout(pinQzone, 300);
-      setTimeout(pinQzone, 1500);
-    });
-  } else {
-    setTimeout(pinQzone, 300);
-    setTimeout(pinQzone, 1500);
-  }
+  /* setAttribute / 定时校正的强制锁已移除：
+     它们会把用户上传的头像/背景（data: 图片）也一并改回默认图，
+     导致「无法自定义更换」。现在仅在图片真正加载失败时由 pick() 兜底。 */
 })();

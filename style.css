@@ -622,6 +622,13 @@
             font-size: 24px;
             cursor: pointer;
             color: var(--accent-color);
+            /* 与 .header .back-btn 保持一致：30px 固定宽 + 居中，
+               使「动态」tab 的返回箭头与消息/收藏等界面严格对齐 */
+            width: 30px;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
         .qzone-header span:nth-child(2) { 
             position: absolute;

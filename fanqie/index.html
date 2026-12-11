@@ -10,15 +10,15 @@
     <meta name="application-name" content="ovoii">
     <meta name="apple-mobile-web-app-title" content="番茄小说">
     <meta name="theme-color" content="#edf3ff">
-    <link rel="manifest" href="manifest.webmanifest?v=20261130.1735">
-    <link rel="icon" type="image/png" href="assets/icon-192.png?v=20261130.1735">
-    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261130.1735">
+    <link rel="manifest" href="manifest.webmanifest?v=20261211a">
+    <link rel="icon" type="image/png" href="assets/icon-192.png?v=20261211a">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261211a">
     <!-- 更新可见性由 sw.js 的「HTML 网络优先」+ 下方 version.json 探测负责，
          不再使用 no-store：那会让每次打开都重新下载 3.2MB 资源，
          浏览器只能逐块绘制，表现为打开时连续闪屏。 -->
     <script>
     (function () {
-        var BUILD_VERSION = '20261130.0936';
+        var BUILD_VERSION = '20261211.1030';
         var VERSION_KEY = 'ovoii_app_version';
         var reloading = false;
 
@@ -80,23 +80,32 @@
 
     <style id="customBubblePreviewStyle"></style>
     <style id="customBubbleStyle"></style>
-    <link rel="stylesheet" href="css/01-core.css?v=20261130.1735">
-    <link rel="stylesheet" href="css/02-home-desktop.css?v=20261130.1735">
-    <link rel="stylesheet" href="css/03-social-xhs.css?v=20261130.1735">
-        <link rel="stylesheet" href="css/05-features.css?v=20261130.1735">
-    <link rel="stylesheet" href="css/06-games.css?v=20261130.1735">
-    <link rel="stylesheet" href="css/07-fanqie-store.css?v=20261130.1735">
-    <link rel="stylesheet" href="css/08-lovers.css?v=20261130.1735">
-    <link rel="stylesheet" href="css/09-undercover.css?v=20261130.1735">
-    <link rel="stylesheet" href="css/10-live.css?v=20261130.1735">
-    <link rel="stylesheet" href="css/11-white-base.css?v=20261130.1735">
-    <link rel="stylesheet" href="css/12-fanqie-realhome.css?v=20261130.1735">
-    <link rel="stylesheet" href="css/13-clarity-fix.css?v=20261130.1845">
-    <link rel="stylesheet" href="css/14-embed-desktop.css?v=20261210b">
+    <link rel="stylesheet" href="css/01-core.css?v=20261211a">
+    <link rel="stylesheet" href="css/02-home-desktop.css?v=20261211a">
+    <link rel="stylesheet" href="css/03-social-xhs.css?v=20261211a">
+        <link rel="stylesheet" href="css/05-features.css?v=20261211a">
+    <link rel="stylesheet" href="css/06-games.css?v=20261211a">
+    <link rel="stylesheet" href="css/07-fanqie-store.css?v=20261211a">
+    <link rel="stylesheet" href="css/08-lovers.css?v=20261211a">
+    <link rel="stylesheet" href="css/09-undercover.css?v=20261211a">
+    <link rel="stylesheet" href="css/10-live.css?v=20261211a">
+    <link rel="stylesheet" href="css/11-white-base.css?v=20261211a">
+    <link rel="stylesheet" href="css/12-fanqie-realhome.css?v=20261211a">
+    <link rel="stylesheet" href="css/13-clarity-fix.css?v=20261211a">
+    <link rel="stylesheet" href="css/14-embed-desktop.css?v=20261211a">
     <!-- 番茄小说专属外壳：隐藏 ovoii 桌面首页，直接呈现番茄功能 -->
     <style id="fanqie-only-style">
       #homeScreen { display: none !important; }
       #loadingOverlay { display: none !important; }
+      /* 修复「内容错乱重叠」：番茄独立界面只应显示 fanqieApp。
+         但 08-lovers.css / 09-undercover.css / 01-core.css 里给
+         #loversDetailScreen.page、#account-page、#listenTogetherScreen 等
+         写了 ID 级 display:block/flex!important，特异性 (1-1-0) 高于
+         .page{display:none}，导致这些不属于番茄的页面在计算样式里同时可见，
+         互相叠加（切 tab 时下层内容会透出来）。这里用更高特异性 (1-2-0)
+         且 !important 的 .page.page:not(#fanqieApp) 统一隐藏，只留番茄本体。
+         番茄自身的页面切换都在 fanqieApp 内部，不受影响。 */
+      .page.page:not(#fanqieApp) { display: none !important; }
     </style>
 </head>
 <body>
@@ -8136,32 +8145,32 @@ onchange="handleFriendAvatarUpload(event)"><span id="friendAvatarPreview">+</spa
     </div>
 </div>
 
-    <script src="js/00-core-state.js?v=20261130.1735"></script>
-    <script src="js/01-appearance.js?v=20261130.1735"></script>
-    <script src="js/02-chat-ai.js?v=20261130.1735"></script>
-    <script src="js/03-transfer-simphone.js?v=20261130.1735"></script>
-    <script src="js/04-memory-summary.js?v=20261130.1735"></script>
-    <script src="js/05-offline-xhs.js?v=20261130.1735"></script>
-    <script src="js/06-xhs-world.js?v=20261130.1735"></script>
-    <script src="js/07-init-shopping.js?v=20261130.1735"></script>
-    <script src="js/08-mars-settings.js?v=20261130.1735"></script>
-    <script src="js/09-fanqie.js?v=20261130.1735"></script>
-    <script src="js/10-read-together.js?v=20261130.1735"></script>
-    <script src="js/11-moments-sound.js?v=20261130.1735"></script>
-    <script src="js/12-wallet-family.js?v=20261130.1735"></script>
-    <script src="js/13-lovers.js?v=20261130.1735"></script>
-    <script src="js/14-lovers-letter.js?v=20261130.1735"></script>
-    <script src="js/15-offline-style.js?v=20261130.1735"></script>
-    <script src="js/16-undercover.js?v=20261130.1735"></script>
-    <script src="js/17-games.js?v=20261130.1735"></script>
-    <script src="js/18-soup-truthdare.js?v=20261130.1735"></script>
-    <script src="js/19-xhs-dm.js?v=20261130.1735"></script>
-    <script src="js/20-diary.js?v=20261130.1735"></script>
-    <script src="js/21-qq-live.js?v=20261130.1735"></script>
-    <script src="js/22-dream-redemption.js?v=20261130.1735"></script>
-    <script src="js/23-github-storage.js?v=20261130.1735"></script>
+    <script src="js/00-core-state.js?v=20261211a"></script>
+    <script src="js/01-appearance.js?v=20261211a"></script>
+    <script src="js/02-chat-ai.js?v=20261211a"></script>
+    <script src="js/03-transfer-simphone.js?v=20261211a"></script>
+    <script src="js/04-memory-summary.js?v=20261211a"></script>
+    <script src="js/05-offline-xhs.js?v=20261211a"></script>
+    <script src="js/06-xhs-world.js?v=20261211a"></script>
+    <script src="js/07-init-shopping.js?v=20261211a"></script>
+    <script src="js/08-mars-settings.js?v=20261211a"></script>
+    <script src="js/09-fanqie.js?v=20261211a"></script>
+    <script src="js/10-read-together.js?v=20261211a"></script>
+    <script src="js/11-moments-sound.js?v=20261211a"></script>
+    <script src="js/12-wallet-family.js?v=20261211a"></script>
+    <script src="js/13-lovers.js?v=20261211a"></script>
+    <script src="js/14-lovers-letter.js?v=20261211a"></script>
+    <script src="js/15-offline-style.js?v=20261211a"></script>
+    <script src="js/16-undercover.js?v=20261211a"></script>
+    <script src="js/17-games.js?v=20261211a"></script>
+    <script src="js/18-soup-truthdare.js?v=20261211a"></script>
+    <script src="js/19-xhs-dm.js?v=20261211a"></script>
+    <script src="js/20-diary.js?v=20261211a"></script>
+    <script src="js/21-qq-live.js?v=20261211a"></script>
+    <script src="js/22-dream-redemption.js?v=20261211a"></script>
+    <script src="js/23-github-storage.js?v=20261211a"></script>
     <!-- 番茄小说真实首页（参考官方 App 重构） -->
-    <script src="js/24-fanqie-realhome.js?v=20261130.1735"></script>
+    <script src="js/24-fanqie-realhome.js?v=20261211a"></script>
     <!-- 第三方库：pinyin-pro / pako / echarts -->
  <script async src="../vendor/pinyin-pro.js?v=20261210"></script>
  <script async src="../vendor/pako.min.js?v=20261210"></script>
