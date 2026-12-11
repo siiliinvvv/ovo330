@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="white-base.css?v=20261130">
   <link rel="stylesheet" href="clarity-fix.css?v=20261210c">
   <link rel="stylesheet" href="vendor/remixicon/remixicon.css?v=20261210b">
-  <link rel="stylesheet" href="xhs/xhs-app.css?v=20261211e">
+  <link rel="stylesheet" href="xhs/xhs-app.css?v=20261211f">
   <script src="img-fallback.js?v=20261211b"></script>
   <!-- ovoii 开屏：字体与样式 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -60,13 +60,13 @@
   <!-- 强制自动刷新：防浏览器/SW 缓存导致更新后仍是旧文件 -->
   <script src="auto-refresh.js?v=20261211b" defer="defer"></script>
   <script src="xhs/xhs-bridge.js?v=20261211c" defer="defer"></script>
-  <script src="xhs/xhs-core.js?v=20261211c" defer="defer"></script>
+  <script src="xhs/xhs-core.js?v=20261211f" defer="defer"></script>
   <!-- 空列表统一提示（图标 + 标题 + 说明） -->
   <script src="empty-state.js?v=20261210a" defer="defer"></script>
   <!-- 绿江功能已下线：清理其遗留数据（一次性） -->
   <script src="gr-cleanup.js?v=20261210a" defer="defer"></script>
   <!-- 消息界面微信式布局（好友 / 群聊 / 自定义分组 + 搜索 + 故事栏） -->
-  <script src="chat-group.js?v=20261211h" defer="defer"></script>
+  <script src="chat-group.js?v=20261211j" defer="defer"></script>
   <!-- 主屏 App 长按拖拽移动 -->
   <script src="home-drag.js?v=20261211c" defer="defer"></script>
 </head>
@@ -2350,6 +2350,12 @@
             <span class="toggle-slider"></span>
         </label>
     </div>
+   <!-- ▼▼▼ 世界运转：手动推进 / 重置 ▼▼▼ -->
+    <div class="xhs-menu-item" style="display: flex; gap: 10px; align-items: center; justify-content: space-between;">
+        <span style="font-size: 12px; color: #999; line-height: 1.5;">热点会自己发酵、反转、冷却<br>也可以手动推一步看看</span>
+        <button type="button" onclick="worldTickNow()" style="flex: 0 0 auto; padding: 7px 12px; border-radius: 16px; border: 1px solid #ff2442; background: #fff; color: #ff2442; font-size: 12px; font-weight: 600;">推进一次</button>
+    </div>
+    <div class="xhs-menu-item" onclick="resetWorld()" style="color: #999; font-size: 13px;">清空世界热点</div>
 </div>
 
 </div>

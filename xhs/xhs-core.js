@@ -227,12 +227,17 @@
 
   function createPostEl(post) {
     const item = document.createElement('div');
+    item.dataset.postId = post.id;
     item.className = 'post-item' + (post.isWorldEvent ? ' post-world-event' : '');
     if (post.isWorldEvent) {
       item.setAttribute('data-world-event', '1');
       item.title = '世界事件运转 · 由世界自动生成';
     }
-    item.onclick = function () { openXhsDetailView(post.id); };
+    item.onclick = function () {
+      // 世界事件卡指向它所属的热点：能顺着时间线看到这条事怎么演变的
+      if (post.isWorldEvent && post.topicId) { openTrendDetailView(post.tag || '', post.topicId); return; }
+      openXhsDetailView(post.id);
+    };
 
     const isMe = post.authorId === 'me';
     const name = isMe ? myProfile().name : post.authorName;
@@ -293,25 +298,59 @@
     kinds.forEach(function (kind) {
       const box = document.getElementById(kind + 'Timeline');
       if (!box) return;
-      if (!force && box.dataset.rendered === '1') return;
       const posts = S().posts.filter(function (p) { return p.category === kind; })
         .sort(function (a, b) { return b.timestamp - a.timestamp; });
-      box.innerHTML = '';
+
+      const ids = posts.map(function (p) { return p.id; });
+      const sig = ids.join(',');
+      if (sig === box.dataset.sig && box.dataset.rendered === '1') return;   // 没变化就不动 DOM
+
       if (!posts.length) {
-        const meta = {
-          recommended: ['推荐里还没有内容', '让角色们先发几条，看看他们会聊些什么'],
-          following: ['关注的人还没发帖', '去「推荐」逛逛，或者让角色们发点内容'],
-          gossip: ['暂时没有八卦', '让角色们聊聊最近的小道消息']
-        }[kind] || ['还没有内容', '点下面的按钮试试'];
-        box.innerHTML = '<div class="xhs-empty">' +
-          '<div class="xhs-empty-ic"><i class="ri-compass-3-line"></i></div>' +
-          '<div class="xhs-empty-t">' + meta[0] + '</div>' +
-          '<div class="xhs-empty-d">' + meta[1] + '</div>' +
-          '<button class="xhs-empty-btn" type="button" onclick="refreshXhsTimeline()">生成内容</button>' +
-          '</div>';
-      } else {
+        if (box.dataset.sig !== '' || box.dataset.rendered !== '1') {
+          const meta = {
+            recommended: ['推荐里还没有内容', '让角色们先发几条，看看他们会聊些什么'],
+            following: ['关注的人还没发帖', '去「推荐」逛逛，或者让角色们发点内容'],
+            gossip: ['暂时没有八卦', '让角色们聊聊最近的小道消息']
+          }[kind] || ['还没有内容', '点下面的按钮试试'];
+          box.innerHTML = '<div class="xhs-empty">' +
+            '<div class="xhs-empty-ic"><i class="ri-compass-3-line"></i></div>' +
+            '<div class="xhs-empty-t">' + meta[0] + '</div>' +
+            '<div class="xhs-empty-d">' + meta[1] + '</div>' +
+            '<button class="xhs-empty-btn" type="button" onclick="refreshXhsTimeline()">生成内容</button>' +
+            '</div>';
+        }
+        box.dataset.sig = '';
+        box.dataset.rendered = '1';
+        return;
+      }
+
+      // 增量渲染：已有节点复用，只补新增/删掉过期，避免世界每推进一次就整屏闪一下
+      const old = {};
+      Array.prototype.forEach.call(box.children, function (n) {
+        const pid = n.dataset && n.dataset.postId;
+        if (pid) old[pid] = n;
+      });
+      if (box.querySelector('.xhs-empty')) box.innerHTML = '';
+
+      try {
+        posts.forEach(function (p) {
+          const el = old[p.id] || createPostEl(p);
+          const reused = !!old[p.id];
+          delete old[p.id];
+          // 复用的卡片顺手刷一下数字（点赞/评论），不用整张重画
+          if (reused) {
+            const actions = el.querySelector('.post-actions');
+            if (actions) actions.outerHTML = postActionsHtml(p);
+          }
+          box.appendChild(el);      // 老节点会被移到末尾，最终顺序即 posts 顺序
+        });
+        Object.keys(old).forEach(function (pid) { if (old[pid].parentNode) old[pid].parentNode.removeChild(old[pid]); });
+      } catch (e) {
+        console.warn('[xhs] 时间线增量渲染失败，退回全量', e);
+        box.innerHTML = '';
         posts.forEach(function (p) { box.appendChild(createPostEl(p)); });
       }
+      box.dataset.sig = sig;
       box.dataset.rendered = '1';
     });
     renderXhsNavAvatar();
@@ -748,24 +787,34 @@
     const trends = S().trends || [];
     if (!trends.length) {
       box.innerHTML = '<div style="text-align:center;padding:50px 20px;color:#888;font-size:13px;line-height:1.9;">' +
-        '还没有热搜<br>点右上角 ↻ 生成当前世界的热门话题</div>';
+        '热搜榜还没有内容<br>' +
+        (S().settings.worldEvent
+          ? '世界正在运转，等一会儿就会有话题冒出来'
+          : '打开侧边栏「世界事件运转」，让世界自己转起来') + '</div>';
       return;
     }
+
+    const badge = function (t) {
+      return t.badge ? '<span class="trend-badge">' + esc(t.badge) + '</span>' : '';
+    };
+    const openAttr = function (t) {
+      return 'openTrendDetailView(\'' + esc(t.keyword).replace(/'/g, '') + '\',\'' + esc(t.topicId || '') + '\')';
+    };
 
     const head = trends[0];
     const rest = trends.slice(1);
     box.innerHTML =
-      '<div class="featured-trend-item" onclick="openTrendDetailView(\'' + esc(head.keyword).replace(/'/g, '') + '\')">' +
+      '<div class="featured-trend-item" onclick="' + openAttr(head) + '">' +
         '<div class="featured-trend-overlay">' +
-          '<div class="trend-category">' + esc(head.category) + ' · 热门</div>' +
+          '<div class="trend-category">' + badge(head) + esc(head.category) + ' · 热门</div>' +
           '<div class="trend-keyword">' + esc(head.keyword) + '</div>' +
           '<div class="trend-heat">' + esc(head.heat) + ' 讨论</div>' +
         '</div>' +
       '</div>' +
       rest.map(function (t, i) {
-        return '<div class="trend-item" onclick="openTrendDetailView(\'' + esc(t.keyword).replace(/'/g, '') + '\')">' +
+        return '<div class="trend-item" onclick="' + openAttr(t) + '">' +
           '<div class="trend-info">' +
-            '<div class="trend-category">' + (i + 2) + ' · ' + esc(t.category) + '</div>' +
+            '<div class="trend-category">' + (i + 2) + ' · ' + badge(t) + esc(t.category) + '</div>' +
             '<div class="trend-keyword">' + esc(t.keyword) + '</div>' +
             '<div class="trend-heat">' + esc(t.heat) + ' 讨论</div>' +
           '</div>' +
@@ -777,6 +826,14 @@
   async function refreshTrends() {
     const btn = document.getElementById('refreshTrendsBtn');
     if (btn) btn.style.opacity = '.4';
+    // 世界在运转时，榜单属于世界：不重新瞎编，只按当前存活热点刷新
+    if (S().settings.worldEvent && activeTopics().length) {
+      syncTrends();
+      renderTrends();
+      if (btn) btn.style.opacity = '1';
+      toast('热搜已按当前世界刷新');
+      return;
+    }
     toast('正在生成热搜…');
     try {
       S().trends = await generateTrendsFromAI();
@@ -790,11 +847,100 @@
     }
   }
 
-  async function openTrendDetailView(keyword) {
+  const WAVE_KIND_NAME = { rumor: '爆料', scene: '现场', response: '回应', official: '通报', reversal: '反转', meme: '梗化', aftermath: '余波' };
+
+  function findTopicByKeyword(keyword, topicId) {
+    if (topicId) {
+      const t = topicById(topicId);
+      if (t) return t;
+    }
+    const kw = String(keyword || '').trim();
+    if (!kw) return null;
+    const list = S().worldTopics || [];
+    return list.find(function (t) { return t.title === kw; }) ||
+      list.find(function (t) { return kw.indexOf(t.title) === 0 || t.title.indexOf(kw) === 0; }) ||
+      null;
+  }
+
+  // 世界热点详情：这条事是怎么一步步走到今天的
+  function renderWorldTopicDetail(h) {
+    const box = document.getElementById('trendDetailContent');
+    if (!box) return;
+    const related = (S().posts || []).filter(function (p) { return p.topicId === h.id; })
+      .sort(function (a, b) { return b.timestamp - a.timestamp; });
+    const heat = Math.round(h.heat);
+
+    const steps = (h.waves || []).slice().reverse().map(function (w) {
+      return '<div class="we-step">' +
+          '<span class="we-dot"></span>' +
+          '<div class="we-step-body">' +
+            '<div class="we-step-head">' +
+              '<span class="we-kind">' + esc(WAVE_KIND_NAME[w.kind] || '进展') + '</span>' +
+              '<span class="we-time">' + (function (ts) { const s = timeSince(ts); return s === '刚刚' ? '刚刚' : s + '前'; })(w.ts) + '</span>' +
+            '</div>' +
+            '<div class="we-text">' + esc(w.text) + '</div>' +
+          '</div>' +
+        '</div>';
+    }).join('');
+
+    box.innerHTML =
+      '<div class="we-card">' +
+        '<div class="we-head">' +
+          '<span class="we-cat">' + esc(h.category) + '</span>' +
+          '<span class="we-stage">' + esc(WORLD_STAGE_LABEL[h.stage] || h.stage) + '</span>' +
+          '<span class="we-heat">热度 ' + heat + '</span>' +
+        '</div>' +
+        '<div class="we-title">' + esc(h.title) + '</div>' +
+        (h.summary ? '<div class="we-summary">' + esc(h.summary) + '</div>' : '') +
+        '<div class="we-bar"><i style="width:' + heat + '%"></i></div>' +
+      '</div>' +
+      '<div class="we-sub">事件进展</div>' +
+      '<div class="we-timeline">' + steps + '</div>' +
+      '<div class="we-sub">大家在讨论' + (related.length ? '（' + related.length + '）' : '') + '</div>' +
+      '<div id="weRelatedPosts"></div>';
+
+    const holder = document.getElementById('weRelatedPosts');
+    if (!holder) return;
+    if (!related.length) {
+      holder.innerHTML = '<div class="we-empty">还没有人发帖，让角色们说两句？' +
+        '<button class="xhs-empty-btn" type="button" onclick="generateTopicDiscussion(\'' + h.id + '\')">生成讨论</button></div>';
+      return;
+    }
+    related.slice(0, 30).forEach(function (p) {
+      try { holder.appendChild(createPostEl(p)); } catch (e) { /* 单条渲染失败不影响其它 */ }
+    });
+  }
+
+  async function generateTopicDiscussion(topicId) {
+    const h = topicById(topicId);
+    if (!h) return;
+    const box = document.getElementById('weRelatedPosts');
+    if (box) box.innerHTML = '<div class="we-empty">正在生成讨论…</div>';
+    try {
+      let list = null;
+      if (window.XHS.apiReady) {
+        try { list = await aiPostsForTopic(h, 4); } catch (e) { list = null; }
+      }
+      if (!list || !list.length) list = localPostsForTopic(h, 4);
+      attachPosts(h, list);
+      await persist();
+      renderTimeline(true);
+      renderWorldTopicDetail(h);
+    } catch (e) {
+      if (box) box.innerHTML = '<div class="we-empty">生成失败：' + esc(e.message) + '</div>';
+    }
+  }
+
+  async function openTrendDetailView(keyword, topicId) {
     window.setActivePage('xhsTrendDetailView');
     const title = document.getElementById('trendDetailTitle');
     if (title) title.textContent = '#' + keyword;
     const box = document.getElementById('trendDetailContent');
+
+    // 榜单上的词条如果是世界运转产生的热点，直接展示它自己的演化时间线
+    const topic = findTopicByKeyword(keyword, topicId);
+    if (topic) { renderWorldTopicDetail(topic); return; }
+
     if (box) box.innerHTML = '<div style="text-align:center;padding:40px;color:#888;font-size:13px;">正在生成相关讨论…</div>';
 
     try {
@@ -1462,19 +1608,44 @@
     }
   }
 
-  /* ---------------- 世界事件运转 ----------------
-     开关打开后，世界会「自己运转」：每隔一段时间自动推进一条世界事件——
-     从世界观 / 角色 / 规则里取材，让 AI 生成一条「世界里刚刚发生的事」，
-     以系统事件卡的形式插入时间线顶部。点开侧栏开关即可随时开/关。 */
-  let worldEventTimer = null;
-  const WORLD_EVENT_INTERVAL = 2 * 60 * 1000; // 每 2 分钟推进一次
+  /* ---------------- 世界运转引擎 ----------------
+     让世界像现实世界一样自己转，而不是每隔几分钟丢一条随机句子。
 
-  function setupWorldEvent() {
-    if (worldEventTimer) { clearInterval(worldEventTimer); worldEventTimer = null; }
-    if (!S().settings.worldEvent) return;
-    worldEventTimer = setInterval(runWorldEvent, WORLD_EVENT_INTERVAL);
+     参考的现实规律（也是这里的实现准则）：
+     1) 热点不是凭空来的：从世界观里长出来，类型分布贴近真实信息流
+        （突发 / 民生 / 消费维权 / 娱乐八卦 / 校园职场 / 科技新品 / 影视综艺 / 体育）
+     2) 生命周期：爆料 → 发酵 → 峰值 → 回落 → 收尾。
+        突发类起量快、掉得也快；民生类热度中等但拖得久；娱乐类容易爆、寿命短。
+     3) 演变动力：当事人回应、官方通报、反转辟谣、梗化，是热度二次上涨的主要来源，
+        其中「通报」会让舆论从情绪转向追问细节，「反转」会让前面站队的人集体改口。
+     4) 讨论是概率事件：热度越高，越可能有角色/网友发帖；立场必须分化
+        （围观 / 共情 / 质疑 / 理性 / 玩梗 / 当事人 / 本地人 / 行业内）。
+     5) 热搜榜由存活的热点实时驱动，热度会涨会掉，过气就掉榜。
+  */
+  const WORLD_TICK = 2 * 60 * 1000;          // 每 2 分钟推进一步
+  const WORLD_MAX_ACTIVE = 5;                // 同时存活的热点上限
+  const WORLD_STAGE_LABEL = { breaking: '突发', rising: '发酵', peak: '峰值', cooling: '回落', ended: '收尾' };
+
+  let worldTimer = null;
+
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function chance(p) { return Math.random() < p; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  function ensureWorldState() {
+    if (!Array.isArray(S().worldTopics)) S().worldTopics = [];
+    if (!S().settings.worldTickAt) S().settings.worldTickAt = 0;
   }
 
+  function activeTopics() {
+    return (S().worldTopics || []).filter(function (t) { return t.stage !== 'ended' && t.heat > 6; });
+  }
+
+  function topicById(id) {
+    return (S().worldTopics || []).find(function (t) { return t.id === id; }) || null;
+  }
+
+  // 世界观 / 角色 / 规则 —— 世界运转的统一上下文
   function buildWorldEventContext() {
     const parts = [];
     const wvIds = (S().settings.worldviewIds) || {};
@@ -1488,71 +1659,574 @@
       }
     });
     const chars = S().characters || [];
-    if (chars.length) parts.push('在场角色：' + chars.slice(0, 8).map(function (c) { return c.name; }).filter(Boolean).join('、'));
+    if (chars.length) parts.push('参与角色：' + chars.slice(0, 8).map(function (c) { return c.name; }).filter(Boolean).join('、'));
     const rules = S().rules || [];
-    if (rules.length) parts.push('世界规则：' + rules.slice(0, 5).map(function (r) { return r.title || r.content || r; }).join('；'));
+    if (rules.length) {
+      parts.push('世界规则：' + rules.slice(0, 5).map(function (r) { return r.name ? (r.name + (r.description ? '：' + r.description : '')) : (r.title || r.content || r); }).join('；'));
+    }
+    // 最近发生过什么，也是「世界现在什么样」的一部分
+    const recent = (S().worldTopics || []).slice(0, 3).map(function (t) {
+      return '近期热点：' + t.title + '（' + (WORLD_STAGE_LABEL[t.stage] || t.stage) + '）';
+    });
+    if (recent.length) parts.push(recent.join('\n'));
     return parts.join('\n');
   }
 
-  async function runWorldEvent(manual) {
+  // 世界观里能用的「世界名词」：给本地兜底文案生根，免得一千个世界都长一个样
+  // 地名和人物分开取：地名不能塞角色名，否则会写出「小柯一条街」这种句子
+  function worldNouns() {
+    const places = [];
+    const persons = [];
+    const wvs = S().worldviews || [];
+    Object.keys(S().settings.worldviewIds || {}).forEach(function (k) {
+      const w = wvs.find(function (x) { return x.id === S().settings.worldviewIds[k]; });
+      if (!w) return;
+      // 只用世界观名当地名：从描述里切词容易切出「街道窄」「消息传播极快」这种半句话
+      const name = String(w.name || '').trim();
+      if (name.length >= 2 && name.length <= 8) places.push(name);
+    });
+    (S().characters || []).forEach(function (c) { if (c && c.name) persons.push(c.name); });
+    return { places: places, persons: persons };
+  }
+
+  const PLACES = ['老城区', '城南', '地铁口', '商场负一层', '学校后门', '小区门口', '产业园', '菜市场', '江边', '医院门口', '夜市', '写字楼'];
+
+  const TOPIC_SEEDS = {
+    '社会': [
+      ['{P}一段监控视频流出，事情和最初说的不太一样', '视频先在本地群里转，随后被截图搬到了公开平台。'],
+      ['{P}发生一起纠纷，双方各执一词，围观者越聚越多', '现场只有半段手机拍摄的画面，谁先动手说不清。'],
+      ['{P}深夜施工扰民被投诉，回复让居民更来气', '连续几晚的噪音之后，投诉得到了一句很官方的答复。'],
+      ['{P}一名老人在雨中走失，寻人启事在本地群刷屏', '家属留了三个电话，转发的人比真正见过的多得多。']
+    ],
+    '民生': [
+      ['{P}附近的水压突然变低，住户排队接水', '没有任何提前通知，晚上做饭时间最难熬。'],
+      ['{P}菜价一周涨了两成，摊主也说不清原因', '有人开始囤，越囤越贵。'],
+      ['{P}公交线路调整，上班族通勤时间多出半小时', '公告贴在站牌背面，很多人是迟到了才知道。'],
+      ['{P}的物业费涨价通知贴出来，业主群炸了', '通知只有一页纸，没有任何明细。']
+    ],
+    '消费': [
+      ['{P}一家店被指称重不准，店员当场翻脸', '视频里那台秤反复被拍，评论区开始自发验算。'],
+      ['{P}一家网红小店排队两小时，出餐后网友说"不值"', '差评集中在一句话：拍照好看，吃着一般。'],
+      ['{P}同一件商品线上便宜三成，线下店员给不出解释', '差价被截图对比后，门店电话被打爆。']
+    ],
+    '娱乐': [
+      ['{N}被拍到深夜现身{P}，同行者身份成谜', '照片只有背影，但足够让话题冲上榜单。'],
+      ['{N}突然清空社交主页，粉丝开始各种猜测', '没有一句解释，反而让讨论更热。'],
+      ['{N}在直播里说漏嘴，随后匆忙下播', '截屏比直播回放传得还快。'],
+      ['{N}与老搭档被传不和，双方团队都没回应', '同一个活动上两人全程没有同框。']
+    ],
+    '科技': [
+      ['一款新设备被曝续航虚标，实测数据流出', '测试视频里，电量掉得比宣传快一倍。'],
+      ['某应用更新后强制弹窗，用户集体吐槽', '关不掉的弹窗成了新的社交货币。'],
+      ['{P}出现大规模断网，运营商称正在排查', '断网两小时，社交平台上全是截图。']
+    ],
+    '校园职场': [
+      ['{P}一所学校的通知引发争议，家长要求给个说法', '通知里那句话被反复截图放大。'],
+      ['{P}的规则临时改动，参与者要求给个说法', '改动发生在截止前一小时。'],
+      ['{P}一段录音流出，涉及的内容相当敏感', '录音只有几十秒，但足够点燃讨论。']
+    ],
+    '影视综艺': [
+      ['一部新剧开播即被吐槽，评分两极分化', '有人说是年度最佳，有人说看了十分钟就关。'],
+      ['综艺片段被剪出事，节目组连夜回应', '被剪掉的那段反而成了最大的话题。'],
+      ['某剧结局引发集体不满，弹幕刷屏', '评论区第一条是：把时间还给我。']
+    ],
+    '体育': [
+      ['一场比赛出现争议判罚，双方球迷吵翻', '慢放看了十几遍，依然各说各话。'],
+      ['选手赛后被拍到情绪失控，引发讨论', '有人心疼，有人说职业素养不够。']
+    ]
+  };
+
+  const CATEGORY_LIST = Object.keys(TOPIC_SEEDS);
+
+  function localTopicSeed() {
+    // 连续几条都是同一类会显得很假，先避开最近出现过的分类
+    const recentCats = (S().worldTopics || []).slice(0, 2).map(function (t) { return t.category; });
+    let pool = CATEGORY_LIST.filter(function (c) { return recentCats.indexOf(c) < 0; });
+    if (!pool.length) pool = CATEGORY_LIST;
+    const cat = pick(pool);
+    const seed = pick(TOPIC_SEEDS[cat]);
+    const nouns = worldNouns();
+    let title = seed[0];
+    if (title.indexOf('{N}') >= 0) {
+      title = title.replace('{N}', nouns.persons.length ? pick(nouns.persons) : pick(['一位博主', '某位新人', '一个老面孔']));
+    }
+    // 地名优先从世界观里取，这个世界才会是「这个」世界
+    while (title.indexOf('{P}') >= 0) {
+      const useNoun = nouns.places.length && chance(0.5);
+      title = title.replace('{P}', useNoun ? pick(nouns.places) : pick(PLACES));
+    }
+    title = title.replace(/\s+/g, '');
+    const scopeBase = { '娱乐': 62, '社会': 70, '民生': 52, '消费': 45, '科技': 55, '校园职场': 48, '影视综艺': 58, '体育': 50 }[cat] || 55;
+    return {
+      title: title.slice(0, 40),
+      summary: seed[1],
+      category: cat,
+      scope: clamp(scopeBase + Math.round(Math.random() * 16 - 8), 28, 92)
+    };
+  }
+
+  async function aiTopicSeed() {
+    const ctx = buildWorldEventContext();
+    const prompt =
+      '你是这个虚构世界的信息流引擎。请基于下面的世界设定，想 1 件「此刻正在这个世界的社交平台上发酵」的事。\n\n' +
+      ctx + '\n\n' +
+      '【要求】\n' +
+      '1. 必须符合世界观（时代、地点、规则、人物关系），不能出现世界观之外的东西。\n' +
+      '2. 要具体、有画面，像真实新闻标题，12~24 字，不要抽象概念。\n' +
+      '3. 类型参考现实社交平台：突发社会、民生小事、消费维权、娱乐八卦、校园职场、科技新品、影视综艺、体育赛事。\n' +
+      '4. scope 是影响面：全城关注 78~92，圈层关注 50~75，小范围 30~48。\n' +
+      '5. 涉及角色时用「参与角色」里的名字。\n\n' +
+      '【输出】只输出 JSON：{"title":"...","summary":"一句话背景，20~40字","category":"社会|民生|消费|娱乐|科技|校园职场|影视综艺|体育","scope":60}';
+    const r = await window.XHS.ai(prompt, { json: true, temperature: 1 });
+    const obj = Array.isArray(r) ? r[0] : r;
+    if (!obj || !obj.title) throw new Error('空话题');
+    return {
+      title: String(obj.title).trim().slice(0, 40),
+      summary: String(obj.summary || '').trim().slice(0, 80),
+      category: String(obj.category || '社会').trim(),
+      scope: clamp(Number(obj.scope) || 55, 25, 95)
+    };
+  }
+
+  function spawnTopic(seed) {
+    ensureWorldState();
+    const now = Date.now();
+    // 同一条事不会同时出现两次：标题撞了就换一个
+    const dup = function (s) {
+      return (S().worldTopics || []).some(function (t) { return t.title === s.title; });
+    };
+    for (let i = 0; i < 4 && dup(seed); i++) seed = localTopicSeed();
+    if (dup(seed)) return null;
+    const t = {
+      id: 'wt_' + window.generateUniqueId(),
+      title: seed.title,
+      summary: seed.summary,
+      category: seed.category,
+      scope: seed.scope,
+      heat: 12 + Math.round(Math.random() * 10),
+      stage: 'breaking',
+      bornAt: now,
+      updatedAt: now,
+      peakTicks: 0,
+      life: 16,   // 下面按类型/影响面重算：民生拖得久，娱乐凉得快
+      waves: [{ ts: now, kind: 'rumor', text: seed.summary || ('有人在群里发了关于「' + seed.title + '」的第一条消息，还没人当回事。') }],
+      keywords: [],
+      postIds: []
+    };
+    S().worldTopics.unshift(t);
+    t.life = lifeTicks(t, t);
+    S().worldTopics = S().worldTopics.filter(function (x, i) { return i < 30; });
+    return t;
+  }
+
+  /* ---- 演化：热度与阶段 ---- */
+
+  function lifeTicks(t, h) {
+    const scope = h.scope || 55;
+    if (h.category === '民生') return 26 + Math.round(scope / 4);   // 民生拖得久
+    if (h.category === '娱乐' || h.category === '影视综艺') return 12 + Math.round(scope / 6); // 娱乐爆得快凉得也快
+    if (h.category === '社会') return 16 + Math.round(scope / 5);
+    return 14 + Math.round(scope / 5);
+  }
+
+  function advanceHeat(h) {
+    h.age = (h.age || 0) + 1;
+    const life = h.life || 16;
+    // 天花板由影响面决定：一件小事再吵也吵不成全城新闻
+    const cap = clamp((h.scope || 55) + 10, 30, 99);
+    if (h.stage === 'breaking') {
+      h.heat += 9 + Math.random() * 11;
+      if (h.heat >= 52 || h.age >= 2) h.stage = 'rising';
+    } else if (h.stage === 'rising') {
+      h.heat += 3 + Math.random() * 7;
+      if (h.heat >= cap - 5) { h.stage = 'peak'; h.peakTicks = 0; }
+      if (h.age > life * 0.55) h.stage = 'cooling';
+    } else if (h.stage === 'peak') {
+      h.peakTicks = (h.peakTicks || 0) + 1;
+      h.heat += Math.random() * 4 - 2;
+      if (h.peakTicks >= 3) h.stage = 'cooling';
+    } else if (h.stage === 'cooling') {
+      h.heat -= 4 + Math.random() * 6;
+      if (h.heat <= 10) { h.heat = Math.max(3, h.heat); h.stage = 'ended'; }
+    }
+    h.heat = clamp(h.heat, 3, cap);
+    return h.stage;
+  }
+
+  const WAVE_KINDS = ['scene', 'response', 'official', 'reversal', 'meme', 'aftermath'];
+  const WAVE_LOCAL = {
+    scene: ['有目击者补充了现场细节，和最早的描述对不太上。', '第二段视频流出来了，拍摄角度不一样，评论区开始逐帧分析。', '附近的人说当时围了很多人，但没人拍到关键的那几秒。'],
+    response: ['涉事方终于出声，只说了一句「正在核实」，评论区并不买账。', '当事人发了一条很短的朋友圈，随后删除，但已经被截图了。', '有关方回应称「情况不属实」，但没有拿出任何证据。'],
+    official: ['官方通报出来了，时间线很清楚，但最关键的那一点没有解释。', '一份加盖公章的说明被贴出来，措辞很谨慎，网友只关心赔偿和追责。', '通报说已介入调查，评论区第一条问的是：多久能有结果。'],
+    reversal: ['事情反转了——最早那条爆料被指是拼接的，风向一下子变了。', '有人翻出更早的记录，证明之前的说法站不住脚，之前骂得最凶的开始删评论。', '出现关键证据，先前被指的一方其实一直在处理，只是没公开。'],
+    meme: ['这件事已经被做成梗图，在群里传得比事件本身快。', '表情包一夜之间铺满评论区，很多人已经忘了最初在讨论什么。', '冒出一堆模仿账号，热度被二次拉高。'],
+    aftermath: ['热度开始往下走，只剩少数人还在追问后续。', '没有新的进展，讨论慢慢从愤怒变成了疲惫。', '榜单上已经掉到十几名，但真正受影响的人还在等结果。']
+  };
+
+  async function aiWave(h) {
+    const ctx = buildWorldEventContext();
+    const history = (h.waves || []).slice(-4).map(function (w, i) {
+      return (i + 1) + '. [' + w.kind + '] ' + w.text;
+    }).join('\n');
+    const prompt =
+      '你在推演这个虚构世界的舆论演化。\n\n' + ctx + '\n\n' +
+      '【当前热点】' + h.title + '（' + h.category + '，热度 ' + Math.round(h.heat) + '/100，阶段 ' + (WORLD_STAGE_LABEL[h.stage] || h.stage) + '）\n' +
+      '【背景】' + (h.summary || '') + '\n' +
+      '【已有的进展】\n' + (history || '（还没有更多进展）') + '\n\n' +
+      '【任务】写「下一步」的新进展，20~50 字。要求：\n' +
+      '1. 必须严格按现实舆论的节奏推进，不能重复上面已经发生的情节。\n' +
+      '2. kind 从这些里选最合适的：scene(现场补充) response(涉事方回应) official(官方通报) reversal(反转/辟谣) meme(梗化) aftermath(余波)。\n' +
+      '3. 通报、反转、梗化、余波各只会出现一次，已经出现过的不要再选。\n' +
+      '4. 语气像新闻快讯或目击转述，具体、有细节，不要总结、不要评论。\n' +
+      '5. 不要出现「剧情」「设定」「舆论」这种元词。\n\n' +
+      '【输出】只输出 JSON：{"kind":"...","text":"..."}';
+    const r = await window.XHS.ai(prompt, { json: true, temperature: 0.95 });
+    const obj = Array.isArray(r) ? r[0] : r;
+    if (!obj || !obj.text) throw new Error('空进展');
+    let kind = WAVE_KINDS.indexOf(obj.kind) >= 0 ? obj.kind : 'scene';
+    if (!waveAllowed(h, kind)) kind = localWave(h).kind;
+    return { kind: kind, text: String(obj.text).trim().slice(0, 120) };
+  }
+
+  // 现实里通报/反转/梗化各自只会出现一次，现场和回应可以有多轮
+  const WAVE_ONCE = { official: true, reversal: true, meme: true, aftermath: true };
+
+  function waveAllowed(h, kind) {
+    const used = (h.waves || []).filter(function (w) { return w.kind === kind; }).length;
+    if (WAVE_ONCE[kind]) return used === 0;
+    return used < 2;
+  }
+
+  function localWave(h) {
+    let prefs;
+    if (h.stage === 'breaking') prefs = ['scene', 'response', 'scene'];
+    else if (h.stage === 'rising') prefs = ['scene', 'response', 'response'];
+    else if (h.stage === 'peak') prefs = ['official', 'reversal', 'meme', 'response'];
+    else prefs = ['aftermath', 'meme', 'official'];
+    const ok = prefs.filter(function (k) { return waveAllowed(h, k); });
+    const kind = ok.length ? pick(ok) : 'scene';
+    const pool = (WAVE_LOCAL[kind] || []).filter(function (t) {
+      return !(h.waves || []).some(function (w) { return w.text === t; });
+    });
+    return { kind: kind, text: pick(pool.length ? pool : WAVE_LOCAL[kind]) };
+  }
+
+  // 让热搜（词条）跟着事件走：主词条 + 有进展时冒出的衍生词条
+  function topicKeywords(h) {
+    const base = h.title;
+    const keyWave = (h.waves || []).slice().reverse().find(function (w) {
+      return w.kind === 'official' || w.kind === 'reversal' || w.kind === 'meme';
+    });
+    if (!keyWave || h.heat < 45 || !chance(0.55)) return [base];
+    const suffix = { official: ' 官方回应', reversal: ' 反转', meme: ' 梗' }[keyWave.kind];
+    return [base, base + suffix];
+  }
+
+  /* ---- 讨论：围绕热点生成的帖子 ---- */
+
+  const STANCE_LOCAL = {
+    bystander: ['刚刷到{T}，评论区已经吵起来了，我先搬个凳子。', '一晚上都在刷{T}，比追剧还上头。', '早上起来发现{T}已经刷屏了，我错过了什么？'],
+    empathy: ['看到{T}真的有点难受，换成谁都受不了吧。', '{T}里最让人无语的是，明明可以好好解决。', '不敢想当事人现在什么心情，{T}这种事落到谁身上都难。'],
+    doubt: ['{T}这个说法我是不太信的，细节对不上，等一个解释。', '又来？{T}这种事每次都是先骂再说，最后打脸的有几个。', '只有一张截图就敢下结论，{T}的评论区真是越来越离谱。'],
+    rational: ['关于{T}，别急着站队，现在流出来的东西都只有一面。', '{T}真正该问的是流程为什么能出这种问题，而不是骂某个人。', '看了半天{T}，事实部分其实只有几句话，剩下全是情绪。'],
+    meme: ['{T}已经被做成表情包了，传得比事情本身快多了。', '笑死，{T}的梗图比事件本身有信息量。', '现在群里发{T}的表情包已经不用解释了。'],
+    insider: ['作为{T}的当事人之一，我只想说一句：不是你们想的那样。', '就住在那附近，{T}之后整条街都在议论。', '做这行的说一句，{T}背后的问题比表面复杂得多。']
+  };
+  const STANCE_NAME = { bystander: '围观', empathy: '共情', doubt: '质疑', rational: '理性', meme: '玩梗', insider: '当事人' };
+
+  function stancePool(h) {
+    const pool = ['bystander', 'bystander', 'empathy', 'doubt', 'rational', 'meme'];
+    if (h.stage === 'breaking') pool.push('doubt', 'bystander');
+    if (h.stage === 'peak') pool.push('empathy', 'doubt', 'meme');
+    if (h.stage === 'cooling') pool.push('rational', 'meme');
+    if (chance(0.35)) pool.push('insider');
+    return pool;
+  }
+
+  // 帖子里提到事件时用「核心那半句」：整句标题塞进句子中间会读着别扭
+  function shortTopic(title) {
+    const t = String(title || '').replace(/[「」"“”]/g, '').split(/[，,。；;（(]/)[0].trim();
+    return t.length > 16 ? t.slice(0, 16) : t;
+  }
+
+  async function aiPostsForTopic(h, n) {
+    const ctx = buildWorldEventContext();
+    const chars = activeCharacters();
+    const wave = (h.waves[h.waves.length - 1] || {}).text || '';
+    const prompt =
+      '社交平台内容模拟。\n\n' + ctx + '\n\n' +
+      '【当前热点】' + h.title + '（' + h.category + '）\n背景：' + (h.summary || '') + '\n最新进展：' + wave + '\n\n' +
+      '【任务】生成 ' + n + ' 条围绕这个热点的帖子。要求：\n' +
+      '1. 立场必须分散，从这些里选：围观、共情、质疑、理性分析、玩梗、当事人视角、本地人、行业内。\n' +
+      '2. 每条 25~90 字，口语化，像真人随手发的，要有具体细节。\n' +
+      '3. 作者优先用「参与角色」里的名字，不够就用普通网友昵称。\n' +
+      '4. 不要每条都在复述事件，要有人只是在吐槽、有人只关心某个细节。\n\n' +
+      '【输出】只输出 JSON 数组：[{"author":"昵称","content":"正文","stance":"围观|共情|质疑|理性|玩梗|当事人|本地人|行业内"}]';
+    const arr = await window.XHS.ai(prompt, { json: true, temperature: 1 });
+    if (!Array.isArray(arr)) throw new Error('格式不对');
+    return arr.slice(0, n).map(function (it) {
+      const name = String(it.author || pick(['网友', '路过的人', '一个旁观者'])).trim();
+      const ch = (S().characters || []).find(function (c) { return c.name === name; });
+      return {
+        authorId: ch ? ch.id : '',
+        authorName: name,
+        authorAvatar: ch ? (ch.avatar || '') : '',
+        content: String(it.content || '').trim(),
+        stance: it.stance || ''
+      };
+    }).filter(function (p) { return p.content; });
+  }
+
+  function localPostsForTopic(h, n) {
+    const chars = activeCharacters();
+    const out = [];
+    const pool = stancePool(h);
+    for (let i = 0; i < n; i++) {
+      const stance = pick(pool);
+      const tpl = pick(STANCE_LOCAL[stance]);
+      const useChar = chars.length && chance(0.55);
+      const ch = useChar ? pick(chars) : null;
+      const name = ch ? ch.name : pick(['橘子汽水', '今晚不下雨', '小陈同学', '阿May', '巷口那家', '三点半', '路过的风', '不吃香菜']);
+      out.push({
+        authorId: ch ? ch.id : '',
+        authorName: name,
+        authorAvatar: ch ? (ch.avatar || '') : '',
+        content: tpl.replace(/\{T\}/g, shortTopic(h.title)),
+        stance: STANCE_NAME[stance] || ''
+      });
+    }
+    return out;
+  }
+
+  function attachPosts(h, list) {
+    const now = Date.now();
+    list.forEach(function (p, i) {
+      const cat = (h.category === '娱乐' || h.category === '影视综艺')
+        ? (chance(0.6) ? 'gossip' : 'recommended')
+        : 'recommended';
+      const post = {
+        id: 'p_' + window.generateUniqueId(),
+        authorId: p.authorId || '',
+        authorName: p.authorName,
+        authorAvatar: p.authorAvatar || '',
+        content: p.content,
+        tag: shortTopic(h.title) || h.title,
+        topicId: h.id,
+        category: cat,
+        stance: p.stance || '',
+        timestamp: now - i * 1000 * 30,
+        likes: Math.round((h.heat / 100) * (200 + Math.random() * 800)) + 5,
+        views: Math.round((h.heat / 100) * (4000 + Math.random() * 12000)) + 200,
+        liked: false,
+        comments: []
+      };
+      S().posts.unshift(post);
+      h.postIds.push(post.id);
+      // 同一话题的帖子也被塞进热搜详情页
+    });
+    // 帖子过多时砍掉最旧的，避免 localStorage 撑爆
+    if (S().posts.length > 320) S().posts.length = 320;
+  }
+
+  // 事件卡：新话题诞生、或出现反转这种关键节点才发，避免整屏都是「世界事件」
+  function publishTopicCard(h, wave, isNew) {
+    if (!h) return;
+    if (!isNew && (!wave || wave.kind !== 'reversal')) return;
+    const text = isNew
+      ? ('【' + h.category + '】' + h.title + (h.summary ? '\n' + h.summary : ''))
+      : ('【' + (WORLD_STAGE_LABEL[h.stage] || '进展') + '】' + shortTopic(h.title) + '：' + wave.text);
+    S().posts.unshift({
+      id: 'we_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      authorName: '世界事件',
+      authorAvatar: '',
+      isWorldEvent: true,
+      topicId: h.id,
+      content: text,
+      tag: shortTopic(h.title) || h.title,
+      category: 'recommended',
+      timestamp: Date.now(),
+      likes: 0, comments: [], shares: 0
+    });
+    if (S().posts.length > 320) S().posts.length = 320;
+  }
+
+  /* ---- 热搜榜：由存活热点驱动 ---- */
+
+  function stageBadge(h) {
+    if (h.stage === 'breaking') return '新';
+    if (h.heat >= 92) return '爆';
+    if (h.heat >= 82) return '沸';
+    if (h.heat >= 66) return '热';
+    if (h.stage === 'cooling') return '落';
+    return '荐';
+  }
+
+  function syncTrends() {
+    const list = activeTopics().slice().sort(function (a, b) { return b.heat - a.heat; });
+    const out = [];
+    list.forEach(function (h) {
+      const badge = stageBadge(h);
+      topicKeywords(h).forEach(function (kw, i) {
+        const heatVal = i === 0 ? h.heat : h.heat * (0.35 + Math.random() * 0.25);
+        out.push({
+          id: 't_' + window.generateUniqueId(),
+          category: h.category,
+          keyword: kw,
+          heat: (heatVal * 1.6).toFixed(1) + ' 万',
+          heatValue: heatVal,
+          topicId: h.id,
+          badge: i === 0 ? badge : '荐'
+        });
+      });
+    });
+    S().trends = out.sort(function (a, b) { return b.heatValue - a.heatValue; }).slice(0, 12);
+  }
+
+  /* ---- 主循环 ---- */
+
+  function setupWorldEvent() {
+    if (worldTimer) { clearTimeout(worldTimer); worldTimer = null; }
+    if (!S().settings.worldEvent) return;
+    worldTimer = setTimeout(function loop() {
+      worldTimer = setTimeout(loop, WORLD_TICK);
+      worldTick(false);
+    }, WORLD_TICK);
+  }
+
+  async function worldTick(manual) {
     if (!manual && !S().settings.worldEvent) return;
     if (!manual && document.visibilityState && document.visibilityState !== 'visible') return;
     if (XHS._worldEventing) return;
+    ensureWorldState();
     XHS._worldEventing = true;
+    const hadWorld = !!worldviewFor('recommended') || !!worldviewFor('gossip') || !!worldviewFor('following');
+
     try {
-      const ctx = buildWorldEventContext();
-      const prompt = '你是「世界事件运转引擎」。请基于下面的世界设定，写一条「这个世界里刚刚发生的事」，' +
-        '像一条突发新闻/目击播报，具体、有画面感、能推动剧情，20~60 字，只输出事件正文，不要标题、不要解释。\n\n' +
-        (ctx || '（一个当代都市世界，人物众多，关系复杂）');
-      let text = '';
-      try {
-        if (window.XHS.apiReady) {
-          const res = await window.XHS.ai(prompt + '\n【输出】只输出事件正文这段中文，不要 JSON、不要引号。', { temperature: 0.9 });
-          if (typeof res === 'string') text = res;
-          else if (res && typeof res.content === 'string') text = res.content;
-          else if (res && typeof res.text === 'string') text = res.text;
+      S().settings.worldTickAt = Date.now();
+      let aiCalls = 0;
+      const active = activeTopics();
+
+      // 1) 现有热点演化：先把热度推进一格，再决定要不要长出新进展
+      active.forEach(function (h) { advanceHeat(h); });
+      const evolving = active.filter(function (h) { return h.stage !== 'ended'; })
+        .sort(function (a, b) { return b.heat - a.heat; })[0];
+
+      if (evolving) {
+        const growProb = { breaking: 0.55, rising: 0.8, peak: 0.75, cooling: 0.3 }[evolving.stage] || 0.3;
+        if (chance(growProb)) {
+          let wave = null;
+          if (window.XHS.apiReady && aiCalls < 1 && chance(0.62)) {
+            try { wave = await aiWave(evolving); aiCalls++; } catch (e) { wave = null; }
+          }
+          if (!wave) wave = localWave(evolving);
+          wave.ts = Date.now();
+          evolving.waves.push(wave);
+          if (evolving.waves.length > 12) evolving.waves.shift();
+          evolving.updatedAt = wave.ts;
+          // 现实里反转和通报会把热度顶回去（但顶不过这件事件的影响力上限）
+          const cap = clamp((evolving.scope || 55) + 10, 30, 99);
+          if (wave.kind === 'reversal') { evolving.heat = clamp(evolving.heat + 18, 20, cap); evolving.stage = 'rising'; evolving.peakTicks = 0; }
+          if (wave.kind === 'official') { evolving.heat = clamp(evolving.heat + 7, 20, cap); }
+          if (wave.kind === 'meme') { evolving.heat = clamp(evolving.heat + 4, 10, cap); }
+          publishTopicCard(evolving, wave, false);
         }
-      } catch (e) { /* 用下面的本地兜底 */ }
-      if (!text) {
-        const fallback = [
-          '就在刚才，圈子里传出一条消息，几个当事人陆续开始回应，气氛一下子热闹起来。',
-          '有人在某处撞见了一幕意外场景，照片还没发出来，讨论已经先炸开了锅。',
-          '一条新线索浮出水面，原本不相干的几个人，似乎都被卷了进来。',
-          '夜里的一点动静惊动了周围的人，第二天一早，说法已经传得五花八门。'
-        ];
-        text = fallback[Math.floor(Math.random() * fallback.length)];
       }
-      text = String(text).replace(/^[\s"“”]+|[\s"“”]+$/g, '').slice(0, 200);
-      S().posts.unshift({
-        id: 'we_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-        authorName: '世界事件',
-        authorAvatar: '',
-        isWorldEvent: true,
-        content: text,
-        category: 'recommended',
-        timestamp: Date.now(),
-        likes: 0, comments: [], shares: 0
-      });
+
+      // 2) 孵化新热点：世界空闲时更容易冒出新事
+      const alive = activeTopics().length;
+      const spawnProb = alive === 0 ? 1 : (alive < 3 ? 0.55 : (alive < WORLD_MAX_ACTIVE ? 0.28 : 0.08));
+      if (alive < WORLD_MAX_ACTIVE && chance(spawnProb)) {
+        let seed = null;
+        if (window.XHS.apiReady && aiCalls < 2 && chance(0.7)) {
+          try { seed = await aiTopicSeed(); aiCalls++; } catch (e) { seed = null; }
+        }
+        if (!seed) seed = localTopicSeed();
+        const h = spawnTopic(seed);
+        publishTopicCard(h, null, true);
+      }
+      // 3) 围绕热点讨论：热度越高越可能有人发帖，立场分散
+      const hot = activeTopics().sort(function (a, b) { return b.heat - a.heat; }).slice(0, 3);
+      if (hot.length) {
+        const weights = hot.map(function (h) { return h.heat; });
+        const total = weights.reduce(function (a, b) { return a + b; }, 0);
+        let r = Math.random() * total, idx = 0;
+        for (let i = 0; i < hot.length; i++) { r -= weights[i]; if (r <= 0) { idx = i; break; } }
+        const target = hot[idx];
+        const discussProb = { breaking: 0.5, rising: 0.85, peak: 1, cooling: 0.4 }[target.stage] || 0.4;
+        if (chance(discussProb)) {
+          const n = target.stage === 'peak' ? 2 + (chance(0.5) ? 1 : 0) : (1 + (chance(0.45) ? 1 : 0));
+          let list = null;
+          if (window.XHS.apiReady && aiCalls < 2 && chance(0.75)) {
+            try { list = await aiPostsForTopic(target, n); aiCalls++; } catch (e) { list = null; }
+          }
+          if (!list || !list.length) list = localPostsForTopic(target, n);
+          attachPosts(target, list);
+        }
+      }
+
+      // 4) 收尾清理 + 榜单同步
+      S().worldTopics = (S().worldTopics || []).filter(function (t, i) { return i < 30; });
+      syncTrends();
       await persist();
       renderTimeline(true);
-      if (manual) toast('世界事件已推进');
+      renderTrends();
+      if (manual) {
+        const t = activeTopics()[0];
+        toast(hadWorld ? (t ? '世界推进了一格：' + t.title : '世界推进了一格') : '还没有设置世界观，先用默认现代都市推演');
+      }
     } catch (e) {
-      console.warn('[xhs] 世界事件推进失败', e);
-      if (manual) toast('世界事件推进失败，请稍后再试');
+      console.warn('[xhs] 世界运转失败', e);
+      if (manual) toast('世界推进失败，请稍后再试');
     } finally {
       XHS._worldEventing = false;
     }
   }
 
-  function toggleWorldEventEngine() {
+  // 离线补齐：关掉页面这段时间世界也在变（只算热度衰减，不花钱调 AI）
+  function catchUpWorld() {
+    ensureWorldState();
+    const last = S().settings.worldTickAt || 0;
+    if (!last || !S().settings.worldEvent) { S().settings.worldTickAt = Date.now(); return 0; }
+    const ticks = Math.min(12, Math.floor((Date.now() - last) / WORLD_TICK));
+    if (ticks <= 0) return 0;
+    const active = activeTopics();
+    for (let i = 0; i < ticks; i++) {
+      active.forEach(function (h) { advanceHeat(h); });
+    }
+    // 世界不会停在原地：回来时如果热搜全空了，就让一件新事开始
+    if (!activeTopics().length) {
+      const h = spawnTopic(localTopicSeed());
+      if (h) publishTopicCard(h, null, true);
+    }
+    S().settings.worldTickAt = Date.now();
+    syncTrends();
+    return ticks;
+  }
+
+  async function toggleWorldEventEngine() {
     const t = document.getElementById('xhsWorldEventToggle');
     S().settings.worldEvent = !!(t && t.checked);
-    persist();
-    setupWorldEvent();
-    toast(S().settings.worldEvent ? '世界事件已开始自动运转' : '已停止世界事件运转');
-    if (S().settings.worldEvent && !S().posts.some(function (p) { return p.isWorldEvent; })) {
-      setTimeout(function () { runWorldEvent(true); }, 500);
+    ensureWorldState();
+    if (S().settings.worldEvent && !worldviewFor('recommended') && !worldviewFor('gossip') && !worldviewFor('following')) {
+      toast('还没有选择世界观，世界会按默认现代都市运转');
     }
+    S().settings.worldTickAt = Date.now();
+    await persist();
+    setupWorldEvent();
+    toast(S().settings.worldEvent ? '世界开始运转：热点会自己发酵、反转、冷却' : '已停止世界运转');
+    if (S().settings.worldEvent && !activeTopics().length) {
+      setTimeout(function () { worldTick(true); }, 500);
+    }
+  }
+
+  function worldTickNow() { worldTick(true); }
+  function resetWorld() {
+    S().worldTopics = [];
+    S().trends = [];
+    persist();
+    renderTrends();
+    renderTimeline(true);
+    toast('已清空世界热点');
   }
 
   /* ============================ 世界观 / 规则 / 角色 ============================ */
@@ -1924,6 +2598,17 @@
       await persist();
     }
 
+    // 世界在页面关着的时候也在走：先按离线时长补齐衰减，再同步榜单
+    ensureWorldState();
+    if (S().settings.worldEvent) {
+      const ticks = catchUpWorld();
+      if (ticks > 0) syncTrends();
+      // 刚打开还没有任何在跑的热点：立刻推一步，别让用户等两分钟看空榜
+      if (!activeTopics().length) setTimeout(function () { worldTick(true); }, 900);
+    } else if (activeTopics().length) {
+      syncTrends();
+    }
+
     renderTimeline(true);
     renderTrends();
     bindProfileTabs();
@@ -1995,6 +2680,10 @@
     toggleXhsAnonymity: toggleXhsAnonymity,
     toggleXhsAutoPost: toggleXhsAutoPost,
     toggleWorldEventEngine: toggleWorldEventEngine,
+    worldTickNow: worldTickNow,
+    resetWorld: resetWorld,
+    generateTopicDiscussion: generateTopicDiscussion,
+    renderWorldTopicDetail: renderWorldTopicDetail,
     openXhsSettingsModal: openXhsSettingsModal,
     closeXhsSettingsModal: closeXhsSettingsModal,
     saveXhsWorldviewSettings: saveXhsWorldviewSettings,

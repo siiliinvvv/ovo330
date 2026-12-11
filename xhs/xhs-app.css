@@ -2093,7 +2093,7 @@
   border-left: 3px solid #ff9d2e;
 }
 #xhs-app .post-world-event .post-author-name::after {
-  content: '· 世界事件';
+  content: '· 实时';
   color: #e8871a;
   font-size: 11px;
   font-weight: 500;
@@ -2103,3 +2103,150 @@
   background: linear-gradient(90deg, #3a2e1a 0%, #2a2620 100%);
   border-left-color: #ff9d2e;
 }
+
+/* ===== 世界运转：热搜标签 / 事件时间线 ===== */
+#xhs-app .trend-badge {
+  display: inline-block;
+  min-width: 16px;
+  height: 16px;
+  line-height: 16px;
+  padding: 0 4px;
+  margin-right: 5px;
+  border-radius: 4px;
+  background: #ff2442;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  vertical-align: 1px;
+}
+#xhs-app .featured-trend-overlay .trend-badge {
+  background: rgba(255, 255, 255, .92);
+  color: #ff2442;
+}
+#xhs-app .we-card {
+  margin: 10px 12px 4px;
+  padding: 14px 14px 12px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid #f0f0f0;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .035);
+}
+#xhs-app .we-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #888;
+}
+#xhs-app .we-cat {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #fff1f3;
+  color: #ff2442;
+  font-weight: 600;
+}
+#xhs-app .we-stage {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #f2f4f7;
+  color: #5b6472;
+}
+#xhs-app .we-heat { margin-left: auto; color: #ff7a00; font-weight: 600; }
+#xhs-app .we-title {
+  margin-top: 9px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #1a1a1a;
+}
+#xhs-app .we-summary {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #666;
+}
+#xhs-app .we-bar {
+  margin-top: 10px;
+  height: 4px;
+  border-radius: 2px;
+  background: #f2f2f2;
+  overflow: hidden;
+}
+#xhs-app .we-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #ffb26b, #ff2442);
+  transition: width .4s ease;
+}
+#xhs-app .we-sub {
+  margin: 16px 14px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #999;
+  letter-spacing: .3px;
+}
+#xhs-app .we-timeline {
+  margin: 0 12px;
+  padding: 4px 12px 8px;
+  border-radius: 14px;
+  background: #fafafa;
+}
+#xhs-app .we-step {
+  position: relative;
+  padding: 10px 0 10px 18px;
+}
+#xhs-app .we-step + .we-step { border-top: 1px dashed #ececec; }
+#xhs-app .we-dot {
+  position: absolute;
+  left: 2px;
+  top: 16px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff2442;
+  box-shadow: 0 0 0 3px #ffe9ec;
+}
+#xhs-app .we-step:first-child .we-dot { background: #ff2442; }
+#xhs-app .we-step:not(:first-child) .we-dot { background: #c9ced6; box-shadow: 0 0 0 3px #f0f2f5; }
+#xhs-app .we-step-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+#xhs-app .we-kind {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ff2442;
+}
+#xhs-app .we-time { font-size: 11px; color: #aaa; }
+#xhs-app .we-text {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #333;
+}
+#xhs-app .we-empty {
+  margin: 0 12px 20px;
+  padding: 22px 16px;
+  border-radius: 14px;
+  background: #fafafa;
+  text-align: center;
+  font-size: 13px;
+  color: #999;
+  line-height: 2;
+}
+#xhs-app .we-empty .xhs-empty-btn { margin-top: 4px; }
+
+#phone-screen.dark-mode #xhs-app .we-card { background: #1f1f22; border-color: #2e2e33; box-shadow: none; }
+#phone-screen.dark-mode #xhs-app .we-title { color: #f2f2f2; }
+#phone-screen.dark-mode #xhs-app .we-summary { color: #a8a8ad; }
+#xhs-app .we-bar { }
+#phone-screen.dark-mode #xhs-app .we-bar { background: #333338; }
+#phone-screen.dark-mode #xhs-app .we-timeline,
+#phone-screen.dark-mode #xhs-app .we-empty { background: #232326; }
+#phone-screen.dark-mode #xhs-app .we-step + .we-step { border-top-color: #333338; }
+#phone-screen.dark-mode #xhs-app .we-text { color: #d9d9dd; }
+#phone-screen.dark-mode #xhs-app .we-cat { background: #3a2226; }
+#phone-screen.dark-mode #xhs-app .we-stage { background: #2c2c31; color: #b7bcc4; }

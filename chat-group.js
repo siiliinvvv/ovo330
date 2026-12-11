@@ -24,6 +24,7 @@
 
   var MODE_KEY = 'ovoii_chat_group_mode';
   var COLLAPSE_KEY = 'ovoii_chat_group_collapsed';
+  var STORIES_KEY = 'ovoii_chat_stories';
   var MODES = ['all', 'group', 'role'];
 
   var mode = 'all';
@@ -31,6 +32,8 @@
   var applyTimer = null;
   var storyTimer = null;
   var collapsed = {};
+  var lastSig = '';           // 上次渲染的结构签名：没变就不重建，避免每次新消息整屏重排
+  var lastModeKey = null;     // 上次渲染用的模式，用于判断切换后是否回到顶部
 
   var meta = null;              // chatId -> { id, name, isGroup, ts, pinned, avatar, group }
   var metaAt = 0;
@@ -60,7 +63,9 @@
         'position:-webkit-sticky;position:sticky;top:0;z-index:6;flex:0 0 auto;}',
       '#messages-view > #chat-ui-header .chat-ui-sticky{background:var(--secondary-bg,#f7f7f7);}',
       '@media (min-width:1024px){#messages-view > #chat-ui-header{padding-top:62px;}}',
-      '#chat-ui-header .chat-stories{display:flex;gap:14px;overflow-x:auto;padding:12px 15px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}',
+      // 头像栏固定预留行高：头像晚一步渲染也不会把下面的搜索框/标签顶下去
+      '#chat-ui-header .chat-stories{display:flex;gap:14px;overflow-x:auto;padding:12px 15px 10px;min-height:90px;box-sizing:border-box;scrollbar-width:none;-webkit-overflow-scrolling:touch;}',
+      '#chat-ui-header .chat-stories[data-empty="1"]{visibility:hidden;}',
       '#chat-ui-header .chat-stories::-webkit-scrollbar{display:none;}',
       '#chat-ui-header .chat-story{flex:0 0 52px;width:52px;text-align:center;cursor:pointer;}',
       '#chat-ui-header .chat-story-avatar{position:relative;width:48px;height:48px;margin:0 auto;}',
@@ -183,7 +188,8 @@
 
     function done(val) {
       meta = val || {};
-      metaAt = Date.now();
+      // 空结果（数据库被别的标签页占着、还没写完）只缓存 1.5 秒就重读
+      metaAt = Object.keys(meta).length ? Date.now() : Date.now() - 2500;
       loading = false;
       var list = waiting.slice();
       waiting.length = 0;
@@ -260,6 +266,65 @@
 
   var STORY_LIMIT = 5;
 
+  // 头像栏先画缓存：进消息页的第一帧就有头像，头部高度不会晚一步撑开（这也是「闪一下」的主要来源）
+  function paintStories(out) {
+    var box = $('#chat-stories');
+    if (!box) return;
+    out = (out || []).slice(0, STORY_LIMIT);
+    box.innerHTML = '';
+    box.setAttribute('data-empty', out.length ? '0' : '1');
+    // 注意：这里不能用 display:none 收起整行——行高塌了会把下面的搜索框/标签整体上移，
+    // 看起来就是「进消息页闪一下」。空的时候只隐藏内容，位置一直留着。
+    box.style.display = '';
+    out.forEach(function (it) {
+      var s = document.createElement('div');
+      s.className = 'chat-story';
+      var av = document.createElement('div');
+      av.className = 'chat-story-avatar';
+      var img = document.createElement('img');
+      img.src = it.avatar || 'assets/demo/avatar-a.svg';
+      img.alt = '';
+      av.appendChild(img);
+      var plus = document.createElement('span');
+      plus.className = 'chat-story-add';
+      plus.textContent = '+';
+      av.appendChild(plus);
+      var nm = document.createElement('span');
+      nm.className = 'chat-story-name';
+      nm.textContent = it.name;
+      s.appendChild(av);
+      s.appendChild(nm);
+      s.addEventListener('click', function () { openChatById(it.id); });
+      box.appendChild(s);
+    });
+  }
+
+  function readStoryCache() {
+    try {
+      var arr = JSON.parse(localStorage.getItem(STORIES_KEY) || '[]');
+      return Array.isArray(arr) ? arr.filter(function (x) { return x && x.name; }) : [];
+    } catch (e) { return []; }
+  }
+
+  function writeStoryCache(out) {
+    try { localStorage.setItem(STORIES_KEY, JSON.stringify(out.slice(0, STORY_LIMIT))); } catch (e) {}
+  }
+
+  // 同步兜底：直接读已渲染的会话行，第一帧就能把头像填上，不用等 IndexedDB
+  function storiesFromDom() {
+    return $$('#chat-list .chat-list-item').filter(function (el) {
+      return !$('.group-tag', el);
+    }).slice(0, STORY_LIMIT).map(function (el) {
+      var img = $('.avatar', el);
+      var nameEl = $('.name', el);
+      return {
+        id: el.getAttribute('data-chat-id'),
+        name: nameEl ? nameEl.textContent.trim() : '',
+        avatar: img ? (img.getAttribute('src') || img.style.backgroundImage.replace(/^url\(["']?|["']?\)$/g, '')) : ''
+      };
+    }).filter(function (it) { return it.name; });
+  }
+
   function renderStories() {
     var box = $('#chat-stories');
     if (!box) return;
@@ -282,7 +347,9 @@
 
       // 会话数据还没写入时，退回列表前 5 条（列表本身就是最近聊天顺序）
       if (!out.length) {
-        out = $$('#chat-list .chat-list-item').slice(0, STORY_LIMIT).map(function (el) {
+        out = $$('#chat-list .chat-list-item').filter(function (el) {
+          return !$('.group-tag', el);
+        }).slice(0, STORY_LIMIT).map(function (el) {
           var img = $('.avatar', el);
           var nameEl = $('.name', el);
           return {
@@ -293,29 +360,14 @@
         }).filter(function (it) { return it.name; });
       }
 
-      box.innerHTML = '';
-      box.style.display = out.length ? '' : 'none';
-      out.forEach(function (it) {
-        var s = document.createElement('div');
-        s.className = 'chat-story';
-        var av = document.createElement('div');
-        av.className = 'chat-story-avatar';
-        var img = document.createElement('img');
-        img.src = it.avatar || 'assets/demo/avatar-a.svg';
-        img.alt = '';
-        av.appendChild(img);
-        var plus = document.createElement('span');
-        plus.className = 'chat-story-add';
-        plus.textContent = '+';
-        av.appendChild(plus);
-        var nm = document.createElement('span');
-        nm.className = 'chat-story-name';
-        nm.textContent = it.name;
-        s.appendChild(av);
-        s.appendChild(nm);
-        s.addEventListener('click', function () { openChatById(it.id); });
-        box.appendChild(s);
-      });
+      // 结果没变就别重画，避免头像栏每次进页面都闪一下；
+      // 读到空结果时也别清空上一次的头像（数据库连接被占用的那几秒会读不到）
+      var sig = JSON.stringify(out);
+      if (box.dataset.sig === sig) return;
+      if (!out.length && box.dataset.sig && box.dataset.sig !== '[]') return;
+      box.dataset.sig = sig;
+      paintStories(out);
+      if (out.length) writeStoryCache(out);
     });
   }
 
@@ -329,6 +381,20 @@
 
   /* ---------------- 搜索过滤 ---------------- */
 
+  // 群聊是多角色会话，不算「单个好友」
+  function isGroupItem(el, map) {
+    var m = (map || {})[el.getAttribute('data-chat-id')];
+    if (m) return !!m.isGroup;
+    return !!$('.group-tag', el);
+  }
+
+  // 当前模式是否允许这个会话出现（分组模式由容器归属决定，全部可见）
+  function modeAllows(el, map) {
+    if (mode === 'role') return true;
+    var g = isGroupItem(el, map);
+    return mode === 'group' ? g : !g;
+  }
+
   function applySearch() {
     var input = $('#chat-ui-search');
     var list = $('#chat-list');
@@ -337,12 +403,7 @@
     var map = meta || {};
     $$('.chat-list-item', list).forEach(function (el) {
       var okQ = !q || el.textContent.toLowerCase().indexOf(q) >= 0;
-      var okMode = true;
-      if (mode === 'group') {
-        var m = map[el.getAttribute('data-chat-id')];
-        okMode = m ? !!m.isGroup : !!$('.group-tag', el);
-      }
-      el.style.display = (okQ && okMode) ? '' : 'none';
+      el.style.display = (okQ && modeAllows(el, map)) ? '' : 'none';
     });
     $$('.chat-group-container', list).forEach(function (g) {
       if (!q) { g.style.display = ''; return; }
@@ -394,15 +455,25 @@
     return items;
   }
 
-  function applyMode() {
+  function applyMode(force) {
     if (applying) return;
     var list = $('#chat-list');
     if (!list) return;
 
     loadMeta(function (map) {
       var items = $$('.chat-list-item', list);
-      if (!items.length) return;
+      if (!items.length) {
+        // 会话被清空：把自定义分组的外壳一起收拾干净，别留下空分组头
+        $$('.chat-group-container', list).forEach(function (n) { n.parentNode.removeChild(n); });
+        lastSig = '';
+        return;
+      }
       sortItems(items, map);
+
+      // 结构没变（同模式下顺序一样）就不重建：避免每条新消息都整屏重排闪一下
+      var sig = mode + '|' + items.map(function (el) { return el.getAttribute('data-chat-id'); }).join(',');
+      if (!force && sig === lastSig) { applySearch(); return; }
+      lastSig = sig;
 
       // 原生「加载更早的会话」等附加节点：重建后放回列表末尾
       var extras = [];
@@ -414,46 +485,62 @@
 
       // 重建前记住滚动位置：清空子节点会让滚动高度归零，不还原就会「跳回顶部」
       var scroller = $('#messages-view');
-      var keepTop = scroller ? scroller.scrollTop : 0;
+      var switching = lastModeKey !== mode;
+      var keepTop = (switching || !scroller) ? 0 : scroller.scrollTop;
 
       applying = true;
-      while (list.firstChild) list.removeChild(list.firstChild);
 
-      if (mode === 'group') {
-        // 群聊视图：所有会话节点都留在列表里，非群聊只是隐藏，切换回来不会丢数据
-        items.forEach(function (el) { list.appendChild(el); });
-        var groups = items.filter(function (el) { return (map[el.getAttribute('data-chat-id')] || {}).isGroup; });
-        // 旧数据没有 isGroup 字段时，退回原生「群聊」角标判断
-        if (!groups.length) groups = items.filter(function (el) { return !!$('.group-tag', el); });
-        if (!groups.length) {
-          var hint = document.createElement('div');
-          hint.className = 'cg-empty';
-          hint.textContent = '还没有群聊会话';
-          list.appendChild(hint);
-        }
-      } else if (mode === 'role') {
+      // 先在文档碎片里拼好，再一次性换掉，中间不会出现「空列表」的一帧
+      var frag = document.createDocumentFragment();
+
+      if (mode === 'role') {
         var buckets = {}, order = [];
         items.forEach(function (el) {
           var m = map[el.getAttribute('data-chat-id')] || {};
-          var key = m.group || '未分组';
+          // 群聊不是单个角色：统一收进「群聊」分组，不混进角色分组
+          var key = isGroupItem(el, map) ? '群聊' : (m.group || '未分组');
           if (!buckets[key]) { buckets[key] = []; order.push(key); }
           buckets[key].push(el);
         });
-        var names = order.filter(function (k) { return k !== '未分组'; }).sort(function (a, b) {
+        var names = order.filter(function (k) { return k !== '未分组' && k !== '群聊'; }).sort(function (a, b) {
           return a.localeCompare(b, 'zh-CN');
         });
+        if (buckets['群聊']) names.push('群聊');
         if (buckets['未分组']) names.push('未分组');
         names.forEach(function (name) {
           var arr = buckets[name];
           var c = makeContainer(name, arr.length);
-          arr.forEach(function (el) { c.content.appendChild(el); });
-          list.appendChild(c.box);
+          arr.forEach(function (el) { el.style.display = ''; c.content.appendChild(el); });
+          frag.appendChild(c.box);
         });
       } else {
-        items.forEach(function (el) { list.appendChild(el); });
+        var shown = 0;
+        items.forEach(function (el) {
+          var ok = modeAllows(el, map);
+          // 立刻写 display，别等 applySearch 的 60ms 之后再关：那一瞬间会看到不该出现的会话冒出来
+          el.style.display = ok ? '' : 'none';
+          if (ok) shown++;
+          frag.appendChild(el);
+        });
+        if (mode === 'group' && !shown) {
+          var h1 = document.createElement('div');
+          h1.className = 'cg-empty';
+          h1.textContent = '还没有群聊会话';
+          frag.appendChild(h1);
+        }
+        if (mode === 'all' && !shown) {
+          var h2 = document.createElement('div');
+          h2.className = 'cg-empty';
+          h2.textContent = '还没有好友会话';
+          frag.appendChild(h2);
+        }
       }
 
-      extras.forEach(function (n) { list.appendChild(n); });
+      extras.forEach(function (n) { frag.appendChild(n); });
+      list.textContent = '';
+      list.appendChild(frag);
+      lastModeKey = mode;
+      applySearch();
 
       if (scroller) {
         scroller.scrollTop = keepTop;
@@ -502,6 +589,14 @@
     try { collapsed = JSON.parse(localStorage.getItem(COLLAPSE_KEY) || '{}') || {}; } catch (e) { collapsed = {}; }
 
     injectUi();
+    // 第一帧就把头像栏填上：先缓存，再退回已渲染的会话行，最后才等数据库
+    var seed = readStoryCache();
+    if (!seed.length) seed = storiesFromDom();
+    if (seed.length) {
+      paintStories(seed);
+      var box = $('#chat-stories');
+      if (box) box.dataset.sig = JSON.stringify(seed);
+    }
     updateTabs();
 
     var list = $('#chat-list');
@@ -541,7 +636,7 @@
 
   window.chatGroup = {
     setMode: setMode,
-    reload: function () { metaAt = 0; applyMode(); },
+    reload: function () { metaAt = 0; lastSig = ''; applyMode(true); },
     applySearch: applySearch,
     stories: renderStories
   };
