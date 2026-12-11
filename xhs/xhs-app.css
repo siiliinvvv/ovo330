@@ -1893,8 +1893,8 @@
 /* 通知页导航栏 */
 #xhs-app #xhsNotificationsView .nav-bar { position: relative; top: 0 !important; }
 #xhs-app #xhsNotificationsView,
-#xhs-app #xhsSearchView,
 #xhs-app #xhsMeView { top: 0; }
+/* 搜索页已与主页共用顶部导航栏，不再单独把原点提到 top:0 */
 /* 私信详情页内容避让 */
 #xhs-app #xhsDMDetailContent { padding-top: calc(var(--xhs-safe-top, 0px) + var(--xhs-nav-h, 44px) + 8px) !important; }
 /* 热搜首条大卡片：无配图时用渐变兜底 */
@@ -2013,7 +2013,6 @@
       太上移看不到」。这几个视图本身没有 nav-bar，顶部就是自己的 header，所以只需在
       状态栏可见时把视图原点下移一个状态栏高度，header 随之落在状态栏下方、完整可见。
       用 :has() 兼容不支持的浏览器时，状态栏默认隐藏，不加也没影响。 */
-#phone-screen.status-bar-visible #xhs-app #xhsSearchView,
 #phone-screen.status-bar-visible #xhs-app #xhsMeView,
 #phone-screen.status-bar-visible #xhs-app #xhsNotificationsView {
   top: 40px !important;
@@ -2077,14 +2076,17 @@
   top: calc(var(--xhs-safe-top, 40px) + var(--xhs-nav-h, 52px) + 0.2cm) !important;
 }
 
-/* ===== v2.7.9：搜索页顶部栏与主页顶部栏「以下边缘为准」对齐 =====
-   主页顶部栏是 .trends-tabs（关注/推荐/八卦），实测高 53px、下边缘 = 99.5+53 = 152.5px；
-   搜索页顶部栏是 .trends-header（搜索框），实测高 59px、下边缘 = 99.5+59 = 158.5px。
-   两者 top 相同但 header 更高，导致下边缘差 6px。以「顶部栏最下边」为准时，
-   需要让搜索页顶部栏的下边缘也落在 152.5px：把 #xhsSearchView 的 top 上移 6px。
-   这样搜索框整体上移、下边缘与主页 tab 栏下边缘齐平（内容从 152.5px 开始）。 */
-#phone-screen.status-bar-visible #xhs-app #xhsSearchView {
-  top: calc(var(--xhs-safe-top, 40px) + var(--xhs-nav-h, 52px) + 0.2cm - 6px) !important;
+/* ===== v2.8.3：搜索页去掉搜索框，顶部与主页对齐 =====
+   搜索页原来有一条自己的 .trends-header（头像 + 搜索框 + 刷新，高 59px），
+   压在导航栏下面，导致它的分类标签比主页低 7px、顶部还多出一条搜索栏。
+   现在整条 header 删除，搜索页与主页共用同一条导航栏（#xhsTopNavBar），
+   两者的 .trends-tabs 都从导航栏下沿开始，位置完全一致。
+   刷新热搜的能力没有丢：导航栏右侧的刷新按钮在搜索页会转而刷新热搜榜。 */
+#xhs-app #xhsSearchView .trends-tabs {
+  top: 0;   /* 原来写死 57px 是为了给搜索框让位，现在贴住导航栏下沿 */
+}
+#xhs-app #xhsSearchView .trends-list-container {
+  padding-top: 4px;
 }
 
 /* 3) 世界事件卡：系统自动生成的事件动态，左侧描边 + 淡色背景，和真人帖区分 */

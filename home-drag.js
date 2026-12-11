@@ -18,6 +18,8 @@
   var EDGE_HOLD = 480;    // 边缘悬停多久翻页
   var ICON_SEL = '#home-screen .desktop-app-icon, #home-screen .small-widget';
   var ICON_LOCAL = '.desktop-app-icon, .small-widget';
+  // 注意：ICON_SEL 带逗号，后面直接拼 ' img' 只会作用到最后一项，必须单独列一份
+  var ICON_IMG_SEL = '#home-screen .desktop-app-icon img, #home-screen .small-widget img';
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -27,7 +29,11 @@
     var st = document.createElement('style');
     st.id = 'home-drag-style';
     st.textContent = [
-      ICON_SEL + '{touch-action:none;-webkit-user-select:none;user-select:none;}',
+      // 长按拖拽的三件套：禁掉浏览器自己的滚动/拨号/选中，否则手指一停就弹菜单
+      ICON_SEL + '{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}',
+      // 图标里的 <img> 不再接收指针事件：桌面端拖动图片会触发浏览器原生「拖拽图片」，
+      // 那一瞬间指针序列被 pointercancel 掐断，长按拖拽就永远起不来
+      ICON_IMG_SEL + '{pointer-events:none;-webkit-user-drag:none;user-select:none;}',
       ICON_SEL + '.hd-dragging{opacity:.28;filter:grayscale(.4);}',
       '.hd-ghost{position:fixed;z-index:2147483000;pointer-events:none;margin:0;',
         'display:flex;flex-direction:column;align-items:center;gap:8px;',
@@ -184,7 +190,7 @@
     lastDownEl = el;
 
     var p = point(e);
-    var start = { x: p.x, y: p.y, el: el, box: el.parentNode };
+    var start = { x: p.x, y: p.y, el: el, box: el.parentNode, at: Date.now() };
     clearTimeout(pressTimer);
     pressTimer = setTimeout(function () { begin(start); }, LONG_PRESS);
     drag = { phase: 'pending', start: start, last: p };
@@ -240,8 +246,11 @@
       drag.last = p;
       var dx = p.x - drag.start.x, dy = p.y - drag.start.y;
       var adx = Math.abs(dx), ady = Math.abs(dy);
+      var held = Date.now() - drag.start.at;
       // 手指动了就不再算长按，但仍继续判断是不是翻页手势
       if (adx > MOVE_TOL || ady > MOVE_TOL) clearTimeout(pressTimer);
+      // 定时器被浏览器节流、或长按期间手抖把它清掉了：只要按够时长就照常进入拖拽
+      if (held >= LONG_PRESS && adx <= SWIPE_TOL && ady <= SWIPE_TOL) { begin(drag.start); return; }
       // 横向为主且过阈值 → 翻页（图标上起手也能翻屏）
       if (adx > SWIPE_TOL && adx > ady * 1.2) {
         if (dx < 0 && pageIdx < 1) setPage(1, true);
@@ -321,6 +330,12 @@
     restore();
     syncPageIdx();
 
+    // 图标里的图片一律不可原生拖拽（含后续动态插入的）
+    $$(ICON_SEL).forEach(function (el) {
+      el.setAttribute('draggable', 'false');
+      $$('img', el).forEach(function (img) { img.setAttribute('draggable', 'false'); });
+    });
+
     var pages = pagesEl();
     if (pages) {
       new MutationObserver(syncPageIdx).observe(pages, { attributes: true, attributeFilter: ['style'] });
@@ -328,6 +343,21 @@
 
     var home = document.getElementById('home-screen');
     if (!home) return;
+
+    // 浏览器原生图片拖拽 / 长按菜单会直接掐断指针序列，必须在捕获阶段拦掉
+    home.addEventListener('dragstart', function (e) {
+      if (e.target && e.target.closest && e.target.closest(ICON_LOCAL)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+    home.addEventListener('contextmenu', function (e) {
+      if (e.target && e.target.closest && e.target.closest(ICON_LOCAL)) e.preventDefault();
+    }, true);
+    home.addEventListener('selectstart', function (e) {
+      if (e.target && e.target.closest && e.target.closest(ICON_LOCAL)) e.preventDefault();
+    }, true);
+
     // 捕获阶段：先于主屏翻页处理器执行，只在按到图标时拦截
     home.addEventListener('pointerdown', onDown, true);
     home.addEventListener('touchstart', onDown, { capture: true, passive: false });

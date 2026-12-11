@@ -89,7 +89,8 @@
 
     const navBar = document.getElementById('xhsTopNavBar');
     const fab = document.getElementById('newPostFab');
-    if (navBar) navBar.style.display = (tab === 'home') ? 'flex' : 'none';
+    // 搜索页和主页共用同一条顶部导航栏（搜索框已移除，靠导航栏撑起顶部高度）
+    if (navBar) navBar.style.display = (tab === 'home' || tab === 'search') ? 'flex' : 'none';
     if (fab) fab.style.display = (tab === 'home') ? 'flex' : 'none';
 
     // 顶部安全区随状态栏高度自适应
@@ -195,6 +196,14 @@
       if (btn) btn.style.opacity = '1';
     }
   }
+
+  // 顶部导航栏的刷新按钮：搜索页刷热搜榜，其它页面刷时间线
+  function xhsTopRefresh() {
+    const searchView = document.getElementById('xhsSearchView');
+    if (searchView && searchView.classList.contains('active')) return refreshTrends();
+    return refreshXhsTimeline();
+  }
+  window.xhsTopRefresh = xhsTopRefresh;
 
   function postActionsHtml(post) {
     const liked = !!post.liked;
@@ -824,7 +833,8 @@
   }
 
   async function refreshTrends() {
-    const btn = document.getElementById('refreshTrendsBtn');
+    // 搜索页的独立刷新按钮已移除，改由顶部导航栏的刷新按钮触发，两个 id 都兼容
+    const btn = document.getElementById('refreshTrendsBtn') || document.getElementById('refreshXhsBtn');
     if (btn) btn.style.opacity = '.4';
     // 世界在运转时，榜单属于世界：不重新瞎编，只按当前存活热点刷新
     if (S().settings.worldEvent && activeTopics().length) {

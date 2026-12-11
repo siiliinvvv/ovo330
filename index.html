@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="white-base.css?v=20261130">
   <link rel="stylesheet" href="clarity-fix.css?v=20261210c">
   <link rel="stylesheet" href="vendor/remixicon/remixicon.css?v=20261210b">
-  <link rel="stylesheet" href="xhs/xhs-app.css?v=20261211f">
+  <link rel="stylesheet" href="xhs/xhs-app.css?v=20261211g">
   <script src="img-fallback.js?v=20261211b"></script>
   <!-- ovoii 开屏：字体与样式 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -60,7 +60,7 @@
   <!-- 强制自动刷新：防浏览器/SW 缓存导致更新后仍是旧文件 -->
   <script src="auto-refresh.js?v=20261211b" defer="defer"></script>
   <script src="xhs/xhs-bridge.js?v=20261211c" defer="defer"></script>
-  <script src="xhs/xhs-core.js?v=20261211f" defer="defer"></script>
+  <script src="xhs/xhs-core.js?v=20261211g" defer="defer"></script>
   <!-- 空列表统一提示（图标 + 标题 + 说明） -->
   <script src="empty-state.js?v=20261210a" defer="defer"></script>
   <!-- 绿江功能已下线：清理其遗留数据（一次性） -->
@@ -68,7 +68,7 @@
   <!-- 消息界面微信式布局（好友 / 群聊 / 自定义分组 + 搜索 + 故事栏） -->
   <script src="chat-group.js?v=20261211j" defer="defer"></script>
   <!-- 主屏 App 长按拖拽移动 -->
-  <script src="home-drag.js?v=20261211c" defer="defer"></script>
+  <script src="home-drag.js?v=20261211d" defer="defer"></script>
 </head>
 <body>
 <!-- ===== ovoii 开屏：手绘字体 + 心电图进度 ===== -->
@@ -2023,7 +2023,7 @@
     <!-- 右侧动作按钮 (核心修改) -->
     <div class="nav-right-actions">
         <!-- 刷新按钮现在在这里 -->
-        <button class="nav-btn" id="refreshXhsBtn" onclick="refreshXhsTimeline()">
+        <button class="nav-btn" id="refreshXhsBtn" onclick="xhsTopRefresh()">
             <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/><path d="M22 4v4h-4"/></svg>
         </button>
         <!-- 关闭按钮现在在这里 -->
@@ -2059,19 +2059,8 @@
     
     <!-- ↓↓↓ 请用这段新代码，完整替换旧的 #xhsSearchView 容器 ↓↓↓ -->
 <div class="xhs-content-view" id="xhsSearchView">
-    <!-- 1. 顶部搜索栏 -->
-    <div class="trends-header">
-        <div class="trends-header-avatar" id="trendsAvatar"></div>
-        <div class="trends-search-bar">
-            <svg viewBox="0 0 24 24"><g><path d="M10.25 3.75c-3.59 0-6.5 2.91-6.5 6.5s2.91 6.5 6.5 6.5c1.795 0 3.417-.727 4.596-1.904 1.178-1.177 1.904-2.801 1.904-4.596 0-3.59-2.91-6.5-6.5-6.5zm-8.5 6.5c0-4.694 3.806-8.5 8.5-8.5s8.5 3.806 8.5 8.5c0 1.986-.682 3.83-1.824 5.262l4.781 4.781-1.414 1.414-4.781-4.781c-1.432 1.142-3.276 1.824-5.262 1.824-4.694 0-8.5-3.806-8.5-8.5z"></path></g></svg>
-            <input type="text" placeholder="搜索">
-        </div>
-        <button class="trends-header-refresh" id="refreshTrendsBtn">
-            <svg viewBox="0 0 24 24"><g><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"></path></g></svg>
-        </button>
-    </div>
-
-    <!-- 2. 分类导航标签 -->
+    <!-- 顶部搜索框已移除：搜索页与主页共用同一条顶部导航栏，下面是分类标签 -->
+    <!-- 分类导航标签 -->
     <div class="trends-tabs">
         <div class="trends-tab active">为你推荐</div>
         <div class="trends-tab">当前趋势</div>
