@@ -1,10 +1,12 @@
 /* ==================================================================
- * life-map.js —— 角色生活地图（v1.0 · 20261212v293）
+ * life-map.js —— 角色生活地图（v2.0 · 20261212v295）
  *
- * 每个单聊角色拥有的"生活圈"规划：地点场所 / 作息 / 人际关系 /
- * 重大事件（含蝴蝶效应概率）/ 真实地区天气映射。
- * 群聊不显示入口。数据按角色 id 存 localStorage（独立于混淆主脚本），
- * 支持手动编辑与 AI 生成。
+ * 以角色为中心的「活跃生活区」：
+ *   · 虚构城市（如 辉城）映射真实城市（如 大连），AI 依据真实城市地理
+ *     与角色人设，生成一片符合人设的活跃生活区 + 一天的生活轨迹。
+ *   · 上半屏地图上有角色头像标随时间移动；下半屏时间轴显示
+ *     「几点·在哪里·做什么·心情」。视图实现见 life-map-view.js。
+ *   · 群聊不显示入口。数据按角色 id 存 localStorage，支持手动编辑与 AI 生成。
  *
  * 顶部栏：在「长期记忆」按钮 #open-memory-screen-btn 左侧插入
  *         #open-life-map-btn（地图图标）。
@@ -12,11 +14,13 @@
 (function () {
   'use strict';
 
-  var VER = '20261212v294';
+  var VER = '20261212v295';
   var STORE_KEY = 'ephone-life-map-v1';
   var panel = null;
   var currentRoleId = null;
   var currentRoleName = '';
+  var currentRoleAvatar = '';
+  var currentRolePersona = '';
 
   /* ---------- 工具 ---------- */
   function toast(msg, kind) {
@@ -46,7 +50,7 @@
   }
   function getMap(id) {
     var all = loadAll();
-    return all[id] || null;
+    return all[id] ? migrate(all[id]) : null;
   }
   function putMap(id, data) {
     var all = loadAll();
@@ -58,13 +62,32 @@
   function emptyMap(name) {
     return {
       roleName: name || '',
-      region: '',            // 所处地区（映射到真实地区天气）
-      places: [],            // {id,name,type,address,note}
-      schedule: [],          // {id,time,day,activity,note}
-      relations: [],         // {id,name,relation,note}
-      events: [],            // {id,title,date,type:'short'|'long',probability,description,status}
+      persona: '',           // 角色人设
+      homeCity: '',          // 虚构城市名（如 辉城）
+      realCity: '',          // 映射的真实城市（如 大连）
+      region: '',            // 天气用地区（= realCity）
+      area: { name: '', description: '', districts: [] }, // 活跃生活区
+      timeline: [],          // {id,time,place,activity,mood,x,y,note}
+      places: [],            // 兼容旧数据
+      schedule: [],
+      relations: [],
+      events: [],
       updatedAt: Date.now()
     };
+  }
+
+  /* 迁移旧数据：补齐新字段 */
+  function migrate(m) {
+    if (!m) return m;
+    if (!m.area) m.area = { name: '', description: '', districts: [] };
+    if (!Array.isArray(m.timeline)) m.timeline = [];
+    if (m.homeCity == null) m.homeCity = '';
+    if (m.realCity == null) m.realCity = m.region || '';
+    if (m.persona == null) m.persona = '';
+    ['places', 'schedule', 'relations', 'events'].forEach(function (k) {
+      if (!Array.isArray(m[k])) m[k] = [];
+    });
+    return m;
   }
 
   /* ---------- 当前角色识别：从顶部栏标题 + db.chats ---------- */
@@ -73,6 +96,8 @@
     var name = title.trim();
     var isGroup = false;
     var id = '';
+    var avatar = '';
+    var persona = '';
     try {
       if (window.db && window.db.chats) {
         var rows = await window.db.chats.toArray();
@@ -81,12 +106,19 @@
         if (found) {
           isGroup = !!found.isGroup;
           id = String(found.id);
+          avatar = found.avatar || found.avatarUrl || found.avatarImage || '';
+          persona = found.role || found.persona || found.description || found.bio || '';
         }
       }
     } catch (e) { /* ignore */ }
+    // 头像兜底：从顶部栏头像 DOM 取
+    if (!avatar) {
+      var img = document.querySelector('#chat-header-avatar img, .chat-header-avatar img, #chat-header-avatar, .chat-avatar img');
+      if (img) avatar = img.getAttribute('src') || '';
+    }
     // 没有 db 时用名字当 id（去重仍可用）
     if (!id) id = 'name:' + name;
-    return { id: id, name: name, isGroup: isGroup };
+    return { id: id, name: name, isGroup: isGroup, avatar: avatar, persona: persona };
   }
 
   /* ---------- 真实天气映射（wttr.in 免密钥） ---------- */
@@ -141,20 +173,41 @@
   }
 
   function aiPrompt(roleName, map) {
+    var personaLine = map.persona ? ('角色人设：' + map.persona) : '角色人设：（未填写，请根据角色名字合理设定一个鲜明的普通人形象）';
+    var home = map.homeCity || '辉城';
+    var real = map.realCity || map.region || '大连';
     return [
-      '你是角色设定与世界观构建助手。请为角色「' + roleName + '」设计一份真实可信的生活圈规划。',
-      '要求：一切以真实生活为准，细节具体、符合普通人的日常逻辑，不要奇幻或过度夸张。',
-      '所处地区：' + (map.region || '（未指定，请设定一个真实城市）'),
+      '你是角色生活设定与世界构建助手。请为角色「' + roleName + '」设计一片以他/她为中心的「活跃生活区」。',
+      personaLine,
+      '',
+      '【城市映射】角色生活在一座虚构城市「' + home + '」，它映射现实中的「' + real + '」。',
+      '你必须依据「' + real + '」的真实地理环境（海岸线/山地/水系/老城/商圈/高校等）、气候与城市气质，',
+      '把地理特征转化为虚构城市里的合理场所，让生活区看起来真实可信、符合角色人设。',
+      '例如映射大连 → 可有滨海路、海湾公园、老街区、大学城、港口咖啡馆等；不要凭空捏造不贴合地理的场所。',
       '',
       '严格输出一个 JSON 对象（不要 markdown 代码块），结构如下：',
       '{',
-      '  "region":"真实地区名，如 上海市 徐汇区",',
+      '  "persona":"一句话概括角色人设",',
+      '  "homeCity":"' + home + '",',
+      '  "realCity":"' + real + '",',
+      '  "region":"' + real + '",',
+      '  "area":{"name":"生活区名称，如 星海—学院路一带","description":"80字内描述这片活跃生活区的地理与气质","districts":["虚构分区名1","分区名2","分区名3"]},',
+      '  "timeline":[',
+      '    {"time":"07:30","place":"虚构城市里的场所名","activity":"正在做什么","mood":"心情词，如 清爽/专注/疲惫/期待","note":"20字内细节","x":35,"y":55},',
+      '    ...',
+      '  ],',
       '  "places":[{"name":"","type":"家/公司/常去场所","address":"","note":""}],',
-      '  "schedule":[{"time":"07:30","day":"每日|周一|周末","activity":"","note":""}],',
       '  "relations":[{"name":"","relation":"","note":""}],',
-      '  "events":[{"title":"","date":"YYYY-MM-DD或近期","type":"short|long","probability":0-100,"description":"","status":"计划中"}]',
+      '  "events":[{"title":"","date":"近期","type":"short或long","probability":0-100,"description":"","status":"计划中"}]',
       '}',
-      '至少：3 个地点、6 条作息、3 个关系、4 个事件（短长期各半，含概率）。只输出 JSON。'
+      '',
+      '硬性要求：',
+      '1) timeline 给 8-12 条，覆盖一天 06:30-23:00，按 time 升序；每条都要符合角色人设与真实城市地理。',
+      '2) 每条 timeline 的 x、y 是地图坐标，取 5-95 的整数；同一片区域的活动点要相互靠近，体现「一片活跃生活区」，',
+      '   家/工作地/常去地形成角色固定的活动半径，位置切换符合现实通勤逻辑。',
+      '3) mood 用简短中文心情词。note 一句话细节，让人感觉角色真实存在。',
+      '4) places 3-5 个、relations 2-4 个、events 2-4 个（短长期都有，含概率）。',
+      '5) 只输出 JSON，不要任何解释文字或代码块标记。'
     ].join('\n');
   }
 
@@ -201,14 +254,37 @@
 
   function normalizeGenerated(obj) {
     function arr(v) { return Array.isArray(v) ? v : []; }
+    function coord(v, fallback) {
+      var n = Number(v);
+      return isNaN(n) ? fallback : Math.max(5, Math.min(95, Math.round(n)));
+    }
+    var timeline = arr(obj.timeline).map(function (x) {
+      return {
+        id: uid(),
+        time: x.time || '',
+        place: x.place || '',
+        activity: x.activity || '',
+        mood: x.mood || '',
+        note: x.note || '',
+        x: coord(x.x, 50),
+        y: coord(x.y, 50)
+      };
+    }).sort(function (a, b) { return String(a.time).localeCompare(String(b.time)); });
+
+    var a = obj.area || {};
+    var districts = arr(a.districts).map(function (d) { return typeof d === 'string' ? d : (d.name || ''); }).filter(Boolean);
+
+    var realCity = obj.realCity || obj.region || '';
     return {
       roleName: currentRoleName,
-      region: obj.region || '',
+      persona: obj.persona || currentRolePersona || '',
+      homeCity: obj.homeCity || '',
+      realCity: realCity,
+      region: obj.region || realCity,
+      area: { name: a.name || '', description: a.description || '', districts: districts },
+      timeline: timeline,
       places: arr(obj.places).map(function (x) {
         return { id: uid(), name: x.name || '', type: x.type || '', address: x.address || '', note: x.note || '' };
-      }),
-      schedule: arr(obj.schedule).map(function (x) {
-        return { id: uid(), time: x.time || '', day: x.day || '每日', activity: x.activity || '', note: x.note || '' };
       }),
       relations: arr(obj.relations).map(function (x) {
         return { id: uid(), name: x.name || '', relation: x.relation || '', note: x.note || '' };
@@ -314,23 +390,45 @@
         '<button class="lm-mini" data-act="del-ev" data-id="' + v.id + '">删</button></div>';
     }).join('') || '<div class="lm-empty">还没有人生事件</div>';
 
+    var tl = (m.timeline || []).slice().sort(function (a, b) {
+      return String(a.time).localeCompare(String(b.time));
+    }).map(function (t) {
+      return '<div class="lm-row"><div style="width:46px;color:#8f6472;font-weight:600;">' + esc(t.time) + '</div>' +
+        '<div class="lm-grow"><div class="lm-main">📍 ' + esc(t.place) + '</div>' +
+        '<div class="lm-sub">' + esc(t.activity || '') + (t.mood ? ' · ' + esc(t.mood) : '') + ' · 坐标 ' + t.x + ',' + t.y + '</div></div>' +
+        '<button class="lm-mini" data-act="edit-tl" data-id="' + t.id + '">编辑</button>' +
+        '<button class="lm-mini" data-act="del-tl" data-id="' + t.id + '">删</button></div>';
+    }).join('') || '<div class="lm-empty">还没有时间轨迹，点「AI 生成」或手动添加</div>';
+
     body.innerHTML =
-      '<div class="lm-card"><h3>所处地区与真实天气</h3>' +
-      '  <input class="lm-input" id="lm-region" placeholder="输入真实地区，如 上海市 徐汇区" value="' + esc(m.region) + '">' +
+      '<div class="lm-card"><h3>城市映射（虚构 → 真实）</h3>' +
+      '  <input class="lm-input" id="lm-home" placeholder="虚构城市名，如 辉城" value="' + esc(m.homeCity || '') + '">' +
+      '  <input class="lm-input" id="lm-real" placeholder="映射的真实城市，如 大连（用于地理与天气）" value="' + esc(m.realCity || '') + '">' +
+      '  <textarea class="lm-input" id="lm-persona" placeholder="角色人设：职业、性格、生活习惯（AI 据此生成生活区）">' + esc(m.persona || '') + '</textarea>' +
       '  <div class="lm-weather" id="lm-weather">' + weatherHtml + '</div>' +
+      '  <button class="lm-mini" id="lm-save-city" style="width:100%;">保存城市与人设</button>' +
       '</div>' +
+      '<div class="lm-card"><h3>活跃生活区 <button class="lm-mini" data-act="edit-area">编辑</button></h3>' +
+      '  <div class="lm-main">' + esc((m.area && m.area.name) || '未命名生活区') + '</div>' +
+      '  <div class="lm-sub">' + esc((m.area && m.area.description) || '点编辑填写地理与气质描述') + '</div>' +
+      '</div>' +
+      '<div class="lm-card"><h3>生活轨迹 · 时间轴 <button class="lm-mini" data-act="add-tl">+ 添加</button></h3>' + tl + '</div>' +
       '<div class="lm-card"><h3>地点 / 场所 <button class="lm-mini" data-act="add-place">+ 添加</button></h3>' + places + '</div>' +
-      '<div class="lm-card"><h3>模拟真实作息 <button class="lm-mini" data-act="add-sched">+ 添加</button></h3>' + sched + '</div>' +
       '<div class="lm-card"><h3>人际关系网 <button class="lm-mini" data-act="add-rel">+ 添加</button></h3>' + rels + '</div>' +
       '<div class="lm-card"><h3>人生事件（含蝴蝶效应概率） <button class="lm-mini" data-act="add-ev">+ 添加</button></h3>' + evs + '</div>' +
       '<div style="height:20px;"></div>';
 
-    var regionInput = body.querySelector('#lm-region');
-    regionInput.addEventListener('change', function () {
+    body.querySelector('#lm-save-city').addEventListener('click', function () {
       var mm = getMap(currentRoleId) || emptyMap(currentRoleName);
-      mm.region = regionInput.value.trim();
+      mm.homeCity = body.querySelector('#lm-home').value.trim();
+      mm.realCity = body.querySelector('#lm-real').value.trim();
+      mm.persona = body.querySelector('#lm-persona').value.trim();
+      mm.region = mm.realCity;
       putMap(currentRoleId, mm);
-      refreshWeather(mm.region);
+      currentRolePersona = mm.persona;
+      refreshWeather(mm.realCity);
+      if (window.LifeMapView) window.LifeMapView.refreshData();
+      toast('城市映射与人设已保存', 'success');
     });
   }
 
@@ -355,6 +453,12 @@
 
   /* ---------- 条目编辑 ---------- */
   var EDIT_SCHEMA = {
+    tl: { title: '生活时间轨迹', fields: [
+      { k: 'time', label: '时间（如 07:30）' }, { k: 'place', label: '地点（虚构城市里）' },
+      { k: 'activity', label: '正在做什么' }, { k: 'mood', label: '心情（清爽/专注/疲惫…）' },
+      { k: 'note', label: '细节备注' },
+      { k: 'x', label: '地图横坐标 5-95' }, { k: 'y', label: '地图纵坐标 5-95' }
+    ] },
     place: { title: '地点 / 场所', fields: [
       { k: 'name', label: '名称' }, { k: 'type', label: '类型（家/公司/常去场所）' },
       { k: 'address', label: '地址' }, { k: 'note', label: '备注' }
@@ -374,7 +478,7 @@
     ] }
   };
 
-  var LIST_KEY = { place: 'places', sched: 'schedule', rel: 'relations', ev: 'events' };
+  var LIST_KEY = { tl: 'timeline', place: 'places', sched: 'schedule', rel: 'relations', ev: 'events' };
 
   function editItem(kind, id) {
     var m = getMap(currentRoleId) || emptyMap(currentRoleName);
@@ -385,6 +489,7 @@
       item = { id: uid() };
       if (kind === 'sched') item.day = '每日';
       if (kind === 'ev') { item.type = 'short'; item.probability = 50; item.status = '计划中'; }
+      if (kind === 'tl') { item.x = 50; item.y = 50; }
     }
     var schema = EDIT_SCHEMA[kind];
     var mask = document.createElement('div');
@@ -408,10 +513,17 @@
           var p = Number(item.probability);
           item.probability = isNaN(p) ? 50 : Math.max(0, Math.min(100, p));
         }
+        if (kind === 'tl') {
+          ['x', 'y'].forEach(function (k) {
+            var n = Number(item[k]);
+            item[k] = isNaN(n) ? 50 : Math.max(5, Math.min(95, Math.round(n)));
+          });
+        }
         if (isNew) list.push(item);
         putMap(currentRoleId, m);
         mask.remove();
         render();
+        if (window.LifeMapView) window.LifeMapView.refreshData();
         toast('已保存', 'success');
       }
       if (e.target.id === 'lm-del-one') {
@@ -425,10 +537,40 @@
     });
   }
 
+  function editArea() {
+    var m = getMap(currentRoleId) || emptyMap(currentRoleName);
+    var mask = document.createElement('div');
+    mask.className = 'lm-edit-mask';
+    mask.innerHTML = '<div class="lm-edit-box"><h4>编辑活跃生活区</h4>' +
+      '<input class="lm-input" id="lm-area-name" placeholder="生活区名称，如 星海—学院路一带" value="' + esc((m.area && m.area.name) || '') + '">' +
+      '<textarea class="lm-input" id="lm-area-desc" placeholder="地理与气质描述">' + esc((m.area && m.area.description) || '') + '</textarea>' +
+      '<input class="lm-input" id="lm-area-dist" placeholder="分区名，用空格或逗号分隔" value="' + esc(((m.area && m.area.districts) || []).join(' ')) + '">' +
+      '<div class="lm-edit-actions"><button class="cancel">取消</button><button class="ok">保存</button></div></div>';
+    panel.appendChild(mask);
+    mask.addEventListener('click', function (e) {
+      if (e.target === mask || e.target.classList.contains('cancel')) { mask.remove(); return; }
+      if (e.target.classList.contains('ok')) {
+        var mm = getMap(currentRoleId) || emptyMap(currentRoleName);
+        mm.area = {
+          name: mask.querySelector('#lm-area-name').value.trim(),
+          description: mask.querySelector('#lm-area-desc').value.trim(),
+          districts: mask.querySelector('#lm-area-dist').value.split(/[\s,，、]+/).map(function (x) { return x.trim(); }).filter(Boolean)
+        };
+        putMap(currentRoleId, mm);
+        mask.remove();
+        render();
+        if (window.LifeMapView) window.LifeMapView.refreshData();
+        toast('生活区已保存', 'success');
+      }
+    });
+  }
+
   function onPanelClick(e) {
     var btn = e.target.closest('[data-act]');
     if (!btn) return;
     var act = btn.dataset.act, id = btn.dataset.id;
+    if (act === 'edit-area') return editArea();
+    if (act === 'add-tl') return editItem('tl', null);
     if (act === 'add-place') return editItem('place', null);
     if (act === 'add-sched') return editItem('sched', null);
     if (act === 'add-rel') return editItem('rel', null);
@@ -441,6 +583,7 @@
         m[key] = m[key].filter(function (x) { return x.id !== id; });
         putMap(currentRoleId, m);
         render();
+        if (window.LifeMapView) window.LifeMapView.refreshData();
         toast('已删除');
       }
     }
@@ -451,6 +594,8 @@
     var role = await resolveRole();
     currentRoleId = role.id;
     currentRoleName = role.name;
+    currentRoleAvatar = role.avatar || '';
+    currentRolePersona = role.persona || '';
     if (role.isGroup) {
       toast('群聊没有独立的生活地图', 'error');
       return;
@@ -482,6 +627,10 @@
       b.textContent = '生成中…';
       b.disabled = true;
       var m = getMap(currentRoleId) || emptyMap(currentRoleName);
+      // 用当前设置补全身城/人设，喂给 AI
+      m.persona = (m.persona || currentRolePersona || '');
+      m.homeCity = m.homeCity || '辉城';
+      m.realCity = m.realCity || m.region || '大连';
       var gen = await callAI(m);
       b.textContent = 'AI 生成';
       b.disabled = false;
@@ -490,7 +639,7 @@
         render();
         if (gen.region) refreshWeather(gen.region);
         // 同步刷新地图视图
-        if (window.LifeMapView) window.LifeMapView.rebuild();
+        if (window.LifeMapView) window.LifeMapView.refreshData();
         toast('生活地图已生成', 'success');
       }
     });
@@ -509,10 +658,10 @@
     render();
     if (window.LifeMapView) {
       window.LifeMapView.setPanel(panel);
-      window.LifeMapView.open(currentRoleId, currentRoleName);
+      window.LifeMapView.open(currentRoleId, currentRoleName, currentRoleAvatar);
     }
     var m0 = getMap(currentRoleId);
-    if (m0 && m0.region) refreshWeather(m0.region);
+    if (m0 && m0.realCity) refreshWeather(m0.realCity);
   }
 
   function close() {
