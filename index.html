@@ -129,7 +129,7 @@
   <!-- 强制自动刷新：防浏览器/SW 缓存导致更新后仍是旧文件 -->
   <script src="auto-refresh.js?v=20261212v290" defer="defer"></script>
   <script src="xhs/xhs-bridge.js?v=20261211v284" defer="defer"></script>
-  <script src="xhs/xhs-core.js?v=20261211v284" defer="defer"></script>
+  <script src="xhs/xhs-core.js?v=20261212v291" defer="defer"></script>
   <!-- 空列表统一提示（图标 + 标题 + 说明） -->
   <script src="empty-state.js?v=20261212v290" defer="defer"></script>
   <!-- 绿江功能已下线：清理其遗留数据（一次性） -->
@@ -138,6 +138,12 @@
   <script src="chat-group.js?v=20261211j" defer="defer"></script>
   <!-- 未设置头像的角色：用名字第一个字当头像（白底黑字），替代境外图床的默认卡通脸 -->
   <script src="avatar-initial.js?v=20261212v290" defer="defer"></script>
+  <!-- v2.9.1：全局操作反馈（Toast/忙碌态），必须晚于 xhs-bridge 才能覆盖它的 showToast -->
+  <script src="ui-feedback.js?v=20261212v291" defer="defer"></script>
+  <!-- v2.9.1：内置美化（Daon UI）开关，默认关闭 -->
+  <script src="theme-switcher.js?v=20261212v291" defer="defer"></script>
+  <!-- v2.9.1：GitHub 云备份增强版，替换旧按钮监听，避免恢复前清空本地数据 -->
+  <script src="cloud-backup.js?v=20261212v291" defer="defer"></script>
 </head>
 <body>
 <!-- ===== ovoii 开屏：手绘字体 + 心电图进度 ===== -->

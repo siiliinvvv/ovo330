@@ -1,0 +1,803 @@
+/* ================================================================== */
+/* == DAON UI · DESKTOP EDITION                                   == */
+/* == daon-desktop.css                                            == */
+/* ================================================================== */
+/* 项目：EPhone（03-330）聊天应用                                      */
+/* 适用：视口 ≥ 1024px（双栏工作台）；900–1023 保持项目原单列白纸       */
+/* 版本：v1.0 · 2026-12-12                                             */
+/* 来源：Daon UI 原始单文件样式表，按"白纸 + 分栏"重新翻译                */
+/* 接入：<link rel="stylesheet" href="daon-desktop.css?v=20261212v291"> */
+/*       必须排在 desktop.css 与 polish.css 之后（第 10 位）             */
+/* ================================================================== */
+
+/*
+ * --- 0. 改写说明 ---
+ * 桌面端不是把移动端放大，而是把同一套设计语言翻译到白纸上：
+ * - 配色照搬：雾灰降级为描边色，丁香紫只留给模态；
+ * - 材质重做：内阴影（凹）换成 1px 描边 + 1px 投影（浮）；
+ * - 结构重排：底部五 tab 变左侧 76px 竖 rail，会话列 320px 常驻，
+ *   聊天列吃剩余宽度，消息流 ≤720 居中。
+ *
+ * 双栏能成立，靠的是项目 .screen 的实现细节：
+ * 未激活的屏不是 display:none，而是 opacity:0 + visibility:hidden +
+ * pointer-events:none + z-index:0。所以只要把这四个属性拉回来，
+ * 就能在不改 JS、不改 DOM、不动 showScreen() 的前提下并排两屏。
+ */
+
+/* ================================================================== */
+/* == 1. TOKENS & GRID                                             == */
+/* 断点与列宽：1024 起双栏，1400 起加宽                                */
+/* ================================================================== */
+
+@media (min-width: 1024px) {
+  :root {
+    /* 列宽：76 + 320 = 396 是聊天列的起点 */
+    --dao-rail: 76px;
+    --dao-list: 320px;
+    --dao-shell: calc(var(--dao-rail) + var(--dao-list));
+    --dao-thread: 720px;
+
+    /* 白纸色板：灰只用于 rail、hover 与描边 */
+    --dao-paper: #FFFFFF;
+    --dao-line: #ECEEF2;
+    --dao-line-soft: #F1F2F5;
+    --dao-ink: #1F2329;
+    --dao-ink-2: #6E727C;
+    --dao-accent: #8F6472;
+    --dao-accent-bg: #FFF5F7;
+    --dao-hover: #F7F8FA;
+    --dao-press: #EEF0F4;
+
+    /* 与移动端共用的材质令牌，桌面只保留徽标与发丝投影 */
+    --dao-hairline: 0 1px 2px rgba(17, 24, 39, .04);
+  }
+}
+
+@media (min-width: 1400px) {
+  :root {
+    /* 大屏给列表更多信息，消息流仍限宽保可读 */
+    --dao-list: 360px;
+    --dao-shell: calc(var(--dao-rail) + var(--dao-list));
+    --dao-thread: 760px;
+  }
+}
+
+/* ================================================================== */
+/* == 2. TWO-COLUMN SHELL                                          == */
+/* 双栏骨架：列表常驻左列，聊天列让出宽度                              */
+/* ================================================================== */
+
+@media (min-width: 1024px) {
+  /* ① 聊天态下，列表屏保持在左列可见（四个属性原样拉回） */
+  body:has(#chat-interface-screen.active) #chat-list-screen {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    z-index: 2 !important;
+    width: var(--dao-shell) !important;
+    overflow: hidden !important;
+    background: var(--dao-paper) !important;
+    border-right: 1px solid var(--dao-line) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* ② 聊天屏让出 rail + 列表列的宽度 */
+  #chat-interface-screen.active {
+    left: var(--dao-shell) !important;
+    width: calc(100% - var(--dao-shell)) !important;
+    background: var(--dao-paper) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* ③ 列表顶栏只覆盖列表列，不再贴满整窗 */
+  #chat-list-screen > #main-chat-list-header {
+    left: var(--dao-rail) !important;
+    right: auto !important;
+    width: var(--dao-list) !important;
+    max-width: none !important;
+    transform: none !important;
+    height: 48px !important;
+    padding: 0 16px !important;
+    padding-top: 0 !important;
+    background: var(--dao-paper) !important;
+    border-bottom: 1px solid var(--dao-line) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  #chat-list-screen > #main-chat-list-header #chat-list-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--dao-ink);
+  }
+
+  /* ④ 五个 tab 视图同步收进列表列，内部元素不再按 1080 限宽 */
+  #chat-list-screen > .chat-list-view {
+    left: var(--dao-rail) !important;
+    width: var(--dao-list) !important;
+    max-width: none !important;
+  }
+  #chat-list-screen > .chat-list-view > * {
+    max-width: none !important;
+  }
+
+  /* 不支持 :has() 的旧内核：退回单屏，绝不允许两屏叠在一起 */
+  @supports not selector(:has(*)) {
+    #chat-list-screen { width: auto !important; border-right: 0 !important; }
+    #chat-interface-screen.active { left: 0 !important; width: 100% !important; }
+  }
+}
+
+/* ================================================================== */
+/* == 3. CHROME (HEADERS & RAIL)                                   == */
+/* 顶栏与左 rail：去圆角、去内阴影、去模糊                              */
+/* ================================================================== */
+
+@media (min-width: 1024px) {
+  /* 列表内的通用顶栏：48px 白底 + 下描边（压过 polish.css 的 62px/900px） */
+  #chat-list-screen .chat-list-view > .header,
+  #chat-list-screen .chat-list-view > .qzone-header,
+  #chat-list-screen > #main-chat-list-header {
+    height: 48px !important;
+    min-height: 48px !important;
+    margin: 0 !important;
+    padding: 0 16px !important;
+    background: var(--dao-paper) !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--dao-line) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  #chat-list-screen .chat-list-view > .header > span:nth-child(2) {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--dao-ink);
+    padding-top: 0;
+  }
+
+  /* 列表列里的徽标与按钮：28px，桌面指针不需要 44 的触摸靶 */
+  #chat-list-screen .header .back-btn,
+  #chat-list-screen .header .action-btn,
+  #chat-list-screen .header .header-actions button {
+    width: 28px !important;
+    min-width: 28px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background-color: transparent !important;
+    color: var(--dao-ink-2) !important;
+    font-size: 14px !important;
+    box-shadow: none !important;
+    transition: background-color .15s ease, color .15s ease;
+  }
+  #chat-list-screen .header .back-btn:hover,
+  #chat-list-screen .header .action-btn:hover,
+  #chat-list-screen .header .header-actions button:hover {
+    background-color: var(--dao-hover) !important;
+  }
+
+  /* 聊天列顶栏：56px，去圆角、去内阴影 */
+  #chat-interface-screen > .header {
+    height: 56px !important;
+    min-height: 56px !important;
+    margin: 0 !important;
+    padding: 0 24px !important;
+    background: var(--dao-paper) !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--dao-line) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  #chat-interface-screen > .header .default-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+  #chat-interface-screen #chat-header-title-wrapper {
+    max-width: 50%;
+    transform: translate(-50%, -50%);
+  }
+  #chat-interface-screen #chat-header-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--dao-ink);
+  }
+  #chat-interface-screen #chat-header-status {
+    margin-top: 0;
+    font-size: 12px;
+    color: var(--dao-ink-2);
+  }
+  /* 双栏下列表常驻，返回键的语义消失，直接隐藏 */
+  #chat-interface-screen #back-to-list-btn {
+    display: none !important;
+  }
+  #chat-interface-screen > .header .action-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background-color: transparent;
+    box-shadow: none;
+    transition: background-color .15s ease;
+  }
+  #chat-interface-screen > .header .action-btn:hover {
+    background-color: var(--dao-hover);
+  }
+
+  /* 左 rail：复用 desktop.css 的 76px 竖导航，只调材质与配色 */
+  .screen#chat-list-screen > #chat-list-bottom-nav {
+    width: var(--dao-rail) !important;
+    padding: 12px 8px !important;
+    gap: 4px !important;
+    background: #FAFAFB !important;
+    border-top: 0 !important;
+    border-right: 1px solid var(--dao-line) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  #chat-list-screen > #chat-list-bottom-nav .nav-item {
+    height: 60px !important;
+    border-radius: 10px !important;
+    font-size: 12px !important;
+    color: var(--dao-ink-2) !important;
+    transition: background-color .15s ease, color .15s ease;
+  }
+  #chat-list-screen > #chat-list-bottom-nav .nav-item:hover {
+    background: var(--dao-line-soft) !important;
+  }
+  #chat-list-screen > #chat-list-bottom-nav .nav-item.active {
+    background: var(--dao-accent-bg) !important;
+    color: var(--dao-accent) !important;
+    font-weight: 600 !important;
+  }
+  /* rail 图标是 desktop.css 内联的 svg，换色只改 stroke，不重画 */
+  #chat-list-screen > #chat-list-bottom-nav .nav-item::before {
+    opacity: .62;
+  }
+  #chat-list-screen > #chat-list-bottom-nav .nav-item.active::before {
+    opacity: 1;
+  }
+}
+
+/* ================================================================== */
+/* == 4. CONVERSATION COLUMN                                       == */
+/* 会话列：68px 行高、12px 圆角、hover 浅灰、选中左粉条                  */
+/* ================================================================== */
+
+@media (min-width: 1024px) {
+  #chat-list-screen #chat-list {
+    padding: 8px 8px 16px !important;
+    padding-top: 56px !important; /* 让出 48px 顶栏 */
+  }
+
+  #chat-list-screen #chat-list .chat-list-item,
+  #chat-list-screen #chat-list .chat-item {
+    display: flex;
+    align-items: center;
+    min-height: 68px;
+    margin: 0 0 2px !important;
+    padding: 12px 14px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    transition: background-color .15s ease, box-shadow .15s ease;
+  }
+
+  #chat-list-screen #chat-list .chat-list-item:hover,
+  #chat-list-screen #chat-list .chat-item:hover {
+    background: var(--dao-hover) !important;
+  }
+
+  #chat-list-screen #chat-list .chat-list-item:active,
+  #chat-list-screen #chat-list .chat-item:active {
+    background: var(--dao-press) !important;
+    transform: none;
+    box-shadow: none !important;
+  }
+
+  /* 当前会话：左 3px 粉条 + 浅粉底（JS 加 .is-current 或 data-active 时生效） */
+  #chat-list-screen #chat-list .chat-list-item.is-current,
+  #chat-list-screen #chat-list .chat-item.is-current,
+  #chat-list-screen #chat-list .chat-list-item[data-active="true"] {
+    background: var(--dao-accent-bg) !important;
+    box-shadow: inset 3px 0 0 var(--dao-accent) !important;
+  }
+
+  #chat-list-screen #chat-list .chat-list-item .avatar,
+  #chat-list-screen #chat-list .chat-item .avatar {
+    width: 40px !important;
+    height: 40px !important;
+    margin-right: 12px !important;
+    border-radius: 10px !important;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  #chat-list-screen #chat-list .chat-list-item .avatar img,
+  #chat-list-screen #chat-list .chat-item .avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 10px;
+    object-fit: cover;
+  }
+
+  #chat-list-screen #chat-list .chat-list-item .name,
+  #chat-list-screen #chat-list .chat-item .chat-item-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--dao-ink);
+  }
+  #chat-list-screen #chat-list .chat-list-item .last-msg,
+  #chat-list-screen #chat-list .chat-item .chat-item-subtitle {
+    font-size: 13px;
+    color: var(--dao-ink-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #chat-list-screen #chat-list .chat-list-item .unread-count {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--dao-accent-bg) !important;
+    color: var(--dao-accent) !important;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+    box-shadow: none !important;
+  }
+
+  /* 分组头：桌面改成"小标题 + 计数"，不要内凹胶囊 */
+  #chat-list-screen #chat-list .chat-group-header {
+    margin: 12px 4px 6px !important;
+    padding: 6px 10px !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  #chat-list-screen #chat-list .chat-group-header .group-name {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    color: var(--dao-ink-2) !important;
+  }
+  #chat-list-screen #chat-list .chat-group-header .arrow {
+    color: var(--dao-ink-2) !important;
+  }
+}
+
+/* ================================================================== */
+/* == 5. THREAD COLUMN                                             == */
+/* 聊天列：消息流 720 居中、气泡 ≤65%、输入区回到文档流                 */
+/* ================================================================== */
+
+@media (min-width: 1024px) {
+  #chat-interface-screen #chat-messages {
+    max-width: var(--dao-thread) !important;
+    margin: 0 auto !important;
+    padding: 24px 24px 16px !important;
+    background: transparent !important;
+    width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  /* 气泡：15/1.6，AI 浅灰卡 + 4px 尾巴，用户保留原强调底 */
+  #chat-interface-screen #chat-messages .message-bubble .content {
+    max-width: 65%;
+    padding: 10px 14px;
+    border-radius: 14px;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  #chat-interface-screen #chat-messages .message-bubble.ai .content {
+    background: #F4F5F7;
+    border: 1px solid var(--dao-line);
+    border-radius: 4px 14px 14px 14px;
+    box-shadow: none;
+  }
+  #chat-interface-screen #chat-messages .message-bubble.user .content {
+    border-radius: 14px 4px 14px 14px;
+    box-shadow: none;
+  }
+  #chat-interface-screen #chat-messages .message-bubble .avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+  }
+  #chat-interface-screen #chat-messages .message-wrapper {
+    margin-bottom: 14px;
+  }
+  #chat-interface-screen #chat-messages .quoted-message {
+    margin: -4px -4px 8px;
+    padding: 8px 12px 8px 10px;
+    border: 0;
+    border-left: 3px solid var(--dao-accent);
+    border-radius: 10px;
+    background: #FAFAFB;
+    box-shadow: none;
+  }
+  #chat-interface-screen #chat-messages .quoted-message .quoted-sender {
+    font-size: 12px;
+    color: var(--dao-accent);
+  }
+  #chat-interface-screen #chat-messages .quoted-message .quoted-content {
+    font-size: 13px;
+    color: var(--dao-ink-2);
+  }
+
+  /* 输入区：覆盖 desktop.css 的绝对居中，回到列内文档流 */
+  #chat-interface-screen #chat-input-area {
+    position: relative !important;
+    inset: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: var(--dao-thread) !important;
+    margin: 0 auto !important;
+    padding: 12px 24px 20px !important;
+    background: var(--dao-paper) !important;
+    border-top: 1px solid var(--dao-line) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-sizing: border-box;
+  }
+  #chat-interface-screen #chat-input-actions-top {
+    padding: 0 0 8px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  #chat-interface-screen #chat-input-actions-top .chat-action-icon-btn {
+    width: 32px !important;
+    height: 32px !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background-color: transparent !important;
+    background-size: 20px !important;
+    box-shadow: none !important;
+    opacity: .72;
+    transition: background-color .15s ease, opacity .15s ease;
+  }
+  #chat-interface-screen #chat-input-actions-top .chat-action-icon-btn:hover {
+    background-color: var(--dao-hover) !important;
+    opacity: 1;
+  }
+
+  #chat-interface-screen #chat-input {
+    height: 44px;
+    padding: 12px 14px;
+    border: 1px solid var(--dao-line);
+    border-radius: 12px;
+    background: var(--dao-paper);
+    color: var(--dao-ink);
+    font-size: 15px;
+    line-height: 20px;
+    box-shadow: none;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  #chat-interface-screen #chat-input:focus {
+    border-color: #DCC3CB;
+    box-shadow: 0 0 0 3px rgba(199, 164, 175, .18);
+  }
+  /* 桌面不需要韩文大占位，换成常规提示（:has 不支持时也不会空白） */
+  #chat-interface-screen #chat-input::placeholder {
+    color: var(--dao-ink-2);
+    opacity: .7;
+  }
+  @supports selector(:has(*)) {
+    #chat-interface-screen #chat-input-main-row:has(#chat-input:placeholder-shown:not(:focus))::before {
+      content: none;
+    }
+  }
+
+  #chat-interface-screen #send-btn {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 9px;
+    background-color: #FCF6E0;
+    background-size: 20px;
+    box-shadow: none;
+    transition: background-color .15s ease;
+  }
+  #chat-interface-screen #send-btn:hover {
+    background-color: #FBF0CE;
+  }
+  #chat-interface-screen #wait-reply-btn {
+    width: 32px;
+    height: 32px;
+    animation: none;
+    box-shadow: none;
+  }
+
+  /* 引用预览条：桌面拍平成描边条，不要紫胶囊 */
+  #chat-interface-screen #reply-preview-bar {
+    margin: 0 0 8px !important;
+    padding: 6px 12px 6px 12px !important;
+    border: 0 !important;
+    border-left: 3px solid var(--dao-accent) !important;
+    border-radius: 8px !important;
+    background: #FAFAFB !important;
+    box-shadow: none !important;
+  }
+  #chat-interface-screen #reply-preview-bar .sender {
+    font-size: 12px;
+    color: var(--dao-accent);
+  }
+  #chat-interface-screen #reply-preview-bar .text {
+    font-size: 13px;
+    color: var(--dao-ink-2);
+  }
+}
+
+/* ================================================================== */
+/* == 6. FLOATING PANELS                                           == */
+/* 贴纸 / 画廊：从底部抽屉改为右侧 360 浮层，不遮列表                     */
+/* ================================================================== */
+
+@media (min-width: 1024px) {
+  #sticker-panel,
+  #nai-gallery-panel {
+    position: fixed !important;
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: auto !important;
+    width: 360px !important;
+    height: 100% !important;
+    max-height: none !important;
+    border: 0 !important;
+    border-left: 1px solid var(--dao-line) !important;
+    border-radius: 0 !important;
+    background: var(--dao-paper) !important;
+    box-shadow: -24px 0 48px -32px rgba(17, 24, 39, .24) !important;
+    transform: translateX(100%);
+    opacity: 0;
+    visibility: hidden;
+    transition: transform .28s cubic-bezier(.4, 0, .2, 1), opacity .28s, visibility .28s;
+    z-index: 6000;
+  }
+  #sticker-panel.visible,
+  #nai-gallery-panel.visible {
+    transform: translateX(0) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  #sticker-panel-header {
+    height: 52px;
+    padding: 0 16px !important;
+    border-bottom: 1px solid var(--dao-line) !important;
+    background: var(--dao-paper) !important;
+    box-shadow: none !important;
+  }
+  #sticker-category-tabs {
+    padding: 8px 16px !important;
+    gap: 6px;
+    border-bottom: 1px solid var(--dao-line-soft);
+  }
+  .sticker-category-tab {
+    padding: 6px 12px !important;
+    border-radius: 8px !important;
+    color: var(--dao-ink-2) !important;
+    font-size: 13px !important;
+  }
+  .sticker-category-tab.active {
+    background: var(--dao-accent-bg) !important;
+    color: var(--dao-accent) !important;
+    box-shadow: none !important;
+  }
+  #sticker-grid {
+    padding: 16px !important;
+    gap: 10px !important;
+  }
+  .sticker-item .sticker-image-container {
+    border: 1px solid var(--dao-line) !important;
+    border-radius: 10px !important;
+    background: var(--dao-paper) !important;
+    box-shadow: none !important;
+    transition: border-color .15s ease, transform .15s ease;
+  }
+  .sticker-item .sticker-image-container:hover {
+    border-color: #DCC3CB !important;
+    transform: translateY(-1px);
+  }
+  #nai-gallery-grid {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)) !important;
+    gap: 12px !important;
+    padding: 16px !important;
+  }
+  .gallery-item {
+    border: 1px solid var(--dao-line);
+    border-radius: 10px;
+    background: var(--dao-paper);
+    box-shadow: none;
+    transition: border-color .15s ease;
+  }
+  .gallery-item:hover {
+    border-color: #DCC3CB;
+    box-shadow: none;
+  }
+}
+
+/* ================================================================== */
+/* == 7. MODALS                                                    == */
+/* 模态：唯一保留丁香紫的地方，但拆掉拟物内阴影，换描边 + 大投影           */
+/* ================================================================== */
+
+@media (min-width: 1024px) {
+  .modal.visible {
+    background: rgba(23, 23, 28, .28) !important;
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+  }
+  .modal-content,
+  #custom-modal,
+  #message-actions-modal #custom-modal,
+  #incoming-call-modal .incoming-call-content {
+    width: min(520px, calc(100vw - 96px)) !important;
+    max-width: 520px !important;
+    max-height: calc(100vh - 96px);
+    padding: 16px !important;
+    overflow: auto;
+    border: 1px solid rgba(255, 255, 255, .9) !important;
+    border-radius: 20px !important;
+    background: var(--base-lilac, #E8E6F5) !important;
+    box-shadow: 0 24px 60px -24px rgba(17, 24, 39, .28) !important;
+  }
+  .modal-body {
+    padding: 16px 20px !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+  }
+  .modal-header {
+    padding: 8px 8px 12px !important;
+  }
+  .modal-header span,
+  #custom-modal-title {
+    font-size: 16px !important;
+    color: #2F2B3A !important;
+    padding: 0 36px !important;
+  }
+  .modal-header .close {
+    width: 26px !important;
+    height: 26px !important;
+    border-radius: 7px !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    transition: background-color .15s ease;
+  }
+  .modal-header .close:hover {
+    background-color: rgba(255, 255, 255, .55) !important;
+  }
+  .modal-footer {
+    gap: 8px !important;
+    margin-top: 8px !important;
+    padding: 12px 4px 0 !important;
+    box-shadow: none !important;
+  }
+  .modal-footer button,
+  #custom-modal .custom-modal-footer button {
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 18px !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    font-size: 14px !important;
+    box-shadow: none !important;
+    transition: filter .15s ease, transform .15s ease;
+  }
+  .modal-footer .cancel,
+  #custom-modal .custom-modal-footer button:not(.confirm-btn):not(.btn-danger) {
+    background: rgba(255, 255, 255, .6) !important;
+    color: #4A4558 !important;
+  }
+  .modal-footer .save,
+  #custom-modal .custom-modal-footer .confirm-btn {
+    background: #8F6472 !important;
+    color: #FFFFFF !important;
+  }
+  .modal-footer button:hover {
+    filter: brightness(.97);
+  }
+  .modal-footer button:active {
+    transform: scale(.98);
+  }
+  /* 桌面端不需要"手机高度 80%"这类内联约束 */
+  #custom-modal .modal-content,
+  .modal-content .modal-body {
+    height: auto !important;
+  }
+}
+
+/* ================================================================== */
+/* == 8. SCROLLBARS, FOCUS & DARK MODE                             == */
+/* 细滚动条、焦点环、夜间模式                                         == */
+/* ================================================================== */
+
+@media (min-width: 1024px) {
+  #chat-messages::-webkit-scrollbar,
+  #chat-list::-webkit-scrollbar,
+  #chat-list-screen .chat-list-view::-webkit-scrollbar {
+    width: 8px;
+  }
+  #chat-messages::-webkit-scrollbar-track,
+  #chat-list::-webkit-scrollbar-track,
+  #chat-list-screen .chat-list-view::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  #chat-messages::-webkit-scrollbar-thumb,
+  #chat-list::-webkit-scrollbar-thumb,
+  #chat-list-screen .chat-list-view::-webkit-scrollbar-thumb {
+    border-radius: 4px;
+    background: #D6DAE2;
+  }
+  #chat-messages::-webkit-scrollbar-thumb:hover,
+  #chat-list::-webkit-scrollbar-thumb:hover {
+    background: #C4CAD4;
+  }
+
+  #chat-interface-screen :focus-visible,
+  #chat-list-screen :focus-visible {
+    outline: 2px solid rgba(143, 100, 114, .5);
+    outline-offset: 2px;
+  }
+  #chat-messages ::selection {
+    background: rgba(199, 164, 175, .35);
+  }
+
+  /* 夜间模式：跟 #phone-screen.dark-mode 走同一套，不另起一套 */
+  #phone-screen.dark-mode #chat-list-screen,
+  #phone-screen.dark-mode #chat-interface-screen.active {
+    background: #1c1c1e !important;
+    border-right-color: #2b2c30 !important;
+  }
+  #phone-screen.dark-mode #chat-list-screen > #main-chat-list-header,
+  #phone-screen.dark-mode #chat-interface-screen > .header,
+  #phone-screen.dark-mode #chat-interface-screen #chat-input-area {
+    background: #1c1c1e !important;
+    border-bottom-color: #2b2c30 !important;
+    border-top-color: #2b2c30 !important;
+  }
+  #phone-screen.dark-mode #chat-list-screen #chat-list .chat-list-item:hover {
+    background: #232326 !important;
+  }
+  #phone-screen.dark-mode #chat-interface-screen #chat-messages .message-bubble.ai .content {
+    background: #232326;
+    border-color: #2b2c30;
+    color: #E6E6EA;
+  }
+  #phone-screen.dark-mode #chat-interface-screen #chat-input {
+    background: #232326;
+    border-color: #2b2c30;
+    color: #E6E6EA;
+  }
+  #phone-screen.dark-mode #chat-list-screen > #chat-list-bottom-nav {
+    background: #1c1c1e !important;
+    border-right-color: #2b2c30 !important;
+  }
+}
+
+/* ================================================================== */
+/* == END OF FILE                                                  == */
+/* 维护备注：                                                         */
+/* 1. 列宽只改变量：改 --dao-list / --dao-thread，不要写死 320 / 720。   */
+/* 2. 新增规则必须排在 desktop.css 与 polish.css 之后，否则 62px 顶栏、 */
+/*    900px 居中输入区会把双栏顶回单栏。                                */
+/* 3. 双栏靠 :has()，改 .screen 的显隐实现前请先跑 1024 / 1400 两档回归。*/
+/* ================================================================== */

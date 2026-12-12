@@ -1,0 +1,1817 @@
+/* ================================================================== */
+/* == DAON UI · MOBILE EDITION                                     == */
+/* == daon-mobile.css                                             == */
+/* ================================================================== */
+/* 项目：EPhone（03-330）聊天应用                                      */
+/* 适用：视口 < 900px（手机、竖屏平板）                                 */
+/* 版本：v1.0 · 2026-12-12                                             */
+/* 来源：Daon UI 原始单文件样式表（1846 行 / 7 章）改写                  */
+/* 接入：<link rel="stylesheet" href="daon-mobile.css?v=20261212v291">  */
+/*       必须排在 polish.css 之后（第 9 位），desktop.css 之前不要放     */
+/* ================================================================== */
+
+/*
+ * --- 0. 改写说明 ---
+ * 1. 令牌化：原文档散落的 rgba(180,190,210,.x) 收成 4 档 --inset-*，
+ *    并补齐 8 个语义底色（雾灰 / 紫 / 奶油 / 粉 / 薄荷 / 天蓝 / 米黄 / 珊瑚）。
+ * 2. 校正：按项目真实 DOM 改名 1 处、删除 5 处不存在的节点、保留 2 处
+ *    JS 动态节点（见第 7.3 节注释）。
+ * 3. 触屏：所有 :hover 收进 @media (hover:hover) and (pointer:fine)，
+ *    否则点过的卡片会永久"拍平"。
+ * 4. 提权：与 clarity-fix.css 的 #f7f7f7 !important 冲突的 3 处，
+ *    用 #phone-screen 前缀 + !important 覆盖，不再堆叠感叹号。
+ * 5. 可读性：--text-secondary / --text-accent 保持原值（设计辨识度），
+ *    但凡是承载文字的地方改用 --daon-ink-2 / --daon-accent-ink。
+ */
+
+@media (max-width: 899px) {
+
+  /* ================================================================ */
+  /* == 1. CORE FOUNDATION                                          == */
+  /* 基础层：色彩、字体、材质公式与全局动效                             */
+  /* ================================================================ */
+
+  /* --- 1.1. Color System & Material Formula --- */
+  /* 色彩系统：薄雾灰主色系 + 模态丁香紫 + 8 个语义底色 + 4 档内阴影 */
+  :root {
+    /* [核心] 薄雾灰阶 · 字体色系（原值，装饰级） */
+    --text-main: #585862;
+    --text-secondary: #aeb1b8;
+    --text-accent: #c7a4af;
+    --text-tertiary: #b0bfd2;
+
+    /* [新增] 可读性修正值：承载文字时用这两支 */
+    --daon-ink-2: #6E727C;
+    --daon-accent-ink: #8F6472;
+
+    /* [模态窗] 紫晶丁香 · 色系（对比度 5.57，原样保留） */
+    --base-lilac: #E8E6F5;
+    --shadow-dark-lilac: #d1cde0;
+    --shadow-light-lilac: #fbf9ff;
+    --text-main-lilac: #5C586B;
+    --text-secondary-lilac: #9793A8;
+
+    /* [新增] 语义底色族 */
+    --daon-bg: #E9EFF5;
+    --daon-violet: #F1EFF6;
+    --daon-cream: #FCF6E0;
+    --daon-blush: #FDEEF2;
+    --daon-mint: #E0F5EE;
+    --daon-sky: #E6F0FA;
+    --daon-memory: #FDF1D3;
+    --daon-danger: #FEEAE4;
+
+    /* [新增] 材质公式：静止 2/4 档，悬停拍平，按压 6 档 */
+    --inset-1: inset 1.5px 1.5px 3px rgba(180, 190, 210, .6), inset -1.5px -1.5px 3px #ffffff;
+    --inset-2: inset 2px 2px 5px rgba(180, 190, 210, .65), inset -2px -2px 5px #ffffff;
+    --inset-4: inset 4px 4px 8px rgba(180, 190, 210, .7), inset -4px -4px 8px #ffffff;
+    --inset-6: inset 6px 6px 12px rgba(180, 190, 210, .8), inset -6px -6px 12px #ffffff;
+
+    /* [新增] 动效曲线：柔和 / 弹性 / 进入 */
+    --ease-soft: cubic-bezier(.65, 0, .35, 1);
+    --ease-pop: cubic-bezier(.34, 1.56, .64, 1);
+    --ease-in: cubic-bezier(.4, 0, .2, 1);
+  }
+
+  /* --- 1.2. Placeholder Font --- */
+  /* 占位字体：只用于韩文文案，失败时回退 PingFang SC */
+  @font-face {
+    font-family: 'KoreanPlaceholderFont';
+    src: url('https://s3plus.meituan.net/opapisdk/op_ticket_1_5673241091_1762444045887_qdqqd_opj2h3.otf');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  /* --- 1.3. Keyframe Animations --- */
+  /* 关键帧：等待回复呼吸、文案明暗、来电脉动、模态淡入 */
+  @keyframes wait-reply-breath-clay {
+    0%, 100% {
+      transform: scale(1);
+      box-shadow: inset 3px 3px 6px rgba(180, 190, 210, .6), inset -3px -3px 6px rgba(255, 255, 255, 1);
+    }
+    50% {
+      transform: scale(1.08);
+      box-shadow: inset 6px 6px 12px rgba(180, 190, 210, .8), inset -6px -6px 12px rgba(255, 255, 255, 1);
+    }
+  }
+  @keyframes fadeInBreath {
+    0%, 100% { opacity: .6; transform: scale(.98); }
+    50% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes soft-throb {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+  @keyframes fadeInModal {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* ================================================================ */
+  /* == 2. GLOBAL FORM CONTROLS                                     == */
+  /* 全局输入控件：除聊天主输入框外，统一"雾灰内凹"风格                  */
+  /* ================================================================ */
+
+  /*
+   * 原文档用 & 嵌套 + !important 写这段；此处展平成 :not() 链，并去掉
+   * width:100%（项目里有按内容定宽的搜索框，写死 100% 会把右侧按钮挤掉）。
+   */
+  input[type="text"]:not(#chat-input),
+  input[type="search"]:not(#chat-input),
+  input[type="password"]:not(#chat-input),
+  input[type="email"]:not(#chat-input),
+  input[type="url"]:not(#chat-input),
+  input[type="tel"]:not(#chat-input),
+  input[type="number"]:not(#chat-input),
+  input:not([type]):not(#chat-input),
+  textarea:not(#chat-input),
+  select:not(#chat-input) {
+    -webkit-appearance: none;
+    appearance: none;
+    background-color: var(--daon-bg);
+    color: var(--text-main);
+    font-family: 'KoreanPlaceholderFont', "PingFang SC", -apple-system, sans-serif;
+    font-size: 16px;
+    border: 0;
+    border-radius: 16px;
+    padding: 12px 16px;
+    min-height: 44px;
+    box-sizing: border-box;
+    outline: none;
+    resize: vertical;
+    box-shadow: var(--inset-4);
+    transition: box-shadow .25s var(--ease-soft);
+  }
+
+  select:not(#chat-input) {
+    background-image: url('https://api.iconify.design/icon-park-outline/down.svg?color=%23b0bfd2');
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+    background-size: 20px;
+  }
+
+  input:not(#chat-input)::placeholder,
+  textarea:not(#chat-input)::placeholder {
+    color: var(--text-tertiary);
+    font-family: 'KoreanPlaceholderFont', sans-serif;
+  }
+
+  /*
+   * 原文档 2.2 节 p#token-count-display 已整条删除：
+   * 项目 index.html 与 script.js 均无此节点（token 计数改为聊天页顶栏气泡）。
+   * 删掉比留着更安全：留着会让人以为这块样式生效了。
+   */
+
+  /* ================================================================ */
+  /* == 3. MAIN LAYOUT & SCREENS                                     == */
+  /* 主布局：会话列表页、聊天页、通用头部、壁纸页                       */
+  /* ================================================================ */
+
+  /* --- 3.1. Main Hub (Chat List Screen) --- */
+  /* 主入口页：会话列表、分组、底部五 tab */
+  #phone-screen #chat-list-screen {
+    background-color: var(--daon-bg);
+  }
+
+  /* 顶栏：下圆角 24、半透明雾灰、模糊；提权压过 clarity-fix 的纯灰 */
+  #phone-screen #main-chat-list-header {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 100;
+    padding: 6px 14px;
+    padding-top: calc(6px + env(safe-area-inset-top));
+    background-color: rgba(233, 239, 245, .72) !important;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 0;
+    border-radius: 0 0 24px 24px;
+    box-shadow: none !important;
+  }
+  #phone-screen #main-chat-list-header #chat-list-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-main);
+  }
+
+  /* 列表容器：上下让出固定顶栏与底栏 */
+  #phone-screen #chat-list {
+    padding: 12px;
+    padding-top: calc(70px + env(safe-area-inset-top));
+    padding-bottom: calc(85px + env(safe-area-inset-bottom));
+  }
+
+  /* 会话卡片：圆角 24 + 内阴影，去掉分隔线 */
+  #phone-screen #chat-list .chat-list-item,
+  #phone-screen #chat-list .chat-item {
+    background-color: var(--daon-bg);
+    border: 0;
+    border-bottom: 0;
+    border-radius: 24px;
+    margin: 0 0 12px 0;
+    padding: 16px;
+    box-shadow: var(--inset-4);
+    transition: box-shadow .25s var(--ease-soft), transform .2s var(--ease-pop), background-color .2s ease;
+  }
+  #phone-screen #chat-list .chat-list-item:active,
+  #phone-screen #chat-list .chat-item:active {
+    transform: scale(.985);
+    background-color: #e4e9f2;
+    box-shadow: var(--inset-6);
+  }
+  #phone-screen #chat-list .chat-list-item::after,
+  #phone-screen #chat-list .chat-item::after {
+    display: none;
+  }
+
+  /* 头像：45px 方块圆角 18，取代原来的正圆 */
+  #phone-screen #chat-list .chat-list-item .avatar,
+  #phone-screen #chat-list .chat-item .avatar {
+    width: 45px;
+    height: 45px;
+    border-radius: 18px;
+    overflow: hidden;
+  }
+  #phone-screen #chat-list .chat-list-item .avatar img,
+  #phone-screen #chat-list .chat-item .avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 18px;
+    object-fit: cover;
+  }
+
+  /* 会话文字：名称用主色，摘要用可读次级色 */
+  #phone-screen #chat-list .chat-list-item .name,
+  #phone-screen #chat-list .chat-item .chat-item-title {
+    font-weight: 600;
+    color: var(--text-main);
+  }
+  #phone-screen #chat-list .chat-list-item .last-msg,
+  #phone-screen #chat-list .chat-item .chat-item-subtitle {
+    color: var(--daon-ink-2);
+  }
+
+  /* 未读徽标：粉底 + 玫瑰字 + 内阴影，24px 胶囊 */
+  #phone-screen #chat-list .chat-list-item .unread-count {
+    min-width: 24px;
+    height: 24px;
+    line-height: 24px;
+    padding: 0 7px;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--daon-blush);
+    color: #c27c8e;
+    font-weight: 600;
+    box-shadow: inset 2px 2px 5px #e5c5ce, inset -2px -2px 5px #ffffff;
+  }
+
+  /* 分组头：小一号的内凹胶囊，箭头随 .collapsed 旋转 */
+  #phone-screen #chat-list .chat-group-container {
+    border-bottom: 0;
+  }
+  #phone-screen #chat-list .chat-group-container:first-child {
+    border-top: 0;
+  }
+  #phone-screen #chat-list .chat-group-header {
+    margin: 18px 0 12px 0;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 16px;
+    background-color: var(--daon-bg);
+    box-shadow: inset 2px 2px 5px rgba(180, 190, 210, .7), inset -2px -2px 5px #ffffff;
+    transition: box-shadow .25s var(--ease-soft);
+  }
+  #phone-screen #chat-list .chat-group-header:active {
+    box-shadow: inset 3px 3px 7px rgba(174, 183, 201, .8), inset -3px -3px 7px rgba(255, 255, 255, .9);
+  }
+  #phone-screen #chat-list .chat-group-header .group-name {
+    margin-left: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--daon-accent-ink);
+  }
+  #phone-screen #chat-list .chat-group-header .arrow {
+    font-size: 14px;
+    color: var(--text-accent);
+    transition: transform .3s var(--ease-soft);
+  }
+  #phone-screen #chat-list .chat-group-header.collapsed .arrow {
+    transform: rotate(-90deg);
+  }
+
+  /* 底部导航：上圆角 28 + 顶部内阴影，五等分 */
+  #phone-screen #chat-list-bottom-nav {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 100;
+    display: flex;
+    gap: 4px;
+    padding: 8px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    background-color: var(--daon-bg) !important;
+    border-top: 1px solid rgba(255, 255, 255, .7);
+    border-radius: 28px 28px 0 0;
+    box-shadow: inset 0 5px 10px -5px rgba(180, 190, 210, .7);
+  }
+  #phone-screen #chat-list-bottom-nav .nav-item {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--daon-ink-2);
+    -webkit-tap-highlight-color: transparent;
+    transition: color .25s var(--ease-soft);
+  }
+  #phone-screen #chat-list-bottom-nav .nav-item.active {
+    font-weight: 600;
+    color: var(--daon-accent-ink);
+  }
+  /* 激活底的凹槽用伪元素画，避免撑开布局 */
+  #phone-screen #chat-list-bottom-nav .nav-item.active::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 20px;
+    box-shadow: inset 2px 2px 4px rgba(180, 190, 210, .9), inset -2px -2px 4px #ffffff;
+  }
+
+  /* --- 3.2. Chat Interface Screen --- */
+  /* 聊天页：顶栏（不滚）→ 消息流（唯一滚动）→ 输入区（不滚） */
+  #phone-screen #chat-interface-screen.active {
+    background-color: var(--daon-bg);
+  }
+
+  #phone-screen #chat-interface-screen > .header {
+    margin-top: 7px;
+    padding: 6px 14px;
+    padding-top: calc(6px + env(safe-area-inset-top));
+    background-color: var(--daon-bg) !important;
+    border: 0;
+    border-radius: 0 0 28px 28px;
+    box-shadow: inset 0 -4px 8px -4px rgba(180, 190, 210, .5);
+  }
+  #phone-screen #chat-interface-screen .header .default-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+  #phone-screen #chat-interface-screen .header .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* 标题区绝对居中，最多 60% 宽 */
+  #phone-screen #chat-header-title-wrapper {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    max-width: 60%;
+    transform: translate(-50%, calc(-50% + 2px + env(safe-area-inset-top) / 2));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+  }
+  /*
+   * 标题必须 block + line-height，不能用 flex：
+   * flex 会让文字成为不可收缩的项，text-overflow:ellipsis 直接失效
+   * （v2.8.5 已在长标题上踩过这个坑，不要改回去）。
+   */
+  #phone-screen #chat-header-title {
+    display: block;
+    width: 100%;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #phone-screen #chat-header-status {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 1px;
+    font-size: 11px;
+    color: var(--daon-ink-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: auto;
+  }
+  #phone-screen #chat-header-title.typing-status {
+    font-size: 0;
+    transition: font-size .1s ease-out;
+  }
+  #phone-screen #chat-header-title.typing-status::before {
+    content: '✞˖˚ʚ행복 확산ɞ☆⋆｡𓈒𓐍';
+    font-size: 13px;
+    font-weight: 600;
+    font-style: italic;
+    color: var(--text-accent);
+    animation: fadeInBreath 1.8s ease-in-out infinite;
+  }
+
+  #phone-screen #chat-interface-screen #chat-messages {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 12px;
+    background: transparent;
+    overflow-y: auto;
+  }
+
+  /* --- 3.3. General Header (Non-Chat Screens) --- */
+  /* 通用头部：返回 + 居中标题 + 右侧动作 */
+  #phone-screen .header:not(#chat-interface-screen > .header) {
+    margin-top: 7px;
+    padding: 6px 14px;
+    padding-top: calc(10px + env(safe-area-inset-top));
+    background-color: var(--daon-bg) !important;
+    border: 0;
+    border-bottom: 1px solid rgba(180, 190, 210, .5);
+    box-shadow: none !important;
+    position: relative;
+    z-index: 15;
+  }
+  #phone-screen .header:not(#chat-interface-screen > .header) > span:nth-child(2) {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    max-width: 60%;
+    padding-top: env(safe-area-inset-top);
+    transform: translate(-50%, -50%);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* --- 3.4. Wallpaper-backed Screens --- */
+  /* 壁纸页：收藏、NPC 列表、长期记忆，顶栏改吸顶半透明 */
+  #phone-screen #favorites-view,
+  #phone-screen #npc-list-view,
+  #phone-screen #memories-view,
+  #phone-screen #long-term-memory-screen {
+    background-color: var(--daon-bg);
+  }
+  #phone-screen #favorites-view .header,
+  #phone-screen #npc-list-view .header,
+  #phone-screen #long-term-memory-screen .header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background-color: rgba(233, 239, 245, .72) !important;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border-bottom: 0;
+    box-shadow: none;
+  }
+
+  /* 收藏卡：与会话卡同一套材质 */
+  #phone-screen .favorite-item-card {
+    padding: 16px;
+    border: 1px solid rgba(255, 255, 255, .8);
+    border-radius: 24px;
+    background-color: var(--daon-bg);
+    box-shadow: var(--inset-4);
+    transition: box-shadow .25s var(--ease-soft), transform .2s var(--ease-pop);
+  }
+  #phone-screen .favorite-item-card:active {
+    transform: scale(.985);
+    box-shadow: var(--inset-6);
+  }
+
+  /* ================================================================ */
+  /* == 4. PRIMARY COMPONENTS                                       == */
+  /* 主要组件：图标键、输入区、气泡与引用、多选栏                        */
+  /* ================================================================ */
+
+  /* --- 4.1. Icon Buttons --- */
+  /* 图标键：工具条 38×38 / 顶栏 30×30，靠 background-image 挂图腾 */
+  #phone-screen #chat-input-actions-top .chat-action-icon-btn,
+  #phone-screen #send-btn,
+  #phone-screen #wait-reply-btn,
+  #phone-screen #chat-expand-btn {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, .7);
+    border-radius: 12px;
+    background-color: var(--daon-bg);
+    background-repeat: no-repeat;
+    background-position: center;
+    font-size: 0;
+    color: transparent;
+    cursor: pointer;
+    box-shadow: var(--inset-2);
+    transition: box-shadow .2s var(--ease-pop), transform .2s var(--ease-pop), background-color .2s ease;
+  }
+  #phone-screen #chat-input-actions-top .chat-action-icon-btn:active,
+  #phone-screen #send-btn:active,
+  #phone-screen #chat-expand-btn:active {
+    transform: scale(.96);
+    box-shadow: var(--inset-6);
+  }
+
+  /* 顶栏键：30×30、圆角 9 */
+  #phone-screen .header .back-btn,
+  #phone-screen #chat-interface-screen .header .action-btn,
+  #phone-screen #chat-interface-screen .header #open-memory-screen-btn,
+  #phone-screen #chat-interface-screen .header #listen-together-btn,
+  #phone-screen #chat-interface-screen .header #chat-settings-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 9px;
+    background-repeat: no-repeat;
+    background-position: center;
+    box-shadow: var(--inset-1);
+  }
+  /* 顶栏的文字型动作键保持自适应宽度 */
+  #phone-screen .header:not(#chat-interface-screen > .header) .action-btn {
+    width: auto;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--daon-ink-2);
+  }
+
+  /* 图腾：每张 PNG 留白不同，background-size 必须逐个写 */
+  #open-sticker-panel-btn { background-image: url("https://i.postimg.cc/63msLW2D/svgviewer-png-output-1.png"); background-size: 27px; }
+  #send-photo-btn { background-image: url("https://i.postimg.cc/X7TsKZ2k/svgviewer-png-output-2.png"); background-size: 27px; }
+  #upload-image-btn { background-image: url("https://i.postimg.cc/VN7GCK2k/svgviewer-png-output-3.png"); background-size: 27px; }
+  #transfer-btn { background-image: url("https://i.postimg.cc/VNYs6NPV/svgviewer-png-output-4.png"); background-size: 27px; }
+  #voice-message-btn { background-image: url("https://i.postimg.cc/htwbRhzC/svgviewer-png-output-19.png"); background-size: 27px; }
+  #send-waimai-request-btn { background-image: url("https://i.postimg.cc/rwyFymkv/svgviewer-png-output-6.png"); background-size: 27px; }
+  #video-call-btn { background-image: url("https://i.postimg.cc/t4gpQMdQ/svgviewer-png-output-7.png"); background-size: 29px; }
+  #group-video-call-btn { background-image: url("https://i.postimg.cc/dQZV11fK/svgviewer-png-output-15.png"); background-size: 27px; }
+  #send-poll-btn { background-image: url("https://i.postimg.cc/FzhwbYD5/svgviewer-png-output-9.png"); background-size: 27px; }
+  #share-link-btn { background-image: url("https://i.postimg.cc/vT39TK4c/svgviewer-png-output-11.png"); background-size: 27px; }
+  #share-location-btn { background-image: url("https://i.postimg.cc/DZRcQ0F0/svgviewer-png-output-18.png"); background-size: 27px; }
+  #gomoku-btn { background-image: url("https://i.postimg.cc/T1FdtjSH/svgviewer-png-output-13.png"); background-size: 27px; }
+  #open-shopping-btn { background-image: url("https://i.postimg.cc/bwrtm8Jz/svgviewer-png-output-17.png"); background-size: 27px; }
+  #pat-btn { background-image: url("https://i.postimg.cc/wvVcR2Mj/svgviewer-png-output-16.png"); background-size: 27px; background-position: center calc(50% - 2px); }
+  #edit-last-response-btn { background-image: url("https://i.postimg.cc/Dw4rPs5t/svgviewer-png-output-28.png"); background-size: 27px; }
+  #regenerate-btn { background-image: url("https://i.postimg.cc/6psnMgDn/svgviewer-png-output-22.png"); background-size: 27px; }
+  #propel-btn { background-image: url("https://i.postimg.cc/FKYdbQZM/svgviewer-png-output-23.png"); background-size: 27px; }
+  #show-announcement-board-btn { background-image: url("https://i.postimg.cc/yxs0ybW0/svgviewer-png-output-24.png"); background-size: 27px; }
+  #werewolf-game-btn { background-image: url("https://i.postimg.cc/QxMTN5TP/svgviewer-png-output-25.png"); background-size: 27px; background-position: calc(50% + 2px) center; }
+  #read-together-btn { background-image: url("https://i.postimg.cc/T1j1CdBw/svgviewer-png-output-26.png"); background-size: 27px; }
+  #open-nai-gallery-btn { background-image: url("https://i.postimg.cc/rmcv5qGQ/svgviewer-png-output-27.png"); background-size: 27px; }
+  #open-memory-screen-btn { background-image: url("https://i.postimg.cc/vBn8PYCs/svgviewer-png-output-29.png"); background-size: 27px; }
+  #listen-together-btn { background-image: url("https://i.postimg.cc/bvzQcMqq/svgviewer-png-output-31.png"); background-size: 26px; }
+  #chat-settings-btn { background-image: url("https://i.postimg.cc/Pf0H3vjc/svgviewer-png-output-49.png"); background-size: 24px; }
+  #open-quick-reply-btn { background-image: url("https://i.postimg.cc/2yHqqPSL/svgviewer-png-output-50.png"); background-size: 27px; }
+  #phone-screen .header .back-btn { background-image: url("https://i.postimg.cc/rpBRyPkS/svgviewer-png-output-35.png"); background-size: 16px; }
+  /* 图腾元素本身的 svg / img 一律隐藏，否则会叠在背景图上 */
+  #phone-screen .header .action-btn > img,
+  #phone-screen .header .action-btn > svg,
+  #phone-screen #chat-input-actions-top .chat-action-icon-btn svg,
+  #phone-screen #send-btn svg,
+  #phone-screen #open-memory-screen-btn svg,
+  #phone-screen #chat-settings-btn img,
+  #phone-screen #listen-together-btn img,
+  #phone-screen #open-quick-reply-btn svg {
+    display: none !important;
+  }
+
+  /* --- 4.2. Chat Input Area --- */
+  /* 输入区：工具条 + 引用条 + 输入行 + 发送/等待 */
+  #phone-screen #chat-input-area {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 14px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+    background-color: var(--daon-bg) !important;
+    border: 0;
+    border-radius: 28px 28px 0 0;
+    box-shadow: inset 0 5px 10px -5px rgba(180, 190, 210, .7);
+  }
+  #phone-screen #chat-input-actions-top {
+    padding: 6px;
+    border: 0;
+    border-radius: 20px;
+    background: transparent;
+    box-shadow: inset 4px 4px 8px rgba(180, 190, 210, .7), inset -4px -4px 8px #ffffff;
+  }
+  #phone-screen #chat-input-main-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* 输入框：38 高、圆角 16、4 档内阴影 */
+  #phone-screen #chat-input {
+    flex: 1 1 auto;
+    height: 38px;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 16px;
+    background-color: var(--daon-bg);
+    color: var(--text-main);
+    font-family: 'KoreanPlaceholderFont', "PingFang SC", -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 18px;
+    resize: none;
+    outline: none;
+    box-shadow: var(--inset-4);
+    caret-color: var(--text-accent);
+    accent-color: var(--text-accent);
+  }
+  #phone-screen #chat-input::placeholder {
+    color: transparent;
+  }
+
+  /* 韩文占位：真实 placeholder 置空，用伪元素画在左侧 18px */
+  @supports selector(:has(*)) {
+    #phone-screen #chat-input-main-row:has(#chat-input:placeholder-shown:not(:focus))::before {
+      content: "심심한 사람 손! (•̀ᴗ•́)و";
+      position: absolute;
+      top: 50%;
+      left: 18px;
+      transform: translateY(-50%);
+      font-size: 16px;
+      line-height: 1;
+      color: var(--text-tertiary);
+      font-family: 'KoreanPlaceholderFont', sans-serif;
+      pointer-events: none;
+      transition: opacity .2s ease-in-out;
+    }
+    body.minimal-chat-ui-active #phone-screen #chat-input-main-row:has(#chat-input:placeholder-shown:not(:focus))::before {
+      left: 66px;
+    }
+  }
+
+  /* 发送键：奶油底 + 图腾 */
+  #phone-screen #send-btn {
+    background-color: var(--daon-cream);
+    background-image: url("https://i.postimg.cc/bY2LR7rp/svgviewer-png-output-33.png");
+    background-size: 24px;
+    box-shadow: inset 3px 3px 6px #e3d9c0, inset -3px -3px 6px #ffffff;
+  }
+  #phone-screen #send-btn:active {
+    background-color: #F7F1DA;
+    box-shadow: inset 6px 6px 12px #e3d9c0, inset -6px -6px 12px #ffffff;
+  }
+  /* 等待键：紫底 + 2s 呼吸，发送完成即移除节点 */
+  #phone-screen #wait-reply-btn {
+    background-color: var(--daon-violet);
+    background-image: url("https://i.postimg.cc/dtj2HwK2/svgviewer-png-output-34.png");
+    background-size: 26px;
+    cursor: progress;
+    animation: wait-reply-breath-clay 2s cubic-bezier(.4, 0, .6, 1) infinite;
+  }
+
+  /* 极简模式：工具条收起，输入行末尾出现 + */
+  #phone-screen #chat-expand-btn {
+    display: none;
+    flex-shrink: 0;
+    line-height: 1;
+    justify-content: center;
+    align-items: center;
+  }
+  #phone-screen #chat-expand-btn::before {
+    content: '+';
+    font-size: 28px;
+    font-weight: 300;
+    color: var(--daon-ink-2);
+  }
+  body.minimal-chat-ui-active #phone-screen #chat-input-actions-top { display: none; }
+  body.minimal-chat-ui-active #phone-screen #chat-expand-btn { display: flex; }
+  body.minimal-chat-ui-active.chat-actions-expanded #phone-screen #chat-input-actions-top { display: flex; }
+  body.minimal-chat-ui-active.chat-actions-expanded #phone-screen #chat-expand-btn { transform: rotate(45deg); background-color: var(--daon-bg); }
+  body.minimal-chat-ui-active.chat-actions-expanded #phone-screen #chat-expand-btn::before { color: var(--text-main); }
+
+  /* --- 4.3. Reply Bar & Quoted Message --- */
+  /* 引用预览条：紫底 + 左侧粉条 + 3px 投影 */
+  #phone-screen #reply-preview-bar {
+    margin: 0 6px 8px;
+    padding: 10px 14px 10px 18px;
+    border: 1px solid rgba(255, 255, 255, .7);
+    border-left: 4px solid var(--text-accent);
+    border-radius: 20px;
+    background-color: var(--daon-violet);
+    box-shadow: 3px 3px 6px rgba(180, 190, 210, .5), -3px -3px 6px rgba(255, 255, 255, .9);
+  }
+  #phone-screen .reply-preview-content .sender {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--daon-accent-ink);
+  }
+  #phone-screen .reply-preview-content .text {
+    font-size: 14px;
+    color: var(--daon-ink-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #phone-screen #cancel-reply-btn {
+    width: 24px;
+    height: 24px;
+    margin-left: 10px;
+    border-radius: 8px;
+    background-color: var(--daon-violet);
+    background-image: url('https://i.postimg.cc/MGV9NSjS/svgviewer-png-output-61.png');
+    background-size: 16px;
+    background-repeat: no-repeat;
+    background-position: center;
+    font-size: 0;
+    color: transparent;
+    box-shadow: inset 1.5px 1.5px 3px rgba(211, 202, 217, .8), inset -1.5px -1.5px 3px #ffffff;
+  }
+
+  /* 气泡内的引用块：缩进、左粉条、单行省略 */
+  #phone-screen #chat-messages .message-bubble .quoted-message {
+    margin: -6px -6px 10px;
+    padding: 10px 14px 10px 11px;
+    border: 0;
+    border-left: 3px solid var(--text-accent);
+    border-radius: 14px;
+    background-color: var(--daon-bg);
+    box-shadow: var(--inset-2);
+    overflow: hidden;
+  }
+  #phone-screen #chat-messages .message-bubble .quoted-message:active {
+    box-shadow: inset 3px 3px 6px rgba(180, 190, 210, .8), inset -3px -3px 6px #ffffff;
+  }
+  #phone-screen #chat-messages .quoted-message .quoted-sender {
+    margin-bottom: 3px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--daon-accent-ink);
+  }
+  #phone-screen #chat-messages .quoted-message .quoted-content {
+    font-size: 14px;
+    color: var(--daon-ink-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* --- 4.4. Message Bubbles --- */
+  /* 气泡：保留项目原有的 2px 尾巴，只把 8 抬到 16 */
+  #phone-screen #chat-messages .message-bubble .content {
+    padding: 8px 12px;
+    border-radius: 16px;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  #phone-screen #chat-messages .message-bubble.ai .content {
+    border: 0;
+    border-radius: 2px 16px 16px 16px;
+    background-color: var(--daon-bg);
+    color: var(--text-main);
+    box-shadow: var(--inset-2);
+  }
+  #phone-screen #chat-messages .message-bubble.user .content {
+    border-radius: 16px 2px 16px 16px;
+  }
+
+  /* --- 4.5. Multi-Selection Bar --- */
+  /* 多选栏：六键六色，硬删除与软删除必须保持色差 */
+  #phone-screen #selection-cancel-btn,
+  #phone-screen #selection-screenshot-btn,
+  #phone-screen #selection-favorite-btn,
+  #phone-screen #selection-share-btn,
+  #phone-screen #selection-soft-delete-btn,
+  #phone-screen #selection-erase-btn {
+    width: 44px;
+    height: 44px;
+    border: 1px solid rgba(255, 255, 255, .7);
+    border-radius: 16px;
+    background-repeat: no-repeat;
+    background-position: center;
+    font-size: 0;
+    color: transparent;
+    cursor: pointer;
+    transition: transform .2s var(--ease-pop), box-shadow .2s var(--ease-pop);
+  }
+  #phone-screen #selection-cancel-btn svg,
+  #phone-screen #selection-screenshot-btn svg,
+  #phone-screen #selection-favorite-btn svg,
+  #phone-screen #selection-share-btn svg,
+  #phone-screen #selection-soft-delete-btn svg,
+  #phone-screen #selection-erase-btn svg {
+    display: none !important;
+  }
+  #phone-screen #selection-cancel-btn:active,
+  #phone-screen #selection-screenshot-btn:active,
+  #phone-screen #selection-favorite-btn:active,
+  #phone-screen #selection-share-btn:active,
+  #phone-screen #selection-soft-delete-btn:active,
+  #phone-screen #selection-erase-btn:active {
+    transform: scale(.96);
+  }
+  #phone-screen #selection-cancel-btn { background-color: var(--daon-blush); background-image: url("https://i.postimg.cc/xTvw6JCp/svgviewer-png-output-36.png"); background-size: 22px; box-shadow: inset 3px 3px 6px #e5c5ce, inset -3px -3px 6px #ffffff; }
+  #phone-screen #selection-screenshot-btn { background-color: #E1E7F7; background-image: url("https://i.postimg.cc/fLSFmk1M/svgviewer-png-output-37.png"); background-size: 24px; box-shadow: inset 3px 3px 6px #cad2e3, inset -3px -3px 6px #ffffff; }
+  #phone-screen #selection-favorite-btn { background-color: #FDF7F9; background-image: url("https://i.postimg.cc/2SjKT0gF/svgviewer-png-output-38.png"); background-size: 23px; box-shadow: inset 3px 3px 6px #e4cbd2, inset -3px -3px 6px #ffffff; }
+  #phone-screen #selection-share-btn { background-color: var(--daon-mint); background-image: url("https://i.postimg.cc/T1Xkb0rY/svgviewer-png-output-39.png"); background-size: 24px; box-shadow: inset 3px 3px 6px #c3d9d0, inset -3px -3px 6px #ffffff; }
+  #phone-screen #selection-soft-delete-btn { background-color: #E8E8EB; background-image: url("https://i.postimg.cc/rp0gY3jW/svgviewer-png-output-40.png"); background-size: 26px; box-shadow: inset 3px 3px 6px #c9c9ce, inset -3px -3px 6px #ffffff; }
+  #phone-screen #selection-erase-btn { background-color: var(--daon-danger); background-image: url("https://i.postimg.cc/NG7DV16X/svgviewer-png-output-41.png"); background-size: 24px; box-shadow: inset 3px 3px 6px #e6c1b8, inset -3px -3px 6px #ffffff; }
+
+  /* ================================================================ */
+  /* == 5. MODALS & OVERLAYS                                         == */
+  /* 模态窗与遮罩：丁香紫体系、按钮三色、层叠修复                        */
+  /* ================================================================ */
+
+  /* --- 5.1. Universal Overlay --- */
+  .modal.visible {
+    position: fixed;
+    inset: 0;
+    z-index: 1001;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(90, 80, 100, .2);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    animation: fadeInModal .3s var(--ease-in);
+  }
+
+  /* --- 5.2. Modal Container (Lilac Theme) --- */
+  .modal-content,
+  #custom-modal,
+  #incoming-call-modal .incoming-call-content {
+    padding: 12px;
+    border: 1px solid rgba(255, 255, 255, .5);
+    border-radius: 28px;
+    background-color: var(--base-lilac);
+    box-shadow: none;
+  }
+  .modal-body {
+    padding: 20px;
+    border-radius: 20px;
+    background-color: transparent;
+    box-shadow: inset 3px 3px 6px var(--shadow-dark-lilac), inset -3px -3px 6px var(--shadow-light-lilac);
+  }
+  .modal-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 16px 20px 10px;
+    border-bottom: 0;
+    background: transparent;
+    box-sizing: border-box;
+  }
+  .modal-header span,
+  #custom-modal-title {
+    margin: 0;
+    padding: 0 40px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-main-lilac);
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* 关闭键：右上 24×24 内凹小方块，图腾代替 × */
+  .modal-header .close {
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    transform: translateY(-50%);
+    border-radius: 8px;
+    background-color: var(--base-lilac);
+    background-image: url('https://i.postimg.cc/MGV9NSjS/svgviewer-png-output-61.png');
+    background-size: 16px;
+    background-repeat: no-repeat;
+    background-position: center;
+    font-size: 0;
+    color: transparent;
+    cursor: pointer;
+    box-shadow: inset 1.5px 1.5px 3px var(--shadow-dark-lilac), inset -1.5px -1.5px 3px var(--shadow-light-lilac);
+    transition: transform .2s var(--ease-pop), box-shadow .2s var(--ease-pop);
+  }
+  .modal-header .close:active {
+    transform: translateY(-50%) scale(.95);
+    box-shadow: inset 2px 2px 5px var(--shadow-dark-lilac), inset -2px -2px 5px var(--shadow-light-lilac);
+  }
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 16px 16px 4px;
+    border-top: 0;
+    background-color: transparent;
+    box-shadow: inset 0 2px 4px -2px var(--shadow-dark-lilac);
+  }
+
+  /* 模态内的输入控件也走紫系，不用雾灰 */
+  .modal-content input[type="text"],
+  .modal-content input[type="password"],
+  .modal-content input[type="email"],
+  .modal-content input:not([type]),
+  .modal-content select,
+  .modal-content textarea,
+  #custom-modal input:not([type="radio"]):not([type="checkbox"]),
+  #custom-modal select {
+    width: 100%;
+    height: 44px;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 16px;
+    background-color: var(--base-lilac);
+    color: var(--text-main-lilac);
+    font-size: 16px;
+    box-sizing: border-box;
+    outline: none;
+    box-shadow: inset 4px 4px 8px var(--shadow-dark-lilac), inset -4px -4px 8px var(--shadow-light-lilac);
+  }
+  .modal-content textarea {
+    height: auto;
+    resize: vertical;
+  }
+  #global-css-input {
+    font-family: 'SF Mono', Consolas, 'Courier New', monospace !important;
+    font-size: 14px !important;
+  }
+  .modal-content input::placeholder,
+  #custom-modal input::placeholder {
+    color: var(--text-secondary-lilac);
+    font-family: 'KoreanPlaceholderFont', sans-serif;
+  }
+
+  /* 按钮：最小 44 高、圆角 20、三色语义 */
+  .modal-footer button,
+  #custom-modal .custom-modal-footer button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    min-width: 44px;
+    min-height: 44px;
+    height: auto;
+    padding: 8px 20px;
+    border: 1px solid rgba(255, 255, 255, .7);
+    border-radius: 20px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: center;
+    white-space: normal;
+    cursor: pointer;
+    transition: transform .2s var(--ease-pop), box-shadow .2s var(--ease-pop);
+  }
+  .modal-footer button:active {
+    transform: scale(.97);
+  }
+  .modal-footer .cancel,
+  #custom-modal .custom-modal-footer button:not(.confirm-btn):not(.btn-danger) {
+    background-color: var(--base-lilac);
+    color: var(--text-main-lilac);
+    box-shadow: inset 3px 3px 6px var(--shadow-dark-lilac), inset -3px -3px 6px var(--shadow-light-lilac);
+  }
+  .modal-footer .save,
+  #custom-modal .custom-modal-footer .confirm-btn {
+    background-color: var(--daon-cream);
+    color: var(--daon-accent-ink);
+    box-shadow: inset 3px 3px 6px #e3d9c0, inset -3px -3px 6px #ffffff;
+  }
+  .modal-footer .btn-danger,
+  #custom-modal .custom-modal-footer .btn-danger {
+    background-color: var(--daon-danger);
+    color: #c1685c;
+    box-shadow: inset 3px 3px 6px #e6c1b8, inset -3px -3px 6px #ffffff;
+  }
+  .modal-footer .cancel:active { box-shadow: inset 4px 4px 8px var(--shadow-dark-lilac), inset -4px -4px 8px var(--shadow-light-lilac); }
+  .modal-footer .save:active { box-shadow: inset 5px 5px 10px #e3d9c0, inset -5px -5px 10px #ffffff; }
+  .modal-footer .btn-danger:active { box-shadow: inset 5px 5px 10px #DFAA9B, inset -5px -5px 10px #FFE7E3; }
+
+  /* 单选 / 复选：内凹方形与圆形，选中态抬成外凸 */
+  .modal-content input[type="radio"],
+  .modal-content input[type="checkbox"] {
+    -webkit-appearance: none;
+    appearance: none;
+    position: relative;
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    margin: 0 8px 0 0;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, .4);
+    background-color: var(--base-lilac);
+    box-shadow: inset 2px 2px 4px var(--shadow-dark-lilac), inset -2px -2px 4px var(--shadow-light-lilac);
+    vertical-align: middle;
+    cursor: pointer;
+    transition: all .2s var(--ease-soft);
+  }
+  .modal-content input[type="radio"] { border-radius: 50%; }
+  .modal-content input[type="checkbox"] { border-radius: 7px; }
+  .modal-content input[type="radio"]:checked,
+  .modal-content input[type="checkbox"]:checked {
+    background-color: #DCD8F2;
+    box-shadow: 2px 2px 5px var(--shadow-dark-lilac), -2px -2px 5px var(--shadow-light-lilac);
+  }
+  .modal-content input[type="radio"]:checked::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background-color: var(--text-main-lilac);
+    transform: translate(-50%, -50%);
+  }
+  .modal-content input[type="checkbox"]:checked::before {
+    content: '';
+    position: absolute;
+    top: 45%;
+    left: 50%;
+    width: 6px;
+    height: 11px;
+    border: solid var(--text-main-lilac);
+    border-width: 0 3px 3px 0;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+
+  /* --- 5.3. Long-Press Message Actions --- */
+  /* 长按菜单：紫底 2 列网格，颜色承担语义 */
+  #message-actions-modal.visible {
+    background-color: rgba(90, 80, 100, .2);
+  }
+  #message-actions-modal .modal-content {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  #message-actions-modal #custom-modal {
+    width: auto;
+    min-width: 280px;
+    max-width: calc(100vw - 40px);
+    margin: auto;
+    padding: 16px;
+    border: 1px solid rgba(255, 255, 255, .9);
+    border-radius: 28px;
+    background-color: var(--daon-violet);
+  }
+  #message-actions-modal #custom-modal > .custom-modal-footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  #message-actions-modal #custom-modal .custom-modal-footer button {
+    height: 48px;
+    border: 1px solid rgba(255, 255, 255, .7);
+    border-radius: 18px;
+    font-size: 15px;
+    font-weight: 600;
+    transition: transform .2s var(--ease-pop), box-shadow .2s var(--ease-pop);
+  }
+  #edit-message-btn { background-color: var(--daon-cream); color: #a98a63; box-shadow: inset 3px 3px 6px #e3d9c0, inset -3px -3px 6px #ffffff; }
+  #copy-message-btn, #copy-timestamp-btn, #quote-message-btn { background-color: var(--daon-mint); color: #5f9a6b; box-shadow: inset 3px 3px 6px #c3d9d0, inset -3px -3px 6px #ffffff; }
+  #recall-message-btn { background-color: var(--daon-sky); color: #6b7f95; box-shadow: inset 3px 3px 6px rgba(200, 212, 225, .8), inset -3px -3px 6px #ffffff; }
+  #cancel-message-action-btn { grid-column: 1 / -1; margin-top: 8px; background-color: var(--daon-danger); color: #c1685c; box-shadow: inset 3px 3px 6px #e6c1b8, inset -3px -3px 6px #ffffff; }
+
+  /* --- 5.4. Financial Modals --- */
+  /* 转账弹窗：绿底薄荷 → 确认粉卡，两张卡色相承担"谁转给谁" */
+  #transfer-modal .transfer-content {
+    width: 310px;
+    padding: 20px;
+    background-color: #EAF6EC;
+    text-align: center;
+    box-shadow: inset 1px 1px 2px #ffffff, inset -1px -1px 2px rgba(196, 217, 199, .8);
+  }
+  #transfer-modal .transfer-header {
+    margin-bottom: 25px;
+    font-size: 20px;
+    font-weight: 600;
+    color: #6f8f76;
+  }
+  #transfer-modal .transfer-input-group { margin-bottom: 18px; }
+  #transfer-modal .transfer-input-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #7d967f;
+    text-align: left;
+  }
+  #transfer-modal .transfer-actions { display: flex; gap: 12px; margin-top: 25px; }
+  #transfer-modal #transfer-confirm-btn { background-color: #FDF1D3; color: #a98a63; box-shadow: inset 3px 3px 6px #e6d2b0, inset -3px -3px 6px #ffffff; }
+  #transfer-modal #transfer-cancel-btn { background-color: var(--daon-mint); color: #5f9a6b; box-shadow: inset 3px 3px 6px #c3d9d0, inset -3px -3px 6px #ffffff; }
+
+  #transfer-actions-modal .transfer-actions-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: auto;
+    min-width: 330px;
+    padding: 24px;
+    border: 0;
+    border-radius: 28px;
+    background-image: linear-gradient(145deg, #FFFAFB, #F8E5EA);
+    box-shadow: 0 4px 15px -3px rgba(222, 187, 196, .4), inset 4px 4px 8px #e8c8d1, inset -4px -4px 8px #ffffff;
+    text-align: center;
+    box-sizing: border-box;
+  }
+  #transfer-actions-modal .transfer-actions-header {
+    margin: 0 0 4px;
+    padding: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: #b06f80;
+  }
+  #transfer-actions-modal .transfer-actions-footer {
+    display: flex;
+    gap: 15px;
+    width: 100%;
+    margin-top: 24px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  #transfer-actions-modal .transfer-actions-footer button {
+    flex: 1;
+    height: 50px;
+    border: 0;
+    border-radius: 25px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .2s ease-in-out, box-shadow .2s ease-in-out;
+  }
+  #transfer-action-decline { color: var(--text-main); background-image: linear-gradient(145deg, #F6F2FF, #EAE5F8); box-shadow: inset 3px 3px 5px #d1cde0, inset -3px -3px 5px #ffffff; }
+  #transfer-action-accept { color: var(--text-main); background-image: linear-gradient(145deg, #FFFCF2, #F8F2E0); box-shadow: inset 3px 3px 5px #e3d9c0, inset -3px -3px 5px #ffffff; }
+
+  /* --- 5.5. Calling UI --- */
+  /* 来电：90px 圆头像 + 呼吸；接听/拒绝两色 */
+  #incoming-call-modal .incoming-call-content {
+    width: 300px;
+    padding: 35px 25px;
+    text-align: center;
+  }
+  .caller-avatar {
+    width: 90px;
+    height: 90px;
+    padding: 6px;
+    border-radius: 50%;
+    background-color: var(--base-lilac);
+    box-shadow: inset 4px 4px 8px var(--shadow-dark-lilac), inset -4px -4px 8px var(--shadow-light-lilac);
+    animation: soft-throb 2s ease-in-out infinite;
+  }
+  .caller-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+  .caller-name { margin-bottom: 6px; font-size: 22px; font-weight: 600; color: var(--text-main-lilac); }
+  .caller-text { margin-bottom: 35px; font-size: 14px; color: var(--text-main-lilac); }
+  .incoming-call-actions { display: flex; justify-content: space-around; }
+  .call-action-btn {
+    width: 68px;
+    height: 68px;
+    border: 0;
+    border-radius: 50%;
+    background-repeat: no-repeat;
+    background-position: center;
+    cursor: pointer;
+    transition: transform .2s var(--ease-pop);
+  }
+  .call-action-btn:active { transform: scale(.95); }
+  .call-action-btn.decline { background-color: var(--daon-blush); background-image: url("https://i.postimg.cc/rmTWCPYv/svgviewer-png-output-42.png"); background-size: 45%; box-shadow: inset 3px 3px 6px #e5c5ce, inset -3px -3px 6px #ffffff; }
+  .call-action-btn.accept { background-color: var(--daon-mint); background-image: url("https://i.postimg.cc/xCgkGTmj/svgviewer-png-output-43.png"); background-size: 45%; box-shadow: inset 3px 3px 6px #c3d9d0, inset -3px -3px 6px #ffffff; animation: soft-throb 2s ease-in-out infinite; }
+
+  #phone-screen #video-call-screen,
+  #phone-screen #outgoing-call-screen {
+    background-color: var(--daon-bg);
+    background-image: radial-gradient(circle, rgba(211, 204, 224, .7) 2px, transparent 2px);
+    background-size: 30px 30px;
+    color: var(--text-main);
+  }
+  #phone-screen #video-call-main {
+    height: 30%;
+    margin: 15px 15px calc(130px + env(safe-area-inset-bottom));
+    padding: 15px;
+    border-radius: 20px;
+    box-shadow: var(--inset-4);
+  }
+
+  /* --- 5.6. Stacking Fix --- */
+  /* 层叠修复：角色资料页里再开确认框时，确认框必须在最上层 */
+  #custom-modal-overlay.visible {
+    z-index: 8000 !important;
+  }
+  .modal.visible:has(#custom-modal) {
+    z-index: 8000 !important;
+  }
+
+  /* ================================================================ */
+  /* == 6. FEATURE PANELS & SPECIFIC SCREENS                         == */
+  /* 功能面板：贴纸、画廊、记忆、世界观、动态、卡片                      */
+  /* ================================================================ */
+
+  /* --- 6.1. Sticker Panel --- */
+  /* 贴纸面板：底部抽屉，上圆角 28，分类选中奶油底 */
+  #phone-screen #sticker-panel {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--daon-bg);
+    border-top: 1px solid rgba(255, 255, 255, .7);
+    border-radius: 28px 28px 0 0;
+    box-shadow: inset 0 5px 10px -5px rgba(180, 190, 210, .7);
+  }
+  #phone-screen #sticker-panel-header,
+  #phone-screen #sticker-category-tabs,
+  #phone-screen #sticker-search-container,
+  #phone-screen #sticker-action-bar {
+    flex-shrink: 0;
+  }
+  #phone-screen #sticker-panel-header {
+    padding: 10px 15px;
+    border-bottom: 0;
+    background-color: transparent;
+    box-shadow: inset 0 -2px 4px -2px rgba(180, 190, 210, .7);
+  }
+  #phone-screen #sticker-panel-header .panel-btn {
+    padding: 8px 14px;
+    border: 1px solid rgba(255, 255, 255, .7);
+    border-radius: 12px;
+    background-color: var(--daon-bg);
+    color: var(--daon-ink-2);
+    font-size: 15px;
+    font-weight: 600;
+    box-shadow: var(--inset-2);
+  }
+  #phone-screen #sticker-category-tabs {
+    display: flex;
+    gap: 8px;
+    padding: 8px 0 8px 8px;
+    background-color: transparent;
+  }
+  #phone-screen .sticker-category-tab {
+    margin: 0;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 14px;
+    background-color: transparent;
+    color: var(--daon-ink-2);
+    font-size: 15px;
+    font-weight: 500;
+    transition: all .25s var(--ease-soft);
+  }
+  #phone-screen .sticker-category-tab.active {
+    background-color: var(--daon-cream);
+    color: #a98a63;
+    font-weight: 600;
+    box-shadow: inset 2px 2px 4px #e3d9c0, inset -2px -2px 4px #ffffff;
+  }
+  #phone-screen .sticker-category-tab::after { display: none; }
+  #phone-screen #sticker-grid {
+    flex-grow: 1;
+    min-height: 150px;
+    padding: 15px;
+    overflow-y: auto;
+  }
+  #phone-screen .sticker-item .sticker-image-container {
+    border: 1px solid rgba(255, 255, 255, .7);
+    border-radius: 16px;
+    background-color: #e9eef5;
+    box-shadow: inset 2px 2px 4px #d2d9e6, inset -2px -2px 4px #ffffff;
+  }
+  #phone-screen .sticker-item .delete-btn {
+    top: -8px;
+    right: -8px;
+    width: 24px;
+    height: 24px;
+    border: 1px solid rgba(255, 255, 255, .8);
+    border-radius: 50%;
+    background-color: var(--daon-danger);
+    color: #c1685c;
+    font-size: 16px;
+    line-height: 22px;
+    box-shadow: 2px 2px 4px rgba(229, 194, 202, .8), -2px -2px 4px #ffffff;
+  }
+  #phone-screen #sticker-action-bar {
+    padding: 15px;
+    padding-bottom: calc(15px + env(safe-area-inset-bottom));
+    border-top: 0;
+    background-color: var(--daon-bg);
+    box-shadow: inset 0 5px 10px -5px rgba(180, 190, 210, .7);
+  }
+  #phone-screen #delete-selected-stickers-btn {
+    width: 100%;
+    height: 50px;
+    border: 1px solid rgba(255, 255, 255, .7);
+    border-radius: 20px;
+    background-color: var(--daon-danger);
+    color: #c1685c;
+    font-size: 16px;
+    font-weight: 600;
+    box-shadow: inset 3px 3px 6px #e6c1b8, inset -3px -3px 6px #ffffff;
+  }
+
+  /* --- 6.2. NAI Image Gallery --- */
+  /* 画廊：75vh 抽屉，网格 100px 起，空态有云朵图示 */
+  #phone-screen #nai-gallery-panel {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 5000;
+    display: flex;
+    flex-direction: column;
+    height: 75vh;
+    max-height: 600px;
+    border-top: 1px solid rgba(255, 255, 255, .7);
+    border-radius: 28px 28px 0 0;
+    background-color: var(--daon-bg);
+    box-shadow: inset 0 5px 10px -5px rgba(180, 190, 210, .7), 0 -10px 30px -15px rgba(100, 100, 120, .2);
+    transform: translateY(100%);
+    opacity: 0;
+    visibility: hidden;
+    transition: transform .4s var(--ease-in), opacity .4s var(--ease-in), visibility .4s;
+  }
+  #phone-screen #nai-gallery-panel.visible {
+    transform: translateY(0);
+    opacity: 1;
+    visibility: visible;
+  }
+  #phone-screen #nai-gallery-panel-header {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 18px;
+    box-shadow: inset 0 -2px 4px -2px rgba(180, 190, 210, .7);
+  }
+  #phone-screen #nai-gallery-panel-header .title {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-main);
+  }
+  #phone-screen #close-nai-gallery-btn,
+  #phone-screen #manage-nai-gallery-btn {
+    height: 32px;
+    padding: 0 14px;
+    border: 1px solid rgba(255, 255, 255, .7);
+    border-radius: 10px;
+    background-color: var(--daon-bg);
+    font-size: 15px;
+    font-weight: 600;
+    box-shadow: var(--inset-2);
+  }
+  #phone-screen #close-nai-gallery-btn { color: var(--daon-ink-2); }
+  #phone-screen #manage-nai-gallery-btn { color: var(--daon-accent-ink); }
+  /* 由 JS 动态生成，保留但降权为 :where()，miss 时不报错 */
+  :where(#nai-gallery-grid) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 15px;
+    padding: 18px;
+    overflow-y: auto;
+  }
+  #phone-screen #nai-gallery-grid .placeholder {
+    position: absolute;
+    top: 40%;
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    transform: translate(-50%, -50%);
+    color: var(--daon-ink-2);
+    font-size: 15px;
+    pointer-events: none;
+  }
+  #phone-screen #nai-gallery-grid .placeholder::before {
+    content: '';
+    width: 64px;
+    height: 64px;
+    background-image: url('https://api.iconify.design/ph/cloud-arrow-up-light.svg?color=%23b0bfd2');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    opacity: .6;
+  }
+  #phone-screen .gallery-item {
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, .7);
+    border-radius: 16px;
+    background-color: var(--daon-bg);
+    aspect-ratio: 1 / 1;
+    box-shadow: inset 2px 2px 4px #d2d9e6, inset -2px -2px 4px #ffffff, 2px 2px 5px rgba(180, 190, 210, .5);
+    cursor: pointer;
+  }
+  #phone-screen .gallery-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* --- 6.3. Long-Term Memory --- */
+  /* 长期记忆：注意该项目 id 是 #long-term-memory-screen，不是 #memory-screen */
+  #phone-screen #long-term-memory-screen .memory-card {
+    position: relative;
+    padding: 22px;
+    border: 1px solid rgba(255, 255, 255, .8);
+    border-radius: 20px;
+    background-color: var(--daon-memory);
+    box-shadow: inset 4px 4px 8px rgba(224, 214, 189, .7), inset -4px -4px 8px #ffffff;
+  }
+  #phone-screen #long-term-memory-screen .memory-card:active {
+    transform: scale(.99);
+    box-shadow: inset 6px 6px 12px rgba(224, 214, 189, .8), inset -6px -6px 12px #ffffff;
+  }
+  #phone-screen #long-term-memory-screen .memory-card .memory-actions {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    display: flex;
+    gap: 10px;
+  }
+  #phone-screen #long-term-memory-screen .memory-action-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid rgba(255, 255, 255, .7);
+    border-radius: 12px;
+    background-color: #FEF9E7;
+    box-shadow: inset 2px 2px 4px #e3d9c0, inset -2px -2px 4px #ffffff;
+    cursor: pointer;
+  }
+  #phone-screen #long-term-memory-screen .memory-action-btn svg { display: none !important; }
+  #phone-screen #long-term-memory-screen .memory-text {
+    padding-top: 5px;
+    color: #7f6f5b;
+    font-size: 15px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+  }
+  #phone-screen #long-term-memory-screen .memory-placeholder {
+    padding: 20px 0;
+    color: #a2917a;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  /* --- 6.4. World Book & Rule Renderer --- */
+  /* 世界观 / 规则页：天蓝底，tab 选中奶油 + 棕字 */
+  #phone-screen #world-book-tabs {
+    margin: 0 12px 12px;
+    padding: 6px;
+    border-top: 0;
+    border-radius: 20px;
+    background-color: var(--daon-sky);
+    box-shadow: inset 3px 3px 7px rgba(200, 212, 225, .8), inset -3px -3px 7px #ffffff;
+  }
+  #phone-screen #world-book-tabs .world-book-tab {
+    margin: 0 4px;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 14px;
+    background-color: transparent;
+    color: var(--daon-ink-2);
+    font-size: 15px;
+    font-weight: 600;
+    transition: all .25s var(--ease-soft);
+  }
+  #phone-screen #world-book-tabs .world-book-tab.active {
+    background-color: var(--daon-cream);
+    color: #8a6d3f;
+    box-shadow: inset 2px 2px 5px #e3d9c0, inset -2px -2px 5px #ffffff;
+  }
+  #phone-screen .world-book-content-container .card {
+    margin: 0 12px 12px;
+    padding: 16px;
+    border: 1px solid rgba(255, 255, 255, .8);
+    border-radius: 24px;
+    background-color: var(--daon-sky);
+    box-shadow: inset 4px 4px 8px rgba(200, 212, 225, .7), inset -4px -4px 8px #ffffff;
+  }
+  #phone-screen .world-book-content-container .card:active {
+    transform: scale(.985);
+    box-shadow: inset 6px 6px 12px rgba(188, 202, 218, 1), inset -6px -6px 12px #ffffff;
+  }
+  #phone-screen #rules-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0;
+    padding: 0 12px 12px;
+    border-top: 0;
+    border-bottom: 1px solid rgba(180, 190, 210, .5);
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+  }
+  #phone-screen #rules-tabs .rule-tab {
+    margin: 0;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 14px;
+    background-color: transparent;
+    color: var(--daon-ink-2);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  #phone-screen #rules-tabs .rule-tab.active {
+    background-color: var(--daon-cream);
+    color: #8a6d3f;
+    box-shadow: inset 2px 2px 5px #e3d9c0, inset -2px -2px 5px #ffffff;
+  }
+
+  /* --- 6.5. QZone (Social Feed) --- */
+  /* 好友动态：紫卡 + 半透明天蓝头部，删除条从右侧滑出 */
+  #phone-screen #qzone-screen {
+    background-color: var(--daon-bg);
+  }
+  #phone-screen .qzone-header {
+    padding: 6px 14px;
+    padding-top: calc(6px + env(safe-area-inset-top));
+    border-bottom: 0;
+    background-color: rgba(230, 240, 250, .72) !important;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: none;
+  }
+  #phone-screen .qzone-actions-bar {
+    margin: 55px 15px 15px;
+    border: 1px solid rgba(255, 255, 255, .7);
+    border-radius: 20px;
+    background-color: var(--daon-violet);
+    box-shadow: inset 4px 4px 8px #d3cad9, inset -4px -4px 8px #ffffff;
+  }
+  #phone-screen .qzone-post-container {
+    position: relative;
+    overflow: hidden;
+    margin: 0 15px 15px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, .9);
+    border-radius: 24px;
+    background-color: var(--daon-violet);
+    box-shadow: inset 4px 4px 8px #d3cad9, inset -4px -4px 8px #ffffff;
+  }
+  #phone-screen .qzone-post-item {
+    position: relative;
+    z-index: 2;
+    margin-bottom: 0;
+    padding: 18px;
+    border: 0;
+    border-radius: 24px;
+    background-color: var(--daon-violet);
+    transition: transform .3s var(--ease-soft);
+  }
+  #phone-screen .qzone-post-item:active { transform: scale(.985); }
+  #phone-screen .qzone-post-delete-action {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 90px;
+    border-radius: 0 24px 24px 0;
+    background-color: var(--daon-danger);
+    color: #c1685c;
+    font-weight: 600;
+  }
+  #phone-screen .comment-send-btn {
+    width: 36px;
+    height: 36px;
+    border: 1px solid rgba(255, 255, 255, .7);
+    border-radius: 12px;
+    background-color: var(--daon-violet);
+    background-image: url("https://i.postimg.cc/bY2LR7rp/svgviewer-png-output-33.png");
+    background-size: 20px;
+    background-repeat: no-repeat;
+    background-position: center;
+    font-size: 0;
+    color: transparent;
+    box-shadow: inset 3px 3px 6px #d3cad9, inset -3px -3px 6px #ffffff;
+  }
+
+  /* --- 6.6. Misc Cards --- */
+  /* 卡片：外卖米白、聊天内转账米黄/粉，色相承担"谁转给谁" */
+  #phone-screen .waimai-card {
+    padding: 10px;
+    border: 1px solid rgba(255, 255, 255, .9);
+    border-radius: 28px;
+    background-color: #FEFBF2;
+    box-shadow: inset 4px 4px 8px rgba(229, 226, 217, .7), inset -4px -4px 8px #ffffff;
+  }
+  #phone-screen .waimai-pay-btn,
+  #phone-screen .waimai-decline-btn {
+    height: 48px;
+    border: 1px solid rgba(255, 255, 255, .7);
+    border-radius: 18px;
+  }
+  #phone-screen .transfer-card {
+    position: relative;
+    overflow: hidden;
+    width: 220px;
+    padding: 18px;
+    border: 1px solid rgba(255, 255, 255, .8);
+    border-radius: 20px;
+  }
+  #phone-screen .message-bubble.user .transfer-card {
+    background-color: #FCEFCB;
+    background-image: radial-gradient(circle, rgba(227, 209, 172, .4) 2px, transparent 2px);
+    background-size: 20px 20px;
+    box-shadow: inset 3px 3px 6px #E3D1AC, inset -3px -3px 6px #ffffff;
+  }
+  #phone-screen .message-bubble.user .transfer-title,
+  #phone-screen .message-bubble.user .transfer-amount { color: #7d6549; }
+  #phone-screen .message-bubble.ai .transfer-card {
+    background-color: #FDE9EE;
+    background-image: radial-gradient(circle, rgba(229, 194, 202, .5) 2px, transparent 2px);
+    background-size: 20px 20px;
+    box-shadow: inset 3px 3px 6px #E5C2CA, inset -3px -3px 6px #ffffff;
+  }
+  #phone-screen .message-bubble.ai .transfer-title,
+  #phone-screen .message-bubble.ai .transfer-amount { color: #8a6570; }
+
+  /* ================================================================ */
+  /* == 7. LOGIC & VISIBILITY CONTROLLERS                            == */
+  /* 显隐与修正：页面切换交给 .screen，本文档只做模态锚点与选择器修正     */
+  /* ================================================================ */
+
+  /*
+   * 原文档 7.1 节用 pointer-events / visibility / z-index 强制控制
+   * #chat-interface-screen 的显隐。项目已由 style.css 的 .screen 规则
+   * （opacity + visibility + pointer-events + z-index）统一管理，
+   * 这里不再重复声明，否则会和 showScreen() 抢控制权。
+   */
+
+  /* --- 7.1. Modal Contextual Anchor --- */
+  /* 聊天专属弹窗只在聊天页出现，避免在会话列表页凭空弹出来。
+     ！这些弹窗在 DOM 里挂在 #phone-screen 之外（body 直属），
+     所以不能用 #phone-screen 前缀，只能用 body:has() 判断当前页。 */
+  #transfer-actions-modal.visible,
+  #character-profile-modal.visible,
+  #quick-reply-modal.visible,
+  #transfer-modal.visible,
+  #ai-response-editor-modal.visible,
+  #waimai-request-modal.visible,
+  #share-link-modal.visible,
+  #sticker-category-manager-modal.visible,
+  #sticker-binding-modal.visible {
+    display: none;
+  }
+  @supports selector(:has(*)) {
+    body:has(#chat-interface-screen.active) #transfer-actions-modal.visible,
+    body:has(#chat-interface-screen.active) #character-profile-modal.visible,
+    body:has(#chat-interface-screen.active) #quick-reply-modal.visible,
+    body:has(#chat-interface-screen.active) #transfer-modal.visible,
+    body:has(#chat-interface-screen.active) #ai-response-editor-modal.visible,
+    body:has(#chat-interface-screen.active) #waimai-request-modal.visible,
+    body:has(#chat-interface-screen.active) #share-link-modal.visible,
+    body:has(#chat-interface-screen.active) #sticker-category-manager-modal.visible,
+    body:has(#chat-interface-screen.active) #sticker-binding-modal.visible {
+      display: flex;
+    }
+  }
+  /* 不支持 :has() 时退回"一律显示"，交给 JS，别让弹窗彻底消失 */
+  @supports not selector(:has(*)) {
+    #transfer-modal.visible,
+    #quick-reply-modal.visible,
+    #character-profile-modal.visible {
+      display: flex;
+    }
+  }
+
+  /* --- 7.2. Multi-Selection Fix --- */
+  /* 多选时引用块禁止吃点击，否则会触发"滚动到原文"的破坏性样式 */
+  #chat-interface-screen.selection-mode .message-bubble .quoted-message {
+    pointer-events: none;
+  }
+
+  /* --- 7.3. Shopping Screen Header --- */
+  /* 购物页顶栏按钮压到 30px，与其它页面统一（该屏同样在 #phone-screen 之外） */
+  #shopping-screen .header .back-btn,
+  #shopping-screen .header .action-btn,
+  #shopping-screen .header .header-actions button {
+    width: auto;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 9px;
+  }
+  #shopping-screen .header .action-btn > img,
+  #shopping-screen .header .action-btn > svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* --- 7.4. Autofill --- */
+  /* 输入框自动填充：用雾灰覆盖浏览器默认的黄色底 */
+  #phone-screen #chat-input:-webkit-autofill,
+  #phone-screen #chat-input:-webkit-autofill:hover,
+  #phone-screen #chat-input:-webkit-autofill:focus,
+  #phone-screen #chat-input:-webkit-autofill:active {
+    -webkit-text-fill-color: var(--text-main);
+    box-shadow: inset 4px 4px 8px rgba(180, 190, 210, .7), inset -4px -4px 8px #ffffff, inset 0 0 0 1000px var(--daon-bg);
+    transition: background-color 5000s ease-in-out 0s;
+  }
+
+  /* ================================================================ */
+  /* == 8. TOUCH STATES & DARK MODE                                  == */
+  /* 触屏三态与夜间模式                                                */
+  /* ================================================================ */
+
+  /* --- 8.1. Hover Guard --- */
+  /* 只有精确指针设备才允许"拍平"，触屏点一下不能留下 hover 残影 */
+  @media (hover: hover) and (pointer: fine) {
+    #phone-screen #chat-list .chat-list-item:hover,
+    #phone-screen #chat-list .chat-item:hover,
+    #phone-screen .favorite-item-card:hover,
+    #phone-screen .world-book-content-container .card:hover {
+      box-shadow: none;
+    }
+    #phone-screen #chat-input-actions-top .chat-action-icon-btn:hover {
+      box-shadow: none;
+    }
+  }
+
+  /* --- 8.2. Press Feedback --- */
+  /* 按压统一：图标键 .96 / 卡片 .985 / 列表行 .99 / 模态按钮 .97 */
+  /* 只缩放不加深会像"整块位移"，所以每次都配 --inset-6 */
+
+  /* --- 8.3. Dark Mode --- */
+  /* 项目夜间模式是 #phone-screen.dark-mode，原文档通篇浅色，这里补齐 */
+  #phone-screen.dark-mode #chat-list-screen,
+  #phone-screen.dark-mode #chat-interface-screen.active {
+    background-color: #1c1c1e;
+  }
+  #phone-screen.dark-mode #chat-list .chat-list-item,
+  #phone-screen.dark-mode #chat-list .chat-group-header,
+  #phone-screen.dark-mode #chat-input-area,
+  #phone-screen.dark-mode #chat-input-actions-top,
+  #phone-screen.dark-mode #chat-input {
+    background-color: #232326 !important;
+    box-shadow: inset 4px 4px 8px rgba(0, 0, 0, .6), inset -4px -4px 8px rgba(255, 255, 255, .06);
+  }
+  #phone-screen.dark-mode #chat-list .chat-list-item .name,
+  #phone-screen.dark-mode #chat-header-title,
+  #phone-screen.dark-mode #chat-input {
+    color: #E6E6EA;
+  }
+  #phone-screen.dark-mode #chat-list .chat-list-item .last-msg,
+  #phone-screen.dark-mode #chat-header-status,
+  #phone-screen.dark-mode #chat-list-bottom-nav .nav-item {
+    color: #9A9AA2;
+  }
+  #phone-screen.dark-mode #chat-list-bottom-nav {
+    background-color: #232326 !important;
+    border-top: 1px solid rgba(255, 255, 255, .06);
+  }
+  #phone-screen.dark-mode #chat-messages .message-bubble.ai .content {
+    background-color: #232326;
+    color: #E6E6EA;
+    box-shadow: inset 2px 2px 5px rgba(0, 0, 0, .6), inset -2px -2px 5px rgba(255, 255, 255, .05);
+  }
+  /* 弹窗挂在 #phone-screen 之外，夜间模式改用 body:has() 判定 */
+  body:has(#phone-screen.dark-mode) .modal-content,
+  body:has(#phone-screen.dark-mode) #custom-modal {
+    background-color: #2A2A2F;
+    border-color: rgba(255, 255, 255, .08);
+  }
+}
+
+/* ================================================================== */
+/* == END OF FILE                                                  == */
+/* 维护备注：                                                         */
+/* 1. 改内容必须换 ?v= 版本号，Service Worker 对带 v= 的请求走缓存优先。 */
+/* 2. 新增选择器前先用 index.html / script.js 搜一遍 id，别再抄不存在的。 */
+/* 3. 本文件只管 < 900px；≥1024px 的双栏工作台在 daon-desktop.css。     */
+/* ================================================================== */

@@ -532,8 +532,11 @@
     if (currentPostId !== postId) return;
     const post = findPost(postId);
     if (!post) return;
+    toast('正在刷新评论…');
     post.comments = [];
     await generatePostComments(postId);
+    // generatePostComments 失败时会自行在列表里画出错误，这里补一条明确的成功提示
+    if (currentPostId === postId && post.comments && post.comments.length) toast('评论已刷新（' + post.comments.length + ' 条）');
   }
 
   function replyActionHtml(post, c) {

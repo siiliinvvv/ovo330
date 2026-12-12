@@ -306,3 +306,11 @@ assets/               图标与演示图
   - **补三个「整片空白」的界面**：渲染器 `#rules-content-container`、长期记忆 `#memory-list-container`、预设 `#preset-content-container` 原来无数据时连提示都没有，看起来像页面没渲染出来；已接入统一空态（图标 + 标题 + 引导）。
   - 验证：38 个 `.screen` + 5 个 XHS `.page` 双端审计 `BAD: []`、零 JS 错误；番茄在「样式被 block」的极端情况下不再裸露弹窗；头像首字在聊天列表 + 故事栏均生效；开屏 1.0s 撤罩、无刷新死循环。
   - 资源 `index.html`、`sw.js`（SW 升 v2.9.0）、`auto-refresh.js?v=20261212v290`、`empty-state.js?v=20261212v290`、`avatar-initial.js?v=20261212v290`、`fanqie/index.html`、`fanqie/sw.js`（`fq-20261212a`）。
+
+- **2026-12-12（Daon UI 内置美化 + GitHub 云备份修复 + 按钮操作反馈，v2.9.1）**：
+  - **Daon UI 作为内置可选美化**：把上一轮产出的 `daon-mobile.css`（雾灰拟物，<900px）与 `daon-desktop.css`（白纸双栏，≥1024px）挂进项目，但**默认关闭**，不改变任何现有外观。设置 → 外观与视觉 → 气泡主题下面新增「内置美化」下拉：原版 / Daon 自适应（推荐）/ 仅手机 / 仅桌面。由 `theme-switcher.js` 动态插入 `<link>` 并切换 `disabled`，选择写入 `localStorage 'ephone-builtin-theme'`，刷新后保留，可随时「还原」。两套 CSS 自带媒体查询，自适应档同时启用也互不干扰。
+  - **GitHub 云备份无法拉取的根因与修复**：旧恢复逻辑有两个致命点——① 先把本地所有 Dexie 表 `clear()`，再逐片下载，网络一断数据就没了；② 只认 `application/vnd.github.v3.raw` 响应，代理忽略 `Accept` 头时拿到的是 contents API 的 base64 JSON，`JSON.parse` 成功但结构不对，于是一片都没恢复还提示「成功」。新增 `cloud-backup.js`，用 `cloneNode` 摘掉旧按钮监听（不改 2MB 混淆主脚本）：**全部分片下载并校验通过后，才在同一个 IndexedDB 事务里清空+写入，任何一步失败整体回滚、本地数据不动**；兼容 raw / contents(base64) / `{"data":...}` 三种响应；统一 45s 超时 + 3 次重试 + 中文错误码提示；上传侧增加 `_manifest.json` 和 `cloud-backup-latest.json` 指针，避免旧分片混进新备份；面板新增「🔌 测试连接」与最近上传/恢复状态。
+    - 验证：模拟 GitHub API 端到端跑通——成功场景把 `old_chat` 正确替换为备份里的 `mock_chat_1` 和一条记忆；故障场景（分片 HTTP 500）本地 `old_chat` 完整保留，界面明确提示「本地数据未被修改」。
+  - **按钮点了看不出有没有生效**：新增 `ui-feedback.js`。① 全局 Toast 改为 `position:fixed` 顶层浮层，脱离 `#xhs-app` 的 `overflow:hidden`，任何页面都可见（原来只在小红书内部可见，其它页面等于没有）；② 已知异步按钮（小红书推荐刷新、热搜刷新、私信刷新、评论刷新、B站/ reddit 推荐生成、GitHub 三按钮等）点击瞬间加旋转环 + `aria-busy` + 防重复点击，结果 Toast 到达自动结束，20 秒安全兜底；③ 补上「刷新评论」的成功提示；④ 所有可点元素统一按压缩放与键盘焦点样式。
+  - 验证：本地双端 390/1440 视口，主题四档切换生效、Toast 顶层可见、推荐刷新按钮 `ui-busy` 立即出现、云备份配置缺失时给出明确弹窗而非静默失败，零 JS 错误。
+  - 资源 `index.html`、`sw.js`（SW 升 v2.9.1）、`ui-feedback.js?v=20261212v291`、`theme-switcher.js?v=20261212v291`、`cloud-backup.js?v=20261212v291`、`daon-mobile.css?v=20261212v291`、`daon-desktop.css?v=20261212v291`、`xhs/xhs-core.js?v=20261212v291`。
