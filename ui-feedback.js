@@ -1,6 +1,6 @@
 /* ================================================================== */
 /* ui-feedback.js —— 全局操作反馈                                      */
-/* v1.0 · 20261212v291                                                 */
+/* v1.1 · 20261212v292                                                 */
 /*                                                                    */
 /* 解决"点了按钮却看不出有没有生效"：                                    */
 /*  1. 全局 Toast 改为 fixed 定位，脱离 #xhs-app 的 overflow:hidden，     */
@@ -8,6 +8,7 @@
 /*  2. 已知异步按钮点击后立刻加旋转环 + aria-busy + 不可重复点击，         */
 /*     成功 Toast 到达时自动结束；失败/超时也有明确结束。                  */
 /*  3. 仍调用原有业务逻辑，只是包一层可见反馈，不改各模块实现。             */
+/*  4. 弹窗自动置顶：后打开的弹窗永远在上层，修复嵌套弹窗被压住的问题。      */
 /* ================================================================== */
 (function () {
   'use strict';
@@ -111,6 +112,51 @@
     return hit || null;
   }
 
+  /* ---- 弹窗自动置顶：谁后打开谁在最上层，修复嵌套弹窗被压住 ---- */
+  var MODAL_SEL = '.modal, .xhs-dialog, #custom-modal-overlay, #gh-cloud-backdrop, .modal-overlay';
+  var layerState = new WeakMap();
+  var layerCounter = 3000; // 高于项目里既有的 2000 级别弹窗（公告/电量告警）
+
+  function modalVisible(el) {
+    var st = getComputedStyle(el);
+    if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) === 0) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+
+  function scanModals() {
+    var list = document.querySelectorAll(MODAL_SEL);
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      var vis = modalVisible(el);
+      var st = layerState.get(el);
+      if (vis && (!st || !st.shown)) {
+        layerCounter += 1;
+        if (layerCounter > 900000) layerCounter = 3001; // 极端情况下归零，避免溢出
+        el.style.zIndex = String(layerCounter);
+        layerState.set(el, { shown: true, z: layerCounter });
+      } else if (!vis && st && st.shown) {
+        // 关闭后保留提升过的 z-index：同弹窗反复开关时 counter 只会更高，保证最新在上
+        layerState.set(el, { shown: false, z: st.z });
+      }
+    }
+  }
+
+  var layerTimer = 0;
+  function scheduleScan() {
+    if (layerTimer) return;
+    layerTimer = setTimeout(function () { layerTimer = 0; scanModals(); }, 0);
+  }
+
+  function initModalLayer() {
+    scanModals();
+    var ob = new MutationObserver(scheduleScan);
+    ob.observe(document.documentElement, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style']
+    });
+    document.addEventListener('click', scheduleScan, true);
+  }
+
   function init() {
     injectStyle();
     // 覆盖 xhs-bridge.js 的 showToast：全局可见，不受 #xhs-app overflow 影响
@@ -129,11 +175,22 @@
       for (var i = 0; i < records.length; i++) {
         if (records[i].addedNodes && records[i].addedNodes.length) { added = true; break; }
       }
-      if (!added) return;
-      var dlg = document.querySelector('.xhs-dialog.show, #custom-modal-overlay.visible, #gh-cloud-backdrop[style*="flex"]');
-      if (dlg) clearAllBusy();
+      if (added) {
+        var dlg = document.querySelector('.xhs-dialog.show, #custom-modal-overlay.visible, #gh-cloud-backdrop[style*="flex"]');
+        if (dlg) clearAllBusy();
+      }
+      // class 变化也算：.modal.show / .visible 这类切换不插入节点
+      for (var j = 0; j < records.length; j++) {
+        if (records[j].type === 'attributes' && records[j].target.classList &&
+            (records[j].target.classList.contains('show') || records[j].target.classList.contains('visible'))) {
+          clearAllBusy();
+          break;
+        }
+      }
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+
+    initModalLayer();
   }
 
   window.UIFeedback = { toast: toast, busy: busy, done: done, clearAll: clearAllBusy };

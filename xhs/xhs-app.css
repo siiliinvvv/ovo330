@@ -2505,3 +2505,15 @@
 #phone-screen.dark-mode #xhs-app .we-archive-title { color: #f0f0f2; }
 #phone-screen.dark-mode #xhs-app .we-archive-meta { color: #8f8f96; }
 #phone-screen.dark-mode #xhs-app .we-archive-text { color: #b7b7bd; }
+
+/* ===== 弹窗层级兜底：后打开的世界观 / 编辑器必须在设置弹窗之上 =====
+   根因：#xhsSettingsModal z=1003，而 #worldviewModal 只有通用 .modal 的 1000，
+   从设置里点开世界观时新弹窗被压在下层。这里给嵌套弹窗显式抬升。 */
+#xhs-app #worldviewModal,
+#xhs-app #worldviewEditorModal,
+#xhs-app #xhsCharacterSelectModal,
+#xhs-app #xhsRulesModal,
+#xhs-app #xhsBusinessModal,
+#xhs-app #xhsEditProfileModal,
+#xhs-app #newPostModal { z-index: 1005; }
+#xhs-app #xhsRuleEditorModal { z-index: 1006; }

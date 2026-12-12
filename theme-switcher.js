@@ -68,14 +68,16 @@
   }
 
   function buildUI() {
-    // 放在「外观与视觉」组，气泡主题之后、字体大小之前
-    var anchor = document.getElementById('theme-preset-select');
-    var block = anchor && anchor.closest('.settings-item-block');
-    if (!block || document.getElementById('builtin-theme-select')) return;
+    // 放在「外观设置」页（wallpaper-screen）的首组，而不是聊天设置里
+    var screen = document.getElementById('wallpaper-screen');
+    var container = screen && screen.querySelector('.settings-container');
+    if (!container || document.getElementById('builtin-theme-select')) return;
 
+    var section = document.createElement('div');
+    section.className = 'settings-section';
+    section.id = 'builtin-theme-block';
     var wrap = document.createElement('div');
     wrap.className = 'settings-item-block';
-    wrap.id = 'builtin-theme-block';
     wrap.innerHTML =
       '<label>内置美化 <span style="color:#8f6472;font-size:12px;">(可选)</span></label>' +
       '<div style="display:flex;align-items:center;gap:8px;margin-top:8px;">' +
@@ -88,8 +90,15 @@
       '<button id="builtin-theme-reset-btn" class="settings-mini-btn" title="恢复原版">还原</button>' +
       '</div>' +
       '<div id="builtin-theme-hint" style="color:#8a8e98;font-size:12px;margin-top:6px;line-height:1.6;"></div>';
+    var head = document.createElement('div');
+    head.className = 'settings-header';
+    head.textContent = '内置美化';
 
-    block.parentNode.insertBefore(wrap, block.nextSibling);
+    section.appendChild(wrap);
+
+    // 插到「字体」组之前，进入外观设置第一眼就能看到
+    container.insertBefore(head, container.firstChild);
+    container.insertBefore(section, head.nextSibling);
 
     select = document.getElementById('builtin-theme-select');
     select.value = read();

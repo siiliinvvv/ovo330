@@ -314,3 +314,9 @@ assets/               图标与演示图
   - **按钮点了看不出有没有生效**：新增 `ui-feedback.js`。① 全局 Toast 改为 `position:fixed` 顶层浮层，脱离 `#xhs-app` 的 `overflow:hidden`，任何页面都可见（原来只在小红书内部可见，其它页面等于没有）；② 已知异步按钮（小红书推荐刷新、热搜刷新、私信刷新、评论刷新、B站/ reddit 推荐生成、GitHub 三按钮等）点击瞬间加旋转环 + `aria-busy` + 防重复点击，结果 Toast 到达自动结束，20 秒安全兜底；③ 补上「刷新评论」的成功提示；④ 所有可点元素统一按压缩放与键盘焦点样式。
   - 验证：本地双端 390/1440 视口，主题四档切换生效、Toast 顶层可见、推荐刷新按钮 `ui-busy` 立即出现、云备份配置缺失时给出明确弹窗而非静默失败，零 JS 错误。
   - 资源 `index.html`、`sw.js`（SW 升 v2.9.1）、`ui-feedback.js?v=20261212v291`、`theme-switcher.js?v=20261212v291`、`cloud-backup.js?v=20261212v291`、`daon-mobile.css?v=20261212v291`、`daon-desktop.css?v=20261212v291`、`xhs/xhs-core.js?v=20261212v291`。
+
+- **2026-12-12（外观入口归位 + 弹窗遮挡修复，v2.9.2）**：
+  - **内置美化入口归位**：原来挂在「聊天设置 → 外观与视觉 → 气泡主题」下面，与用户预期的「外观设置」板块不一致，且那里内容拥挤。现移到独立的「外观设置」页（`wallpaper-screen`）首组，进入外观设置第一眼即可看到；切换逻辑与 localStorage 持久化不变。
+  - **弹窗被遮挡（含小红书世界观弹窗）**：根因是从 `#xhsSettingsModal`（z=1003）点开 `#worldviewModal` 时，后者只有通用 `.modal` 的 z=1000，被压在下层。`ui-feedback.js` 新增通用「后打开的弹窗自动置顶」：监听 class/style 变化，弹窗从隐藏变可见时赋予递增 z-index（从 3001 起，高于项目既有 2000 级弹窗），对 `.modal` / `.xhs-dialog` / `#custom-modal-overlay` / `#gh-cloud-backdrop` 全部生效，覆盖所有嵌套弹窗场景；同时给小红书内部弹窗补 CSS 层级兜底（世界观/编辑器/规则等抬到 1005~1006，去掉 `!important` 以免覆盖 JS 动态层级）。
+  - 验证：本地 390/1440 双端，主题入口确认在 `wallpaper-screen` 且聊天设置里已无残留；同时打开设置+世界观弹窗，`elementFromPoint` 命中 `#worldviewModal` 自身（z=3002 > 3001），零 JS 错误。
+  - 资源版本：`ui-feedback.js?v=20261212v292`、`theme-switcher.js?v=20261212v292`、`xhs/xhs-app.css?v=20261212v292`，SW 升 `v2.9.2`。
