@@ -252,11 +252,31 @@
       posts = generatePostsLocal(kind);
     }
     try {
-      S().posts = S().posts.filter(function (p) { return p.category !== kind; }).concat(posts);
+      // 同一世界观（板块 kind）再次刷新：把新帖「追加」进去，而不是覆盖旧帖。
+      // 去重：正文相同的不再重复追加；新帖按最新时间排在最前，方便看到刷新结果。
+      var existing = S().posts || [];
+      var seen = {};
+      existing.forEach(function (p) {
+        var key = String(p.content || '').replace(/\s+/g, '').slice(0, 60);
+        if (key) seen[key] = true;
+      });
+      var now = Date.now();
+      var fresh = [];
+      posts.forEach(function (p, i) {
+        var key = String(p.content || '').replace(/\s+/g, '').slice(0, 60);
+        if (key && seen[key]) return;   // 与已有帖重复，跳过
+        if (key) seen[key] = true;
+        p.timestamp = now - i * 1000;   // 新帖排在同板块最前
+        fresh.push(p);
+      });
+      S().posts = existing.concat(fresh);
       S().lastRefresh = Date.now();
       await persist();
       renderTimeline(true);
-      toast('已刷新 ' + posts.length + ' 条' + label + '内容' + (offline ? '（本地）' : ''));
+      var msg = fresh.length
+        ? ('已追加 ' + fresh.length + ' 条' + label + '内容')
+        : ('没有新内容，' + label + '还是这些');
+      toast(msg + (offline ? '（本地）' : ''));
     } catch (e) {
       console.error('[xhs] 刷新失败', e);
       toast('刷新失败：' + (e && e.message ? e.message : '未知错误'));

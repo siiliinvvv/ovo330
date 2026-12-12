@@ -1,5 +1,5 @@
 /* ==================================================================
- * life-map.js —— 角色生活地图（v2.3 · 20261212v298）
+ * life-map.js —— 角色生活地图（v2.4 · 20261212v299）
  *
  * 「角色人设」与聊天详情里的「对方人设」是同一份数据：
  *   取自 db.chats[id].settings.aiPersona，任一侧修改都会同步到另一侧，
@@ -20,7 +20,7 @@
 (function () {
   'use strict';
 
-  var VER = '20261212v298';
+  var VER = '20261212v299';
   var STORE_KEY = 'ephone-life-map-v1';
   var panel = null;
   var currentRoleId = null;
@@ -173,7 +173,10 @@
         if (found) {
           isGroup = !!found.isGroup;
           id = String(found.id);
-          avatar = found.avatar || found.avatarUrl || found.avatarImage || '';
+          // 头像：优先用角色自定义上传的头像（聊天设置里上传，存 settings.aiAvatar），
+          // 其次才是旧字段与 DOM 兜底。
+          avatar = (found.settings && (found.settings.aiAvatar || found.settings.avatar)) ||
+            found.avatar || found.avatarUrl || found.avatarImage || '';
           // 与聊天详情「对方人设」同源
           persona = (found.settings && found.settings.aiPersona) || legacyPersona(found);
         }

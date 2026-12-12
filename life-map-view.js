@@ -1,5 +1,5 @@
 /* ==================================================================
- * life-map-view.js —— 角色「活跃生活区」地图 + 时间轴（v2.3 · 20261212v298）
+ * life-map-view.js —— 角色「活跃生活区」地图 + 时间轴（v2.4 · 20261212v299）
  *
  * 设计目标：
  *   · 生活地图以「角色」为中心：角色生活地区（如 辉城）由用户自由设定，
@@ -16,7 +16,7 @@
   'use strict';
 
   var STORE_KEY = 'ephone-life-map-v1';
-  var V = '20261212v298';
+  var V = '20261212v299';
 
   var state = {
     panel: null,
@@ -154,11 +154,11 @@
     s.textContent = [
       '#lmv2-wrap{position:absolute;inset:0;display:flex;flex-direction:column;background:#eef1e9;overflow:hidden;}',
       /* 地图区：固定高度、可缩放、自身不随页面/时间轴滚动 */
-      '#lmv2-stage{position:relative;flex:1 1 58%;min-height:0;overflow:hidden;touch-action:none;}',
+      '#lmv2-stage{position:relative;flex:1 1 66%;min-height:0;overflow:hidden;touch-action:none;}',
       '#lmv2-canvas{position:absolute;inset:0;transform-origin:center center;will-change:transform;}',
       '#lmv2-stage .lmv2-base{position:absolute;inset:0;width:100%;height:100%;}',
       '#lmv2-zone{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border:2px dashed rgba(143,100,114,.55);border-radius:50%;background:rgba(143,100,114,.10);}',
-      '#lmv2-zone .lmv2-zlabel{position:absolute;left:50%;top:-12px;transform:translateX(-50%);white-space:nowrap;background:rgba(255,255,255,.9);color:#8f6472;font-size:11px;padding:2px 8px;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.1);}',
+      '#lmv2-zone .lmv2-zlabel{position:absolute;left:50%;top:-14px;transform:translateX(-50%);white-space:nowrap;background:rgba(255,255,255,.95);color:#8f6472;font-size:13px;font-weight:600;padding:3px 11px;border-radius:11px;box-shadow:0 1px 5px rgba(0,0,0,.14);}',
       '.lmv2-pin{position:absolute;transform:translate(-50%,-100%);cursor:pointer;display:flex;flex-direction:column;align-items:center;transition:left .7s cubic-bezier(.4,0,.2,1),top .7s cubic-bezier(.4,0,.2,1);}',
       '.lmv2-pin .bub{width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:#8f6472;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.25);}',
       '.lmv2-pin .tail{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #8f6472;margin-top:-1px;}',
@@ -166,9 +166,9 @@
       '.lmv2-pin.on .bub{background:#c0392b;transform:scale(1.12);}',
       '.lmv2-pin.on .tail{border-top-color:#c0392b;}',
       '#lmv2-me{position:absolute;transform:translate(-50%,-100%);z-index:4;transition:left .7s cubic-bezier(.4,0,.2,1),top .7s cubic-bezier(.4,0,.2,1);pointer-events:none;}',
-      '#lmv2-me .ring{position:absolute;left:50%;top:24px;transform:translate(-50%,-50%);width:56px;height:56px;border-radius:50%;background:rgba(192,57,43,.25);animation:lmv2pulse 1.8s ease-out infinite;}',
+      '#lmv2-me .ring{position:absolute;left:50%;top:30px;transform:translate(-50%,-50%);width:72px;height:72px;border-radius:50%;background:rgba(192,57,43,.25);animation:lmv2pulse 1.8s ease-out infinite;}',
       '@keyframes lmv2pulse{0%{transform:translate(-50%,-50%) scale(.6);opacity:.8;}100%{transform:translate(-50%,-50%) scale(1.5);opacity:0;}}',
-      '#lmv2-me .mebub{position:relative;width:42px;height:42px;border-radius:50%;border:3px solid #fff;background:#fff center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;font-weight:600;box-shadow:0 3px 10px rgba(0,0,0,.35);}',
+      '#lmv2-me .mebub{position:relative;width:56px;height:56px;border-radius:50%;border:3px solid #fff;background:#fff center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;font-weight:600;box-shadow:0 3px 10px rgba(0,0,0,.35);}',
       '#lmv2-me .mebub.noimg{background:#8f6472;color:#fff;}',
       '#lmv2-me .metail{position:relative;width:0;height:0;margin:-1px auto 0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid #fff;}',
       '#lmv2-me .mename{position:relative;margin-top:2px;background:#c0392b;color:#fff;font-size:10px;padding:1px 7px;border-radius:9px;white-space:nowrap;}',
@@ -181,7 +181,7 @@
       '.lmv2-zoomval{background:rgba(255,255,255,.95);border-radius:9px;padding:6px 8px;font-size:11px;color:#666;min-width:40px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.12);}',
       '.lmv2-play{border:0;background:#8f6472;color:#fff;border-radius:18px;padding:7px 14px;font-size:12px;cursor:pointer;box-shadow:0 2px 8px rgba(143,100,114,.4);}',
       '#lmv2-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#8a97a5;font-size:13px;padding:30px;line-height:1.8;}',
-      '#lmv2-time{flex:0 0 42%;min-height:180px;background:#fff;border-top:1px solid #eceff3;display:flex;flex-direction:column;}',
+      '#lmv2-time{flex:0 0 34%;min-height:170px;background:#fff;border-top:1px solid #eceff3;display:flex;flex-direction:column;}',
       '#lmv2-time .ttl{display:flex;align-items:center;justify-content:space-between;padding:10px 14px 6px;font-size:13px;color:#666;}',
       '#lmv2-time .ttl b{color:#8f6472;}',
       '#lmv2-time .ttl .area-desc{font-size:11px;color:#999;font-weight:400;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
@@ -342,7 +342,12 @@
     var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
     var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
     var cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-    var rw = Math.max(14, (maxX - minX) / 2 + 10), rh = Math.max(12, (maxY - minY) / 2 + 9);
+    // 活跃生活区圈放大：更大的最小半径与边距，让"生活区"一眼可见
+    var rw = Math.max(24, (maxX - minX) / 2 + 16), rh = Math.max(20, (maxY - minY) / 2 + 14);
+    // 圈不能越出地图可视范围
+    rw = Math.min(rw, Math.min(cx, 100 - cx) + 2);
+    rh = Math.min(rh, Math.min(cy, 100 - cy) + 2);
+    rw = Math.max(rw, 18); rh = Math.max(rh, 15);
 
     var pinsHtml = list.map(function (it, i) {
       var x = clamp(it.x, 4, 96), y = clamp(it.y, 5, 92);
