@@ -1,5 +1,9 @@
 /* ==================================================================
- * life-map.js —— 角色生活地图（v2.1 · 20261212v296）
+ * life-map.js —— 角色生活地图（v2.2 · 20261212v297）
+ *
+ * 「角色人设」与聊天详情里的「对方人设」是同一份数据：
+ *   取自 db.chats[id].settings.aiPersona，任一侧修改都会同步到另一侧，
+ *   不再单独维护一套人设。
  *
  * 以角色为中心的「活跃生活区」：
  *   · 角色生活地区（如 辉城 / 江南小城 / 海滨城市）由用户自由设定，
@@ -16,7 +20,7 @@
 (function () {
   'use strict';
 
-  var VER = '20261212v296';
+  var VER = '20261212v297';
   var STORE_KEY = 'ephone-life-map-v1';
   var panel = null;
   var currentRoleId = null;
@@ -92,6 +96,44 @@
     return m;
   }
 
+  /* ---------- 角色人设：与聊天详情「对方人设」共用同一份 ----------
+   * 唯一数据源是 db.chats[id].settings.aiPersona（即聊天设置里的 #ai-persona）。
+   * 旧数据可能把人设散落在 role/persona/description/bio，读取时兜底兼容；
+   * 任一侧保存后都会统一写回 settings.aiPersona。
+   */
+  function legacyPersona(c) {
+    return c.role || c.persona || c.description || c.bio || '';
+  }
+  async function findChat(roleId, name) {
+    try {
+      if (!window.db || !window.db.chats) return null;
+      var rows = await window.db.chats.toArray();
+      var byId = rows.find(function (c) { return String(c.id) === String(roleId); });
+      if (byId) return byId;
+      return rows.find(function (c) { return c.name === name; }) || null;
+    } catch (e) { return null; }
+  }
+  async function readChatPersona(roleId, name) {
+    var chat = await findChat(roleId, name);
+    if (!chat) return '';
+    return (chat.settings && chat.settings.aiPersona) || legacyPersona(chat);
+  }
+  async function writeChatPersona(roleId, name, persona) {
+    var chat = await findChat(roleId, name);
+    if (!chat) return false;
+    try {
+      var settings = Object.assign({}, chat.settings || {}, { aiPersona: persona });
+      await window.db.chats.update(chat.id, { settings: settings });
+      // 聊天设置面板可能正开着，顺手把里面的输入框也更新掉
+      var input = document.getElementById('ai-persona');
+      if (input) input.value = persona;
+      return true;
+    } catch (e) {
+      console.error('[life-map] write persona failed', e);
+      return false;
+    }
+  }
+
   /* ---------- 当前角色识别：从顶部栏标题 + db.chats ---------- */
   async function resolveRole() {
     var title = (document.getElementById('chat-header-title') || {}).textContent || '';
@@ -109,7 +151,8 @@
           isGroup = !!found.isGroup;
           id = String(found.id);
           avatar = found.avatar || found.avatarUrl || found.avatarImage || '';
-          persona = found.role || found.persona || found.description || found.bio || '';
+          // 与聊天详情「对方人设」同源
+          persona = (found.settings && found.settings.aiPersona) || legacyPersona(found);
         }
       }
     } catch (e) { /* ignore */ }
@@ -287,7 +330,8 @@
     var realCity = obj.realCity || obj.region || '';
     return {
       roleName: currentRoleName,
-      persona: obj.persona || currentRolePersona || '',
+      // 人设只允许来自聊天详情，AI 的复述不能覆盖它
+      persona: currentRolePersona || obj.persona || '',
       homeCity: obj.homeCity || '',
       realCity: realCity,
       region: obj.region || realCity,
@@ -416,9 +460,10 @@
       '  <div class="lm-sub" style="margin:-4px 0 10px;">这是角色自己的世界，与你现实所在城市无关，可随意设定。</div>' +
       '  <input class="lm-input" id="lm-real" placeholder="现实城市参照（可选，如 大连；仅供天气/地理风格参考，可留空）" value="' + esc(m.realCity || '') + '">' +
       '  <div class="lm-sub" style="margin:-4px 0 10px;">留空则完全按上面的地区设定生成，不绑定任何现实城市。</div>' +
-      '  <textarea class="lm-input" id="lm-persona" placeholder="角色人设：职业、性格、生活习惯（AI 据此生成生活区）">' + esc(m.persona || '') + '</textarea>' +
+      '  <div class="lm-sub" style="margin:-4px 0 6px;">角色人设与聊天详情的「对方人设」是同一份，这里修改会自动同步过去。</div>' +
+      '  <textarea class="lm-input" id="lm-persona" placeholder="角色人设：职业、性格、生活习惯（AI 据此生成生活区）">' + esc(m.persona || currentRolePersona || '') + '</textarea>' +
       '  <div class="lm-weather" id="lm-weather">' + weatherHtml + '</div>' +
-      '  <button class="lm-mini" id="lm-save-city" style="width:100%;">保存地区与人设</button>' +
+      '  <button class="lm-mini" id="lm-save-city" style="width:100%;">保存地区与人设（同步聊天详情）</button>' +
       '</div>' +
       '<div class="lm-card"><h3>活跃生活区 <button class="lm-mini" data-act="edit-area">编辑</button></h3>' +
       '  <div class="lm-main">' + esc((m.area && m.area.name) || '未命名生活区') + '</div>' +
@@ -430,7 +475,7 @@
       '<div class="lm-card"><h3>人生事件（含蝴蝶效应概率） <button class="lm-mini" data-act="add-ev">+ 添加</button></h3>' + evs + '</div>' +
       '<div style="height:20px;"></div>';
 
-    body.querySelector('#lm-save-city').addEventListener('click', function () {
+    body.querySelector('#lm-save-city').addEventListener('click', async function () {
       var mm = getMap(currentRoleId) || emptyMap(currentRoleName);
       mm.homeCity = body.querySelector('#lm-home').value.trim();
       mm.realCity = body.querySelector('#lm-real').value.trim();
@@ -438,9 +483,11 @@
       mm.region = mm.realCity; // 天气仅用现实参照，角色地区独立
       putMap(currentRoleId, mm);
       currentRolePersona = mm.persona;
+      // 双向同步：这里改人设 = 改聊天详情里的「对方人设」
+      var synced = await writeChatPersona(currentRoleId, currentRoleName, mm.persona);
       if (mm.realCity) refreshWeather(mm.realCity);
       if (window.LifeMapView) window.LifeMapView.refreshData();
-      toast('生活地区与人设已保存', 'success');
+      toast(synced ? '已保存，并同步到聊天详情的「对方人设」' : '已保存，但同步聊天详情失败', synced ? 'success' : 'error');
     });
   }
 
@@ -607,7 +654,8 @@
     currentRoleId = role.id;
     currentRoleName = role.name;
     currentRoleAvatar = role.avatar || '';
-    currentRolePersona = role.persona || '';
+    // 每次打开都以聊天详情的「对方人设」为准，绝不另存一份
+    currentRolePersona = await readChatPersona(role.id, role.name) || role.persona || '';
     if (role.isGroup) {
       toast('群聊没有独立的生活地图', 'error');
       return;
@@ -615,6 +663,12 @@
     if (!currentRoleName) {
       toast('请先进入一个角色的聊天', 'error');
       return;
+    }
+    // 聊天详情里改了人设，下次打开地图立即跟上
+    var mm0 = getMap(currentRoleId) || emptyMap(currentRoleName);
+    if (mm0.persona !== currentRolePersona) {
+      mm0.persona = currentRolePersona;
+      putMap(currentRoleId, mm0);
     }
     ensureStyles();
     close();
@@ -639,8 +693,8 @@
       b.textContent = '生成中…';
       b.disabled = true;
       var m = getMap(currentRoleId) || emptyMap(currentRoleName);
-      // 用当前设置补全地区/人设，喂给 AI。现实城市可留空，不强制绑定。
-      m.persona = (m.persona || currentRolePersona || '');
+      // 人设只用聊天详情的「对方人设」；现实城市可留空，不强制绑定。
+      m.persona = currentRolePersona || m.persona || '';
       m.homeCity = m.homeCity || '辉城';
       m.realCity = m.realCity || '';
       var gen = await callAI(m);

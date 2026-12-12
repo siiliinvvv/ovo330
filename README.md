@@ -347,3 +347,7 @@ assets/               图标与演示图
   - **GitHub 云备份后台运行**：上传/下载弹窗新增「后台运行」，进行中点关闭也自动转后台不中断；右下角出现浮动进度条（可点开详情、可关闭），完成/失败后切换为 ✅/⚠️ 并数秒后收起。`window.cloudBackup.status()/minimize()/restore()` 暴露查询与控制接口。
   - 验证：本地 390/844 与 1440/900 双端，7 项功能检查全 PASS、零 JS 错误；mock GitHub 后台上传：最小化后弹窗隐藏、浮动条显示、完成后「上传完成」，PASS。
   - 资源：`index.html`、`sw.js`（SW 升 v2.9.6）、`life-map.js?v=20261212v296`、`life-map-view.js?v=20261212v296`、`cloud-backup.js?v=20261212v296`、`xhs/xhs-app.css?v=20261212v296`。
+- **2026-12-12（生活地图人设与聊天详情「对方人设」同源双向同步，v2.9.7）**：
+  - **同一份人设，不再各存一份**：生活地图原先从 `role/persona/description/bio` 读人设，而聊天详情实际保存在 `db.chats[id].settings.aiPersona`，两处经常对不上。现统一以 `settings.aiPersona` 为唯一数据源：打开地图时从聊天详情同步最新人设；在清单页修改人设会直接写回聊天详情的「对方人设」（同时更新已打开的设置输入框）；AI 生成也强制使用该人设，AI 复述不能覆盖。旧数据仍兼容读取旧字段，保存后自动收敛到统一字段。
+  - 验证：`node --check` 通过；线上校验新增 3 项（同源字段 / 双向同步 / AI 人设来源）。
+  - 资源：`index.html`、`sw.js`（SW 升 v2.9.7）、`life-map.js?v=20261212v297`（`life-map-view.js` 保持 v296）。
