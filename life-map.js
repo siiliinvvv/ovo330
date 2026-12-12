@@ -12,7 +12,7 @@
 (function () {
   'use strict';
 
-  var VER = '20261212v293';
+  var VER = '20261212v294';
   var STORE_KEY = 'ephone-life-map-v1';
   var panel = null;
   var currentRoleId = null;
@@ -238,7 +238,14 @@
       '#life-map-panel .lm-title{flex:1;text-align:center;font-size:17px;font-weight:600;}',
       '#life-map-panel .lm-head-btn{padding:6px 10px;border:none;border-radius:8px;background:#8f6472;color:#fff;font-size:12px;cursor:pointer;}',
       '#life-map-panel .lm-head-btn.ghost{background:#eef0f4;color:#555;}',
-      '#life-map-panel .lm-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px;display:flex;flex-direction:column;gap:12px;}',
+      '#life-map-panel .lm-viewtabs{flex:0 0 auto;display:flex;gap:0;padding:0 12px;background:#fff;border-bottom:1px solid #e8ebf0;}',
+      '#life-map-panel .lm-viewtabs button{flex:1;border:0;background:transparent;padding:11px 0;font-size:14px;color:#888;cursor:pointer;position:relative;}',
+      '#life-map-panel .lm-viewtabs button.on{color:#8f6472;font-weight:600;}',
+      '#life-map-panel .lm-viewtabs button.on::after{content:"";position:absolute;left:24%;right:24%;bottom:0;height:2px;background:#8f6472;border-radius:2px;}',
+      '#life-map-panel .lm-host{display:block;position:relative;flex:1;min-height:0;overflow:hidden;}',
+      '#life-map-panel .lm-body{display:none;}',
+      '#life-map-panel.list-mode .lm-host{display:none;}',
+      '#life-map-panel.list-mode .lm-body{display:flex;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px;flex-direction:column;gap:12px;}',
       '#life-map-panel .lm-card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.05);}',
       '#life-map-panel .lm-card h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;justify-content:space-between;}',
       '#life-map-panel .lm-weather{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}',
@@ -268,7 +275,7 @@
 
   function render() {
     if (!panel) return;
-    var body = panel.querySelector('.lm-body');
+    var body = panel.querySelector('#lm-list-body') || panel.querySelector('.lm-body');
     var m = getMap(currentRoleId) || emptyMap(currentRoleName);
     var weatherHtml = m.weather || (m.region ? '<span class="lm-meta">正在获取天气…</span>' : '<span class="lm-meta">填写地区后自动显示真实天气</span>');
 
@@ -462,7 +469,12 @@
       '  <span class="lm-title">' + esc(currentRoleName) + ' · 生活地图</span>' +
       '  <button class="lm-head-btn ghost" id="lm-ai">AI 生成</button>' +
       '</div>' +
-      '<div class="lm-body"></div>';
+      '<div class="lm-viewtabs" id="lm-viewtabs">' +
+      '  <button data-view="map" class="on">🗺️ 地图</button>' +
+      '  <button data-view="list">📋 清单</button>' +
+      '</div>' +
+      '<div class="lm-host" id="lmv-host"></div>' +
+      '<div class="lm-body" id="lm-list-body"></div>';
     document.body.appendChild(panel);
     panel.querySelector('#lm-close').addEventListener('click', close);
     panel.querySelector('#lm-ai').addEventListener('click', async function () {
@@ -477,17 +489,35 @@
         putMap(currentRoleId, gen);
         render();
         if (gen.region) refreshWeather(gen.region);
+        // 同步刷新地图视图
+        if (window.LifeMapView) window.LifeMapView.rebuild();
         toast('生活地图已生成', 'success');
       }
     });
-    panel.querySelector('.lm-body').addEventListener('click', onPanelClick);
+    panel.querySelector('#lm-list-body').addEventListener('click', onPanelClick);
+    // 视图切换
+    var vtabs = panel.querySelector('#lm-viewtabs');
+    vtabs.addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-view]');
+      if (!btn) return;
+      var view = btn.dataset.view;
+      vtabs.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === btn); });
+      panel.classList.toggle('list-mode', view === 'list');
+    });
+    // render() 里的 body 选择器要跟着改
+    panel.querySelector('#lm-list-body').id = 'lm-list-body';
     render();
+    if (window.LifeMapView) {
+      window.LifeMapView.setPanel(panel);
+      window.LifeMapView.open(currentRoleId, currentRoleName);
+    }
     var m0 = getMap(currentRoleId);
     if (m0 && m0.region) refreshWeather(m0.region);
   }
 
   function close() {
     if (panel) { panel.remove(); panel = null; }
+    if (window.LifeMapView) window.LifeMapView.close();
   }
 
   /* ---------- 顶部栏按钮注入 ---------- */

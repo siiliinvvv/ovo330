@@ -2,7 +2,7 @@
 // 依赖已全部本地化到 vendor/，这里只缓存同源资源，不再依赖外部 CDN。
 
 // 缓存版本号（每次发布核心文件有更新时 +1，会触发旧缓存清理）
-const CACHE_VERSION = 'v2.9.3';
+const CACHE_VERSION = 'v2.9.4';
 const CACHE_NAME = `ephone-cache-${CACHE_VERSION}`;
 
 // 安装时预缓存：只放体积小、首屏必需的文件
@@ -23,9 +23,11 @@ const PRECACHE = [
   // v2.9.1 新增：带 ?v= 的 URL 走缓存优先，这里预缓存版本号 URL 保证离线可用
   './ui-feedback.js?v=20261212v292',
   './avatar-upload-fix.js?v=20261212v293',
-  './life-map.js?v=20261212v293',
+  './life-map.js?v=20261212v294',
+  './life-map-view.js?v=20261212v294',
+  './worldmap-data.js?v=20261212v294',
   './theme-switcher.js?v=20261212v292',
-  './cloud-backup.js?v=20261212v291',
+  './cloud-backup.js?v=20261212v294',
   './daon-mobile.css?v=20261212v291',
   './daon-desktop.css?v=20261212v291',
   './gr-cleanup.js',
@@ -34,7 +36,7 @@ const PRECACHE = [
   './fanqie-bridge.js',
   './xhs/xhs-app.css?v=20261212v292',
   './xhs/xhs-bridge.js',
-  './xhs/xhs-core.js',
+  './xhs/xhs-core.js?v=20261212v294',
   './xhs/xhs-icon.svg',
   './vendor/remixicon/remixicon.css',
   './vendor/remixicon/remixicon.woff2',

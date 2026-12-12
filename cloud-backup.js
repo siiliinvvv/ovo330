@@ -19,7 +19,14 @@
 (function () {
   'use strict';
 
-  var V = 5;
+  var V = 6;
+  // 需要一起走 GitHub 的 localStorage 数据（生活地图/美化/小红书/消息分组等）
+  // 这些原本只在本地，不进 Dexie，旧的云备份根本带不走。
+  var LS_KEYS = [
+    'ephone-life-map-v1', 'ephone-builtin-theme', 'xhs_state_v1',
+    'ovoii_chat_group_mode', 'ovoii_chat_group_collapsed', 'ovoii_chat_stories'
+  ];
+  var LS_BUNDLE_KEY = '__localStorage__';   // 分片里的保留表名，不会写进 IndexedDB
   var PARTBytes = 8 * 1024 * 1024;      // 每片原始 JSON 上限
   var TIMEOUT = 45000;                 // 单次请求超时
   var RETRY = 3;
@@ -215,6 +222,35 @@
     });
   }
 
+  /* ---------------- localStorage 快照（随 Dexie 一起走 GitHub） ---------------- */
+  function snapshotLocalStorage() {
+    var rows = [];
+    LS_KEYS.forEach(function (k) {
+      var v = localStorage.getItem(k);
+      if (v != null) rows.push({ k: k, v: v });
+    });
+    // 补充所有 ephone-* 前缀的自定义数据，避免新增功能漏备份
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
+        if (!key || key.indexOf('ephone-') !== 0) continue;
+        if (rows.some(function (r) { return r.k === key; })) continue;
+        var val = localStorage.getItem(key);
+        if (val != null) rows.push({ k: key, v: val });
+      }
+    } catch (e) { /* ignore */ }
+    return rows;
+  }
+
+  function restoreLocalStorage(rows) {
+    var n = 0;
+    (rows || []).forEach(function (r) {
+      if (!r || !r.k || r.v == null) return;
+      try { localStorage.setItem(r.k, r.v); n++; } catch (e) { /* 配额满则跳过 */ }
+    });
+    return n;
+  }
+
   function writeTables(db, payload) {
     return new Promise(function (resolve, reject) {
       var names = Object.keys(payload).filter(function (n) {
@@ -344,6 +380,17 @@
           size += rowSize;
         }
       }
+      // 把 localStorage 快照作为一个「虚拟表」塞进分片，随 Dexie 一起上传
+      var lsRows = snapshotLocalStorage();
+      if (lsRows.length) {
+        var lsSize = JSON.stringify(lsRows).length;
+        if (size + lsSize > PARTBytes && Object.keys(current).length) {
+          parts.push({ n: n, data: current });
+          current = {}; size = 0; n++;
+        }
+        current[LS_BUNDLE_KEY] = lsRows;
+        size += lsSize;
+      }
       if (Object.keys(current).length) parts.push({ n: n, data: current });
       if (!parts.length) throw new Error('本地没有可备份的数据');
 
@@ -380,12 +427,14 @@
       // 清单 + 最新指针（先写清单，最后写指针，避免指向半套备份）
       var manifest = {
         version: V, date: date, parts: parts.length, rows: totalRows,
-        tables: names.length, createdAt: Date.now(), prefix: prefix
+        tables: names.length, localStorageKeys: lsRows.length,
+        createdAt: Date.now(), prefix: prefix
       };
       setProgress('写入备份清单…', 96);
       await putFile(c, prefix + '_manifest.json', manifest);
       await putFile(c, 'cloud-backup-latest.json', {
-        version: V, date: date, parts: parts.length, rows: totalRows, prefix: prefix, updatedAt: Date.now()
+        version: V, date: date, parts: parts.length, rows: totalRows,
+        localStorageKeys: lsRows.length, prefix: prefix, updatedAt: Date.now()
       });
       setProgress('备份完成：' + totalRows + ' 条记录，' + parts.length + ' 个分片', 100);
       setStatus('最近上传：' + date + '（' + totalRows + ' 条 / ' + parts.length + ' 片）', true);
@@ -453,6 +502,7 @@
       setProgress('找到 ' + info.parts + ' 个分片，正在下载并校验…', 8);
 
       var payload = {};
+      var lsSnapshot = [];
       var rows = 0;
       for (var j = 0; j < paths.length; j++) {
         var part = await readFile(c, paths[j]);
@@ -462,19 +512,21 @@
         }
         Object.keys(data).forEach(function (table) {
           if (!Array.isArray(data[table])) return;
+          if (table === LS_BUNDLE_KEY) { lsSnapshot = lsSnapshot.concat(data[table]); return; }
           if (!payload[table]) payload[table] = [];
           payload[table] = payload[table].concat(data[table]);
           rows += data[table].length;
         });
         setProgress('已下载并校验 ' + (j + 1) + '/' + paths.length + ' 片', 8 + Math.round((j + 1) / paths.length * 78));
       }
-      if (!Object.keys(payload).length) throw new Error('备份里没有可恢复的数据表');
+      if (!Object.keys(payload).length && !lsSnapshot.length) throw new Error('备份里没有可恢复的数据表');
 
       setProgress('校验通过，共 ' + rows + ' 条记录，写入本地…', 90);
       var db = await openDB();
       // 只在事务内清空备份涉及的表，然后写入；任何一步失败整体回滚
       var written = await new Promise(function (resolve, reject) {
         var names = Object.keys(payload).filter(function (n) { return db.objectStoreNames.contains(n); });
+        if (!names.length) { resolve(0); return; }
         var tx = db.transaction(names, 'readwrite');
         names.forEach(function (n) {
           var os = tx.objectStore(n);
@@ -489,8 +541,9 @@
         tx.onerror = function () { reject(tx.error || new Error('写入失败')); };
         tx.onabort = function () { reject(tx.error || new Error('写入被中止')); };
       });
-      setProgress('✅ 恢复完成：' + written + ' 条记录已写入本地', 100);
-      setStatus('最近恢复：' + (info.date || '云端') + '（' + written + ' 条）', true);
+      var lsRestored = restoreLocalStorage(lsSnapshot);
+      setProgress('✅ 恢复完成：' + written + ' 条记录 + ' + lsRestored + ' 项本地设置已写入', 100);
+      setStatus('最近恢复：' + (info.date || '云端') + '（' + written + ' 条 / ' + lsRestored + ' 项设置）', true);
       notify('云端数据已恢复，正在刷新页面…');
       setTimeout(function () { window.location.reload(); }, 1200);
     } catch (e) {

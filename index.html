@@ -129,7 +129,7 @@
   <!-- 强制自动刷新：防浏览器/SW 缓存导致更新后仍是旧文件 -->
   <script src="auto-refresh.js?v=20261212v290" defer="defer"></script>
   <script src="xhs/xhs-bridge.js?v=20261211v284" defer="defer"></script>
-  <script src="xhs/xhs-core.js?v=20261212v291" defer="defer"></script>
+  <script src="xhs/xhs-core.js?v=20261212v294" defer="defer"></script>
   <!-- 空列表统一提示（图标 + 标题 + 说明） -->
   <script src="empty-state.js?v=20261212v290" defer="defer"></script>
   <!-- 绿江功能已下线：清理其遗留数据（一次性） -->
@@ -144,10 +144,14 @@
   <script src="theme-switcher.js?v=20261212v292" defer="defer"></script>
   <!-- v2.9.3：主页头像/组件图片上传修复（label 原生手势，避免 await 后 click 失效） -->
   <script src="avatar-upload-fix.js?v=20261212v293" defer="defer"></script>
-  <!-- v2.9.3：角色生活地图（单聊专属，顶部栏长期记忆左侧） -->
-  <script src="life-map.js?v=20261212v293" defer="defer"></script>
-  <!-- v2.9.1：GitHub 云备份增强版，替换旧按钮监听，避免恢复前清空本地数据 -->
-  <script src="cloud-backup.js?v=20261212v291" defer="defer"></script>
+  <!-- v2.9.4：内嵌世界地图数据（离线，无需联网） -->
+  <script src="worldmap-data.js?v=20261212v294" defer="defer"></script>
+  <!-- v2.9.4：角色生活地图（单聊专属，顶部栏长期记忆左侧） -->
+  <script src="life-map.js?v=20261212v294" defer="defer"></script>
+  <!-- v2.9.4：生活地图的真实地图视图（足迹图钉/详情卡/打卡） -->
+  <script src="life-map-view.js?v=20261212v294" defer="defer"></script>
+  <!-- v2.9.4：GitHub 云备份增强版，localStorage 数据也走 GitHub -->
+  <script src="cloud-backup.js?v=20261212v294" defer="defer"></script>
 </head>
 <body>
 <!-- ===== ovoii 开屏：手绘字体 + 心电图进度 ===== -->

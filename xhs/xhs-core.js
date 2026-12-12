@@ -177,23 +177,92 @@
     }).filter(function (p) { return p.content; });
   }
 
+  // 无 AI 配置时的本地兜底：用现有角色 + 世界观生成真实感帖子，
+  // 保证「刷新」按钮永远有内容、有反馈，不再因为没配 API 就静默失败。
+  function generatePostsLocal(kind, count) {
+    const chars = activeCharacters();
+    const wv = (function () {
+      const id = (S().settings.worldviewIds || {})[kind];
+      return (S().worldviews || []).find(function (w) { return w.id === id; }) || null;
+    })();
+    const names = chars.length ? chars.map(function (c) { return { name: c.name, id: c.id, avatar: c.avatar || '' }; })
+      : ['橘子汽水', '今晚不下雨', '小陈同学', '阿May', '巷口那家', '三点半', '路过的风', '不吃香菜'].map(function (n) {
+        return { name: n, id: '', avatar: '' };
+      });
+    const pool = {
+      recommended: [
+        '今天路过{v}那家店，排队排到隔壁街，终于吃到那口了，值。',
+        '把周末过成了三天，睡到自然醒再慢慢吃顿早饭，这才是生活。',
+        '谁懂啊，刚洗完头就变天，这天气是不是针对我。',
+        '{v}附近新开的小店，人均不高但味道很能打，先码住。',
+        '记录一下今天的好天气，光洒在桌上那一块特别好看。'
+      ],
+      following: [
+        '和{v}约了很久终于见上了，聊到忘了时间。',
+        '今天又和同事吐槽了一整天，下班一起吃了碗面，舒服多了。',
+        '说好早睡的，结果又聊到一点，明天肯定起不来。',
+        '收到朋友寄来的小东西，拆开那一下真的有被治愈到。'
+      ],
+      gossip: [
+        '刚在{v}看到那一幕，当事人估计自己都不知道被拍了。',
+        '群里已经吵翻了，我搬好板凳慢慢看。',
+        '这瓜有点反转，前面骂得最凶的现在都不说话了。',
+        '本来不想传的，但实在太巧了，还是忍不住说一句。'
+      ]
+    }[kind] || [];
+    const place = wv ? wv.name : (chars.length ? chars[0].name : '');
+    const n = count || 5;
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const who = names[i % names.length];
+      const tpl = pool[i % pool.length];
+      out.push({
+        id: 'p_' + window.generateUniqueId(),
+        authorId: who.id || '',
+        authorName: who.name,
+        authorAvatar: who.avatar || '',
+        content: tpl.replace(/\{v\}/g, place || '街角'),
+        tag: kind === 'gossip' ? '围观' : kind === 'following' ? '日常' : '生活',
+        category: kind,
+        timestamp: Date.now() - rand(1000 * 60 * 60 * 8) - i * 60000,
+        likes: rand(900) + 12,
+        views: rand(9000) + 300,
+        liked: false,
+        comments: []
+      });
+    }
+    return out;
+  }
+
   async function refreshXhsTimeline() {
     const kind = S().settings.subTab || 'recommended';
+    const label = ({ recommended: '推荐', following: '关注', gossip: '八卦' }[kind] || '');
     const btn = document.getElementById('refreshXhsBtn');
-    if (btn) btn.style.opacity = '.4';
-    toast('正在生成 ' + ({ recommended: '推荐', following: '关注', gossip: '八卦' }[kind] || '') + ' 内容…');
+    if (btn) { btn.style.opacity = '.4'; btn.classList.add('loading'); }
+    if (window.UIFeedback && window.UIFeedback.toast) window.UIFeedback.toast('正在刷新' + label + '…', 20000, 'loading');
+    else toast('正在刷新' + label + '…');
+    let posts = null;
+    let offline = false;
     try {
-      const posts = await generatePosts(kind);
+      // 有 AI 配置走 AI；没配置就本地生成，保证按钮永远可用
+      posts = await generatePosts(kind);
+    } catch (e) {
+      console.warn('[xhs] AI 生成不可用，改用本地内容', e && e.message);
+      offline = true;
+      posts = generatePostsLocal(kind);
+    }
+    try {
       S().posts = S().posts.filter(function (p) { return p.category !== kind; }).concat(posts);
       S().lastRefresh = Date.now();
       await persist();
       renderTimeline(true);
-      toast('已更新 ' + posts.length + ' 条内容');
+      toast('已刷新 ' + posts.length + ' 条' + label + '内容' + (offline ? '（本地）' : ''));
     } catch (e) {
-      console.error('[xhs] 生成失败', e);
-      window.showAlert('生成失败：' + e.message + '\n\n如果还没配置 AI，请先在 EPHONE 的「设置 → API」里填写接口。');
+      console.error('[xhs] 刷新失败', e);
+      toast('刷新失败：' + (e && e.message ? e.message : '未知错误'));
     } finally {
-      if (btn) btn.style.opacity = '1';
+      if (btn) { btn.style.opacity = '1'; btn.classList.remove('loading'); }
+      if (window.UIFeedback && window.UIFeedback.done && btn) window.UIFeedback.done(btn);
     }
   }
 
