@@ -320,3 +320,9 @@ assets/               图标与演示图
   - **弹窗被遮挡（含小红书世界观弹窗）**：根因是从 `#xhsSettingsModal`（z=1003）点开 `#worldviewModal` 时，后者只有通用 `.modal` 的 z=1000，被压在下层。`ui-feedback.js` 新增通用「后打开的弹窗自动置顶」：监听 class/style 变化，弹窗从隐藏变可见时赋予递增 z-index（从 3001 起，高于项目既有 2000 级弹窗），对 `.modal` / `.xhs-dialog` / `#custom-modal-overlay` / `#gh-cloud-backdrop` 全部生效，覆盖所有嵌套弹窗场景；同时给小红书内部弹窗补 CSS 层级兜底（世界观/编辑器/规则等抬到 1005~1006，去掉 `!important` 以免覆盖 JS 动态层级）。
   - 验证：本地 390/1440 双端，主题入口确认在 `wallpaper-screen` 且聊天设置里已无残留；同时打开设置+世界观弹窗，`elementFromPoint` 命中 `#worldviewModal` 自身（z=3002 > 3001），零 JS 错误。
   - 资源版本：`ui-feedback.js?v=20261212v292`、`theme-switcher.js?v=20261212v292`、`xhs/xhs-app.css?v=20261212v292`，SW 升 `v2.9.2`。
+
+- **2026-12-12（主页头像上传修复 + 角色生活地图，v2.9.3）**：
+  - **主页头像/组件图片无法自定义上传**：原 `script.js` 里点 `.editable-image` 会先 `await` 一个"本地/URL"选择框，再在 async 之后 `createElement('input file').click()`。真机 WebView 常因用户手势已丢失而静默拒绝打开文件选择器。新增 `avatar-upload-fix.js`：捕获阶段拦截主页 `.editable-image` 点击，用 `<label><input type=file></label>` 结构（label→input 是浏览器原生手势，可靠触发选图），读取后写回 `db.globalSettings.widgetData[id]` 并即时更新 src；"网络 URL"入口也一并落库。上传 4MB 限制与明确提示，成功/失败都有 Toast。
+  - **角色生活地图**：新增 `life-map.js`。单聊顶部栏在「长期记忆」按钮左侧插入地图图标入口（群聊自动隐藏，点了也提示不支持）。每个角色独立一份，按角色 id 存在 `localStorage 'ephone-life-map-v1'`。面板含 5 块：所处地区 + 真实天气（wttr.in 免密钥映射真实城市，含温度/体感/湿度/风速）、地点场所、模拟真实作息、人际关系网、人生事件（短期/长期 + 发生概率，支持蝴蝶效应式规划）。每块可手动增删改，另提供「AI 生成」按钮（读取项目已有的反代地址/密钥/模型，OpenAI 兼容 `/v1/chat/completions`，严格输出 JSON 并清洗）。
+  - 验证：本地 390/1440 双端，按钮确实在长期记忆左侧、面板 5 卡片、添加地点写入 localStorage、AI 未配置时给出明确提示、零 JS 错误；群聊入口隐藏且点击提示不支持；头像修复实测 label 内 file input、上传后 src 更新、成功 Toast 出现。
+  - 资源：`index.html`、`sw.js`（SW 升 v2.9.3）、`avatar-upload-fix.js?v=20261212v293`、`life-map.js?v=20261212v293`。
