@@ -1,5 +1,5 @@
 /* ==================================================================
- * life-map.js —— 角色生活地图（v2.2 · 20261212v297）
+ * life-map.js —— 角色生活地图（v2.3 · 20261212v298）
  *
  * 「角色人设」与聊天详情里的「对方人设」是同一份数据：
  *   取自 db.chats[id].settings.aiPersona，任一侧修改都会同步到另一侧，
@@ -20,7 +20,7 @@
 (function () {
   'use strict';
 
-  var VER = '20261212v297';
+  var VER = '20261212v298';
   var STORE_KEY = 'ephone-life-map-v1';
   var panel = null;
   var currentRoleId = null;
@@ -93,7 +93,30 @@
     ['places', 'schedule', 'relations', 'events'].forEach(function (k) {
       if (!Array.isArray(m[k])) m[k] = [];
     });
+    m.events.forEach(function (ev) {
+      if (ev.progress == null) ev.progress = 0;
+      if (!ev.startDate) ev.startDate = '';
+      if (!ev.targetDate) ev.targetDate = '';
+    });
     return m;
+  }
+
+  /* ---------- 人生事件进度：按日期自动推进 ---------- */
+  function parseDay(s) {
+    if (!s) return null;
+    var t = Date.parse(String(s).replace(/年/g, '-').replace(/月/g, '-')
+      .replace(/日/g, '').replace(/\//g, '-'));
+    return isNaN(t) ? null : t;
+  }
+  function eventProgressOf(ev) {
+    if (!ev) return 0;
+    var start = parseDay(ev.startDate);
+    var end = parseDay(ev.targetDate || ev.date);
+    if (start && end && end > start) {
+      return Math.max(0, Math.min(100, Math.round((Date.now() - start) / (end - start) * 100)));
+    }
+    var p = Number(ev.progress);
+    return isNaN(p) ? 0 : Math.max(0, Math.min(100, Math.round(p)));
   }
 
   /* ---------- 角色人设：与聊天详情「对方人设」共用同一份 ----------
@@ -250,7 +273,7 @@
       '  ],',
       '  "places":[{"name":"","type":"家/公司/常去场所","address":"","note":""}],',
       '  "relations":[{"name":"","relation":"","note":""}],',
-      '  "events":[{"title":"","date":"近期","type":"short或long","probability":0-100,"description":"","status":"计划中"}]',
+      '  "events":[{"title":"","date":"近期","type":"short或long","probability":0-100,"description":"","status":"计划中","startDate":"YYYY-MM-DD","targetDate":"YYYY-MM-DD","progress":0-100}]',
       '}',
       '',
       '硬性要求：',
@@ -259,7 +282,8 @@
       '   家/工作地/常去地形成角色固定的活动半径，位置切换符合现实通勤逻辑。',
       '3) mood 用简短中文心情词。note 一句话细节，让人感觉角色真实存在。',
       '4) places 3-5 个、relations 2-4 个、events 2-4 个（短长期都有，含概率）。',
-      '5) 只输出 JSON，不要任何解释文字或代码块标记。'
+      '5) events 的 startDate / targetDate 用 YYYY-MM-DD（以今天为基准的近期日期），progress 为 0-100 的整数；进度条会按日期自动推进。',
+      '6) 只输出 JSON，不要任何解释文字或代码块标记。'
     ]);
     return lines.join('\n');
   }
@@ -345,10 +369,13 @@
       }),
       events: arr(obj.events).map(function (x) {
         var p = Number(x.probability);
+        var pr = Number(x.progress);
         return {
           id: uid(), title: x.title || '', date: x.date || '',
           type: x.type === 'long' ? 'long' : 'short',
           probability: isNaN(p) ? 50 : Math.max(0, Math.min(100, p)),
+          progress: isNaN(pr) ? 0 : Math.max(0, Math.min(100, Math.round(pr))),
+          startDate: x.startDate || '', targetDate: x.targetDate || '',
           description: x.description || '', status: x.status || '计划中'
         };
       }),
@@ -398,7 +425,11 @@
       '#life-map-panel .lm-edit-actions{display:flex;gap:10px;margin-top:10px;}',
       '#life-map-panel .lm-edit-actions button{flex:1;padding:10px;border:none;border-radius:8px;cursor:pointer;}',
       '#life-map-panel .lm-edit-actions .ok{background:#8f6472;color:#fff;}',
-      '#life-map-panel .lm-edit-actions .cancel{background:#eef0f4;color:#555;}'
+      '#life-map-panel .lm-edit-actions .cancel{background:#eef0f4;color:#555;}',
+      '#life-map-panel .lm-progress{display:flex;align-items:center;gap:6px;margin-top:6px;}',
+      '#life-map-panel .lm-progress-track{flex:1;height:5px;border-radius:5px;background:#eef0f4;overflow:hidden;}',
+      '#life-map-panel .lm-progress-track i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#8f6472,#b98a96);}',
+      '#life-map-panel .lm-progress b{flex:0 0 34px;text-align:right;font-size:11px;color:#8f6472;font-weight:600;}'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -436,9 +467,11 @@
     }).join('') || '<div class="lm-empty">还没有人际关系</div>';
 
     var evs = m.events.map(function (v) {
+      var pct = eventProgressOf(v);
       return '<div class="lm-row"><div class="lm-grow"><div class="lm-main">' + esc(v.title) +
         ' <span class="lm-prob">' + (v.type === 'long' ? '长期' : '短期') + ' · ' + v.probability + '%</span></div>' +
         '<div class="lm-sub">' + esc(v.date || '') + (v.status ? ' · ' + esc(v.status) : '') + '</div>' +
+        '<div class="lm-progress"><span class="lm-progress-track"><i style="width:' + pct + '%"></i></span><b>' + pct + '%</b></div>' +
         (v.description ? '<div class="lm-sub">' + esc(v.description).slice(0, 120) + '</div>' : '') + '</div>' +
         '<button class="lm-mini" data-act="edit-ev" data-id="' + v.id + '">编辑</button>' +
         '<button class="lm-mini" data-act="del-ev" data-id="' + v.id + '">删</button></div>';
@@ -533,6 +566,9 @@
       { k: 'title', label: '事件' }, { k: 'date', label: '日期 / 时间' },
       { k: 'type', label: '类型（short 短期 / long 长期）' },
       { k: 'probability', label: '发生概率（0-100）' },
+      { k: 'startDate', label: '开始日期 YYYY-MM-DD（进度起点）' },
+      { k: 'targetDate', label: '目标日期 YYYY-MM-DD（进度终点）' },
+      { k: 'progress', label: '进度 0-100（无日期时使用）' },
       { k: 'status', label: '状态' }, { k: 'description', label: '描述' }
     ] }
   };
@@ -571,6 +607,8 @@
         if (kind === 'ev') {
           var p = Number(item.probability);
           item.probability = isNaN(p) ? 50 : Math.max(0, Math.min(100, p));
+          var pr = Number(item.progress);
+          item.progress = isNaN(pr) ? 0 : Math.max(0, Math.min(100, Math.round(pr)));
         }
         if (kind === 'tl') {
           ['x', 'y'].forEach(function (k) {

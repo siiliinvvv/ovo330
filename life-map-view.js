@@ -1,5 +1,5 @@
 /* ==================================================================
- * life-map-view.js —— 角色「活跃生活区」地图 + 时间轴（v2.1 · 20261212v296）
+ * life-map-view.js —— 角色「活跃生活区」地图 + 时间轴（v2.3 · 20261212v298）
  *
  * 设计目标：
  *   · 生活地图以「角色」为中心：角色生活地区（如 辉城）由用户自由设定，
@@ -16,7 +16,7 @@
   'use strict';
 
   var STORE_KEY = 'ephone-life-map-v1';
-  var V = '20261212v296';
+  var V = '20261212v298';
 
   var state = {
     panel: null,
@@ -30,7 +30,9 @@
     zoom: 1,          // 地图缩放倍率 1 - 3
     panX: 0,          // 平移像素
     panY: 0,
-    bound: false      // 手势监听是否已绑定
+    bound: false,     // 手势监听是否已绑定
+    clockTimer: null, // 每分钟检查现实时间，推进时间线与进度条
+    lastCount: -1
   };
 
   var MIN_ZOOM = 1, MAX_ZOOM = 3, STEP = 0.25;
@@ -195,16 +197,80 @@
       '.lmv2-row .pl{font-size:13px;color:#2b2f36;font-weight:600;}',
       '.lmv2-row .ac{font-size:12px;color:#555;margin-top:2px;}',
       '.lmv2-row .mo{font-size:11px;color:#999;margin-top:2px;}',
-      '#lmv2-note{font-size:11px;color:#aaa;padding:0 14px 10px;}'
+      '#lmv2-note{font-size:11px;color:#aaa;padding:0 14px 10px;}',
+      /* 人生事件进度：随时间/日期推进 */
+      '#lmv2-events{flex:0 0 auto;padding:8px 14px 4px;border-bottom:1px solid #f1f3f6;}',
+      '.lmv2-ev{display:flex;align-items:center;gap:8px;margin-bottom:6px;}',
+      '.lmv2-ev-n{flex:0 0 112px;font-size:11px;color:#444;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+      '.lmv2-ev-track{flex:1;height:6px;border-radius:6px;background:#eef0f4;overflow:hidden;}',
+      '.lmv2-ev-fill{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#8f6472,#b98a96);transition:width .6s ease;}',
+      '.lmv2-ev-p{flex:0 0 36px;text-align:right;font-size:11px;color:#8f6472;font-weight:600;}'
     ].join('\n');
     document.head.appendChild(s);
+  }
+
+  /* ---------- 现实时间过滤：还没到的时间点不进入时间线 ---------- */
+  function nowHHMM() {
+    var d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function normTime(s) {
+    var m = String(s == null ? '' : s).trim().match(/^(\d{1,2}):(\d{2})/);
+    if (!m) return '';
+    return String(Number(m[1])).padStart(2, '0') + ':' + m[2];
   }
 
   /* ---------- 渲染 ---------- */
   function timeline(data) {
     var t = data && data.timeline;
     if (!Array.isArray(t)) return [];
-    return t.slice().sort(function (a, b) { return String(a.time || '').localeCompare(String(b.time || '')); });
+    var now = nowHHMM();
+    return t.filter(function (x) {
+      var tt = normTime(x.time);
+      return !!tt && tt <= now;   // 例如下午 13:00 时不显示 15:00
+    }).sort(function (a, b) {
+      return normTime(a.time).localeCompare(normTime(b.time));
+    });
+  }
+
+  /* ---------- 人生事件进度：随日期推进 ---------- */
+  function parseDay(s) {
+    if (!s) return null;
+    var t = Date.parse(String(s).replace(/年/g, '-').replace(/月/g, '-')
+      .replace(/日/g, '').replace(/\//g, '-'));
+    return isNaN(t) ? null : t;
+  }
+  function eventProgress(ev) {
+    if (!ev) return 0;
+    var start = parseDay(ev.startDate);
+    var end = parseDay(ev.targetDate || ev.date);
+    if (start && end && end > start) {
+      return Math.max(0, Math.min(100, Math.round((Date.now() - start) / (end - start) * 100)));
+    }
+    var p = Number(ev.progress);
+    return isNaN(p) ? 0 : Math.max(0, Math.min(100, Math.round(p)));
+  }
+  function renderEvents(data, timePane) {
+    var box = timePane && timePane.querySelector('#lmv2-events');
+    if (!box) return;
+    var evs = (data && data.events) || [];
+    if (!Array.isArray(evs) || !evs.length) {
+      box.innerHTML = '';
+      box.style.display = 'none';
+      return;
+    }
+    box.style.display = '';
+    var top = evs.slice().sort(function (a, b) {
+      return eventProgress(b) - eventProgress(a);
+    }).slice(0, 3);
+    box.innerHTML = top.map(function (ev) {
+      var p = eventProgress(ev);
+      var title = ev.title || '未命名事件';
+      return '<div class="lmv2-ev" title="' + esc(title) + '">' +
+        '<span class="lmv2-ev-n">' + esc(title) + '</span>' +
+        '<span class="lmv2-ev-track"><i class="lmv2-ev-fill" style="width:' + p + '%"></i></span>' +
+        '<span class="lmv2-ev-p">' + p + '%</span></div>';
+    }).join('');
   }
 
   function applyZoom() {
@@ -251,11 +317,18 @@
       '</div>';
 
     if (!list.length) {
+      var hasPlanned = Array.isArray(data.timeline) && data.timeline.length > 0;
+      var emptyTip = hasPlanned
+        ? ('今天的生活还没走到这一步。<br>现在是 ' + nowHHMM() + '，后面的 ' + data.timeline.length +
+          ' 条安排会在对应时间自动出现。')
+        : '还没有生活轨迹。<br>点击右上角「AI 生成」让角色活起来，<br>或在「清单」里手动添加时间点。';
       stage.innerHTML = '<div id="lmv2-canvas">' + buildBaseSvg(data, profile) +
-        '<div id="lmv2-empty">还没有生活轨迹。<br>点击右上角「AI 生成」让角色活起来，<br>或在「清单」里手动添加时间点。</div></div>' +
+        '<div id="lmv2-empty">' + emptyTip + '</div></div>' +
         '<div id="lmv2-topbar"><div class="lmv2-chip">' + cityHtml + '</div>' + toolsHtml + '</div>';
-      timePane.querySelector('#lmv2-list').innerHTML = '<div style="padding:18px;color:#aaa;font-size:12px;text-align:center;">暂无时间轴</div>';
+      timePane.querySelector('#lmv2-list').innerHTML = '<div style="padding:18px;color:#aaa;font-size:12px;text-align:center;">' +
+        (hasPlanned ? '现在 ' + nowHHMM() + ' · 后续轨迹尚未到时间' : '暂无时间轴') + '</div>';
       timePane.querySelector('#lmv2-area').textContent = '';
+      renderEvents(data, timePane);
       bindStageTools(stage);
       applyZoom();
       return;
@@ -301,6 +374,7 @@
     }).join('');
     timePane.querySelector('#lmv2-list').innerHTML = rows;
     timePane.querySelector('#lmv2-area').textContent = (data.area && data.area.description) || '';
+    renderEvents(data, timePane);
 
     stage.querySelectorAll('.lmv2-pin').forEach(function (el) {
       el.addEventListener('click', function (e) {
@@ -436,17 +510,39 @@
         '<div id="lmv2-stage"></div>' +
         '<div id="lmv2-time">' +
         ' <div class="ttl"><span>生活轨迹 · <b>按时间推移</b></span><span class="area-desc" id="lmv2-area"></span></div>' +
+        ' <div id="lmv2-events"></div>' +
         ' <div id="lmv2-list"></div>' +
-        ' <div id="lmv2-note">点击时间点或图钉，头像标会移动到角色当时的位置 · 地图可双指/滚轮缩放</div>' +
+        ' <div id="lmv2-note">只显示当前时刻之前的生活轨迹 · 点时间点或图钉，头像标会移到当时位置</div>' +
         '</div>';
       mount.appendChild(wrap);
     }
     bindGestures();
     rebuild();
+    startClock();
+  }
+
+  /* 每分钟推进：新时间点到达时刷新时间线，否则只刷新事件进度 */
+  function startClock() {
+    if (state.clockTimer) return;
+    state.clockTimer = setInterval(function () {
+      if (!state.panel) return;
+      var d = state.data || getMap(state.roleId) || {};
+      var n = timeline(d).length;
+      if (n !== state.lastCount) {
+        state.lastCount = n;
+        if (state.selected >= n) state.selected = 0;
+        render();
+      } else {
+        var tp = state.panel.querySelector('#lmv2-time');
+        if (tp) renderEvents(d, tp);
+      }
+    }, 60000);
+    state.lastCount = timeline(state.data || {}).length;
   }
 
   function close() {
     if (state.timer) { clearInterval(state.timer); state.timer = null; }
+    if (state.clockTimer) { clearInterval(state.clockTimer); state.clockTimer = null; }
     state.playing = false;
     state.panel = null;
   }

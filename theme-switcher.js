@@ -13,7 +13,7 @@
   'use strict';
 
   var KEY = 'ephone-builtin-theme';
-  var VER = '20261212v291';
+  var VER = '20261212v298';
   var FILES = {
     mobile: 'daon-mobile.css?v=' + VER,
     desktop: 'daon-desktop.css?v=' + VER

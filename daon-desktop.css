@@ -794,6 +794,50 @@
 }
 
 /* ================================================================== */
+/* == 9. v2.9.8 布局稳健性修复                                      == */
+/* 解决：未选中联系人时右侧一片空白、输入区被旧规则挤成右下角小块      */
+/* ================================================================== */
+
+@media (min-width: 1024px) {
+  /* 聊天列始终占满 rail+列表之外的宽度，杜绝被挤到右下角 */
+  #chat-interface-screen.active,
+  body:has(#chat-interface-screen.active) #chat-interface-screen.active {
+    left: var(--dao-shell) !important;
+    width: calc(100% - var(--dao-shell)) !important;
+    min-width: 0 !important;
+  }
+
+  /* 消息区与输入区回到列内文档流，覆盖 desktop.css 的 900px 绝对居中 */
+  #chat-interface-screen #chat-messages,
+  #chat-interface-screen #chat-input-area {
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: var(--dao-thread) !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    transform: none !important;
+    box-sizing: border-box !important;
+  }
+
+  /* 未选中联系人时给出友好空状态，右侧不再是纯白 + 孤立输入区 */
+  #chat-interface-screen.active #chat-messages:empty::after {
+    content: '从左侧选择一位联系人，开始聊天';
+    display: block;
+    text-align: center;
+    color: #a0a4ac;
+    font-size: 14px;
+    padding-top: 120px;
+  }
+
+  /* 列表顶栏只能待在列表列，不能盖到聊天列造成双顶栏重叠 */
+  body:has(#chat-interface-screen.active) #chat-list-screen > #main-chat-list-header {
+    left: var(--dao-rail) !important;
+    width: var(--dao-list) !important;
+  }
+}
+
+/* ================================================================== */
 /* == END OF FILE                                                  == */
 /* 维护备注：                                                         */
 /* 1. 列宽只改变量：改 --dao-list / --dao-thread，不要写死 320 / 720。   */
