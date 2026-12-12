@@ -716,6 +716,7 @@ const appSettings = {
     fanqie_selectedChars: fanqie_selectedChars,
     fanqie_ficCount: fanqie_ficCount,
     fanqie_selectedTropeId: fanqie_selectedTropeId,
+    fanqie_createMode: fanqie_createMode,
     fanqie_postsByGenre: fanqie_postsByGenre,
     fanqie_customTags: fanqie_customTags,
     fanqie_userProfile: fanqie_userProfile,
@@ -1246,6 +1247,7 @@ fanqie_selectedChars = settings.fanqie_selectedChars || [];
 
 fanqie_ficCount = settings.fanqie_ficCount || 3;
 fanqie_selectedTropeId = settings.fanqie_selectedTropeId || null;
+fanqie_createMode = settings.fanqie_createMode === 'free' ? 'free' : 'role';
 
 fanqie_postsByGenre = settings.fanqie_postsByGenre || {};
 

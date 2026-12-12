@@ -10,9 +10,9 @@
     <meta name="application-name" content="ovoii">
     <meta name="apple-mobile-web-app-title" content="番茄小说">
     <meta name="theme-color" content="#edf3ff">
-    <link rel="manifest" href="manifest.webmanifest?v=20261211b">
-    <link rel="icon" type="image/png" href="assets/icon-192.png?v=20261211b">
-    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261211b">
+    <link rel="manifest" href="manifest.webmanifest?v=20261213a">
+    <link rel="icon" type="image/png" href="assets/icon-192.png?v=20261213a">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261213a">
     <!-- 更新可见性由 sw.js 的「HTML 网络优先」+ 下方 version.json 探测负责，
          不再使用 no-store：那会让每次打开都重新下载 3.2MB 资源，
          浏览器只能逐块绘制，表现为打开时连续闪屏。 -->
@@ -68,19 +68,19 @@
 
     <style id="customBubblePreviewStyle"></style>
     <style id="customBubbleStyle"></style>
-    <link rel="stylesheet" href="css/01-core.css?v=20261211b">
-    <link rel="stylesheet" href="css/02-home-desktop.css?v=20261211b">
-    <link rel="stylesheet" href="css/03-social-xhs.css?v=20261211b">
-        <link rel="stylesheet" href="css/05-features.css?v=20261211b">
-    <link rel="stylesheet" href="css/06-games.css?v=20261211b">
-    <link rel="stylesheet" href="css/07-fanqie-store.css?v=20261211b">
-    <link rel="stylesheet" href="css/08-lovers.css?v=20261211b">
-    <link rel="stylesheet" href="css/09-undercover.css?v=20261211b">
-    <link rel="stylesheet" href="css/10-live.css?v=20261211b">
-    <link rel="stylesheet" href="css/11-white-base.css?v=20261211b">
-    <link rel="stylesheet" href="css/12-fanqie-realhome.css?v=20261211b">
-    <link rel="stylesheet" href="css/13-clarity-fix.css?v=20261211b">
-    <link rel="stylesheet" href="css/14-embed-desktop.css?v=20261211b">
+    <link rel="stylesheet" href="css/01-core.css?v=20261213a">
+    <link rel="stylesheet" href="css/02-home-desktop.css?v=20261213a">
+    <link rel="stylesheet" href="css/03-social-xhs.css?v=20261213a">
+        <link rel="stylesheet" href="css/05-features.css?v=20261213a">
+    <link rel="stylesheet" href="css/06-games.css?v=20261213a">
+    <link rel="stylesheet" href="css/07-fanqie-store.css?v=20261213a">
+    <link rel="stylesheet" href="css/08-lovers.css?v=20261213a">
+    <link rel="stylesheet" href="css/09-undercover.css?v=20261213a">
+    <link rel="stylesheet" href="css/10-live.css?v=20261213a">
+    <link rel="stylesheet" href="css/11-white-base.css?v=20261213a">
+    <link rel="stylesheet" href="css/12-fanqie-realhome.css?v=20261213a">
+    <link rel="stylesheet" href="css/13-clarity-fix.css?v=20261213a">
+    <link rel="stylesheet" href="css/14-embed-desktop.css?v=20261213a">
     <!-- 番茄小说专属外壳：隐藏 ovoii 桌面首页，直接呈现番茄功能 -->
     <style id="fanqie-only-style">
       #homeScreen { display: none !important; }
@@ -2796,7 +2796,19 @@
     </div>
     <div class="modal" id="charSelectModal">
         <div class="modal-content">
-            <div class="modal-title">按角色筛选</div>
+            <div class="modal-title">创作设置</div>
+            <!-- v3.0：创作模式切换 -->
+            <div class="fanqie-modal-setting-group">
+                <label>创作方式</label>
+                <div class="fq-create-mode-switch" id="fq-create-mode-switch">
+                    <button type="button" class="fq-create-mode-btn active" data-mode="role" onclick="fanqieSetCreateMode('role')">
+                        <i class="fas fa-users"></i><span>基于角色创作</span><small>用所选角色的人设写故事</small>
+                    </button>
+                    <button type="button" class="fq-create-mode-btn" data-mode="free" onclick="fanqieSetCreateMode('free')">
+                        <i class="fas fa-feather-alt"></i><span>AI 自由创作</span><small>原创角色，不含已有角色</small>
+                    </button>
+                </div>
+            </div>
             <!-- 新增：篇数设置滑块 -->
 <div class="fanqie-modal-setting-group">
     <label for="fic-count-slider">生成篇数: <span id="fic-count-value">3</span></label>
@@ -2804,7 +2816,7 @@
 </div>
 
 <!-- 新增：小说梗选择区域 -->
-<div class="fanqie-modal-setting-group">
+<div class="fanqie-modal-setting-group" id="fq-trope-setting-group">
     <label>
         选择小说梗 
         <i class="fas fa-pencil-alt" id="edit-trope-toggle-btn" style="cursor:pointer; color:#999; font-size:14px; margin-left:8px;" onclick="fanqieToggleTropeEditMode(this)" title="点击切换编辑模式"></i>
@@ -8144,32 +8156,32 @@ onchange="handleFriendAvatarUpload(event)"><span id="friendAvatarPreview">+</spa
     </div>
 </div>
 
-    <script src="js/00-core-state.js?v=20261211b"></script>
-    <script src="js/01-appearance.js?v=20261211b"></script>
-    <script src="js/02-chat-ai.js?v=20261211b"></script>
-    <script src="js/03-transfer-simphone.js?v=20261211b"></script>
-    <script src="js/04-memory-summary.js?v=20261211b"></script>
-    <script src="js/05-offline-xhs.js?v=20261211b"></script>
-    <script src="js/06-xhs-world.js?v=20261211b"></script>
-    <script src="js/07-init-shopping.js?v=20261211b"></script>
-    <script src="js/08-mars-settings.js?v=20261211b"></script>
-    <script src="js/09-fanqie.js?v=20261211b"></script>
-    <script src="js/10-read-together.js?v=20261211b"></script>
-    <script src="js/11-moments-sound.js?v=20261211b"></script>
-    <script src="js/12-wallet-family.js?v=20261211b"></script>
-    <script src="js/13-lovers.js?v=20261211b"></script>
-    <script src="js/14-lovers-letter.js?v=20261211b"></script>
-    <script src="js/15-offline-style.js?v=20261211b"></script>
-    <script src="js/16-undercover.js?v=20261211b"></script>
-    <script src="js/17-games.js?v=20261211b"></script>
-    <script src="js/18-soup-truthdare.js?v=20261211b"></script>
-    <script src="js/19-xhs-dm.js?v=20261211b"></script>
-    <script src="js/20-diary.js?v=20261211b"></script>
-    <script src="js/21-qq-live.js?v=20261211b"></script>
-    <script src="js/22-dream-redemption.js?v=20261211b"></script>
-    <script src="js/23-github-storage.js?v=20261211b"></script>
+    <script src="js/00-core-state.js?v=20261213a"></script>
+    <script src="js/01-appearance.js?v=20261213a"></script>
+    <script src="js/02-chat-ai.js?v=20261213a"></script>
+    <script src="js/03-transfer-simphone.js?v=20261213a"></script>
+    <script src="js/04-memory-summary.js?v=20261213a"></script>
+    <script src="js/05-offline-xhs.js?v=20261213a"></script>
+    <script src="js/06-xhs-world.js?v=20261213a"></script>
+    <script src="js/07-init-shopping.js?v=20261213a"></script>
+    <script src="js/08-mars-settings.js?v=20261213a"></script>
+    <script src="js/09-fanqie.js?v=20261213a"></script>
+    <script src="js/10-read-together.js?v=20261213a"></script>
+    <script src="js/11-moments-sound.js?v=20261213a"></script>
+    <script src="js/12-wallet-family.js?v=20261213a"></script>
+    <script src="js/13-lovers.js?v=20261213a"></script>
+    <script src="js/14-lovers-letter.js?v=20261213a"></script>
+    <script src="js/15-offline-style.js?v=20261213a"></script>
+    <script src="js/16-undercover.js?v=20261213a"></script>
+    <script src="js/17-games.js?v=20261213a"></script>
+    <script src="js/18-soup-truthdare.js?v=20261213a"></script>
+    <script src="js/19-xhs-dm.js?v=20261213a"></script>
+    <script src="js/20-diary.js?v=20261213a"></script>
+    <script src="js/21-qq-live.js?v=20261213a"></script>
+    <script src="js/22-dream-redemption.js?v=20261213a"></script>
+    <script src="js/23-github-storage.js?v=20261213a"></script>
     <!-- 番茄小说真实首页（参考官方 App 重构） -->
-    <script src="js/24-fanqie-realhome.js?v=20261211b"></script>
+    <script src="js/24-fanqie-realhome.js?v=20261213a"></script>
     <!-- 第三方库：pinyin-pro / pako / echarts -->
  <script async src="../vendor/pinyin-pro.js?v=20261210"></script>
  <script async src="../vendor/pako.min.js?v=20261210"></script>

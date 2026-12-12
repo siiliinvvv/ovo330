@@ -18,7 +18,7 @@
  * ------------------------------------------------------------
  * 升级番茄内部文件时，把 CACHE_VERSION 的日期改一下即可（旧缓存自动清）。
  */
-const CACHE_VERSION = 'fq-20261212a';
+const CACHE_VERSION = 'fq-20261213a';
 const CACHE_NAME = 'fanqie-' + CACHE_VERSION;
 // 只清理自己前缀的缓存：CacheStorage 是整个源共享的，主应用（ephone-cache-*）
 // 的缓存不能被这里删掉，否则每次打开番茄都会让主应用下次冷启动重新下载几 MB。
