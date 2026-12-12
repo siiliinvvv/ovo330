@@ -1,11 +1,13 @@
 /* ==================================================================
- * life-map.js —— 角色生活地图（v2.0 · 20261212v295）
+ * life-map.js —— 角色生活地图（v2.1 · 20261212v296）
  *
  * 以角色为中心的「活跃生活区」：
- *   · 虚构城市（如 辉城）映射真实城市（如 大连），AI 依据真实城市地理
- *     与角色人设，生成一片符合人设的活跃生活区 + 一天的生活轨迹。
- *   · 上半屏地图上有角色头像标随时间移动；下半屏时间轴显示
- *     「几点·在哪里·做什么·心情」。视图实现见 life-map-view.js。
+ *   · 角色生活地区（如 辉城 / 江南小城 / 海滨城市）由用户自由设定，
+ *     不强制映射现实城市；「现实城市参照」为可选项，仅用于天气与地理
+ *     细节参考，留空则完全按角色设定生成虚构生活圈。
+ *   · 上半屏地图上有角色头像标随时间移动，支持放大缩小且固定不随
+ *     时间轴滚动；下半屏时间轴显示「几点·在哪里·做什么·心情」。
+ *     视图实现见 life-map-view.js。
  *   · 群聊不显示入口。数据按角色 id 存 localStorage，支持手动编辑与 AI 生成。
  *
  * 顶部栏：在「长期记忆」按钮 #open-memory-screen-btn 左侧插入
@@ -14,7 +16,7 @@
 (function () {
   'use strict';
 
-  var VER = '20261212v295';
+  var VER = '20261212v296';
   var STORE_KEY = 'ephone-life-map-v1';
   var panel = null;
   var currentRoleId = null;
@@ -63,9 +65,9 @@
     return {
       roleName: name || '',
       persona: '',           // 角色人设
-      homeCity: '',          // 虚构城市名（如 辉城）
-      realCity: '',          // 映射的真实城市（如 大连）
-      region: '',            // 天气用地区（= realCity）
+      homeCity: '',          // 角色生活地区（自由设定，如 辉城 / 江南小城）
+      realCity: '',          // 现实城市参照（可选，仅用于天气/地理参考，可留空）
+      region: '',            // 天气用地区（= realCity，可为空）
       area: { name: '', description: '', districts: [] }, // 活跃生活区
       timeline: [],          // {id,time,place,activity,mood,x,y,note}
       places: [],            // 兼容旧数据
@@ -76,13 +78,13 @@
     };
   }
 
-  /* 迁移旧数据：补齐新字段 */
+  /* 迁移旧数据：补齐新字段。生活地区永远不被现实城市覆盖。 */
   function migrate(m) {
     if (!m) return m;
     if (!m.area) m.area = { name: '', description: '', districts: [] };
     if (!Array.isArray(m.timeline)) m.timeline = [];
-    if (m.homeCity == null) m.homeCity = '';
-    if (m.realCity == null) m.realCity = m.region || '';
+    if (m.homeCity == null) m.homeCity = m.region || '';
+    if (m.realCity == null) m.realCity = '';
     if (m.persona == null) m.persona = '';
     ['places', 'schedule', 'relations', 'events'].forEach(function (k) {
       if (!Array.isArray(m[k])) m[k] = [];
@@ -175,15 +177,22 @@
   function aiPrompt(roleName, map) {
     var personaLine = map.persona ? ('角色人设：' + map.persona) : '角色人设：（未填写，请根据角色名字合理设定一个鲜明的普通人形象）';
     var home = map.homeCity || '辉城';
-    var real = map.realCity || map.region || '大连';
-    return [
+    var real = map.realCity || '';
+    var lines = [
       '你是角色生活设定与世界构建助手。请为角色「' + roleName + '」设计一片以他/她为中心的「活跃生活区」。',
       personaLine,
-      '',
-      '【城市映射】角色生活在一座虚构城市「' + home + '」，它映射现实中的「' + real + '」。',
-      '你必须依据「' + real + '」的真实地理环境（海岸线/山地/水系/老城/商圈/高校等）、气候与城市气质，',
-      '把地理特征转化为虚构城市里的合理场所，让生活区看起来真实可信、符合角色人设。',
-      '例如映射大连 → 可有滨海路、海湾公园、老街区、大学城、港口咖啡馆等；不要凭空捏造不贴合地理的场所。',
+      ''
+    ];
+    if (real) {
+      lines.push('【生活地区】角色生活在一座城市「' + home + '」，可参考现实中的「' + real + '」的地理气质（海岸线/山地/水系/老城/商圈/高校等）；');
+      lines.push('把地理特征转化为「' + home + '」里符合角色人设的合理场所，让生活区真实可信。「现实城市」只是风格参考，不要写成角色直接住在现实城市。');
+    } else {
+      lines.push('【生活地区】角色生活在一座城市「' + home + '」。这是角色自己的世界，与用户所在现实城市无关。');
+      lines.push('请仅依据地区名（如海滨/山城/江南/北方小城等气质）与角色人设，' +
+        '自洽地设定这片生活区的地理（海岸线/山地/水系/老城/商圈/高校等）与场所，让生活区真实可信。');
+      lines.push('不要提及任何真实城市名，也不要假设角色住在现实中某个具体城市。');
+    }
+    lines = lines.concat([
       '',
       '严格输出一个 JSON 对象（不要 markdown 代码块），结构如下：',
       '{',
@@ -193,7 +202,7 @@
       '  "region":"' + real + '",',
       '  "area":{"name":"生活区名称，如 星海—学院路一带","description":"80字内描述这片活跃生活区的地理与气质","districts":["虚构分区名1","分区名2","分区名3"]},',
       '  "timeline":[',
-      '    {"time":"07:30","place":"虚构城市里的场所名","activity":"正在做什么","mood":"心情词，如 清爽/专注/疲惫/期待","note":"20字内细节","x":35,"y":55},',
+      '    {"time":"07:30","place":"城市里的场所名","activity":"正在做什么","mood":"心情词，如 清爽/专注/疲惫/期待","note":"20字内细节","x":35,"y":55},',
       '    ...',
       '  ],',
       '  "places":[{"name":"","type":"家/公司/常去场所","address":"","note":""}],',
@@ -202,13 +211,14 @@
       '}',
       '',
       '硬性要求：',
-      '1) timeline 给 8-12 条，覆盖一天 06:30-23:00，按 time 升序；每条都要符合角色人设与真实城市地理。',
+      '1) timeline 给 8-12 条，覆盖一天 06:30-23:00，按 time 升序；每条都要符合角色人设与上面的地理设定。',
       '2) 每条 timeline 的 x、y 是地图坐标，取 5-95 的整数；同一片区域的活动点要相互靠近，体现「一片活跃生活区」，',
       '   家/工作地/常去地形成角色固定的活动半径，位置切换符合现实通勤逻辑。',
       '3) mood 用简短中文心情词。note 一句话细节，让人感觉角色真实存在。',
       '4) places 3-5 个、relations 2-4 个、events 2-4 个（短长期都有，含概率）。',
       '5) 只输出 JSON，不要任何解释文字或代码块标记。'
-    ].join('\n');
+    ]);
+    return lines.join('\n');
   }
 
   async function callAI(map) {
@@ -353,7 +363,7 @@
     if (!panel) return;
     var body = panel.querySelector('#lm-list-body') || panel.querySelector('.lm-body');
     var m = getMap(currentRoleId) || emptyMap(currentRoleName);
-    var weatherHtml = m.weather || (m.region ? '<span class="lm-meta">正在获取天气…</span>' : '<span class="lm-meta">填写地区后自动显示真实天气</span>');
+    var weatherHtml = m.weather || (m.realCity ? '<span class="lm-meta">正在获取天气…</span>' : '<span class="lm-meta">未填现实城市参照，不显示天气（角色生活地区不受影响）</span>');
 
     var places = m.places.length ? m.places.map(function (p) {
       return '<div class="lm-row"><div class="lm-grow"><div class="lm-main">' + esc(p.name) +
@@ -401,12 +411,14 @@
     }).join('') || '<div class="lm-empty">还没有时间轨迹，点「AI 生成」或手动添加</div>';
 
     body.innerHTML =
-      '<div class="lm-card"><h3>城市映射（虚构 → 真实）</h3>' +
-      '  <input class="lm-input" id="lm-home" placeholder="虚构城市名，如 辉城" value="' + esc(m.homeCity || '') + '">' +
-      '  <input class="lm-input" id="lm-real" placeholder="映射的真实城市，如 大连（用于地理与天气）" value="' + esc(m.realCity || '') + '">' +
+      '<div class="lm-card"><h3>角色生活地区</h3>' +
+      '  <input class="lm-input" id="lm-home" placeholder="角色生活的地区，如 辉城 / 江南小城 / 海滨城市" value="' + esc(m.homeCity || '') + '">' +
+      '  <div class="lm-sub" style="margin:-4px 0 10px;">这是角色自己的世界，与你现实所在城市无关，可随意设定。</div>' +
+      '  <input class="lm-input" id="lm-real" placeholder="现实城市参照（可选，如 大连；仅供天气/地理风格参考，可留空）" value="' + esc(m.realCity || '') + '">' +
+      '  <div class="lm-sub" style="margin:-4px 0 10px;">留空则完全按上面的地区设定生成，不绑定任何现实城市。</div>' +
       '  <textarea class="lm-input" id="lm-persona" placeholder="角色人设：职业、性格、生活习惯（AI 据此生成生活区）">' + esc(m.persona || '') + '</textarea>' +
       '  <div class="lm-weather" id="lm-weather">' + weatherHtml + '</div>' +
-      '  <button class="lm-mini" id="lm-save-city" style="width:100%;">保存城市与人设</button>' +
+      '  <button class="lm-mini" id="lm-save-city" style="width:100%;">保存地区与人设</button>' +
       '</div>' +
       '<div class="lm-card"><h3>活跃生活区 <button class="lm-mini" data-act="edit-area">编辑</button></h3>' +
       '  <div class="lm-main">' + esc((m.area && m.area.name) || '未命名生活区') + '</div>' +
@@ -423,12 +435,12 @@
       mm.homeCity = body.querySelector('#lm-home').value.trim();
       mm.realCity = body.querySelector('#lm-real').value.trim();
       mm.persona = body.querySelector('#lm-persona').value.trim();
-      mm.region = mm.realCity;
+      mm.region = mm.realCity; // 天气仅用现实参照，角色地区独立
       putMap(currentRoleId, mm);
       currentRolePersona = mm.persona;
-      refreshWeather(mm.realCity);
+      if (mm.realCity) refreshWeather(mm.realCity);
       if (window.LifeMapView) window.LifeMapView.refreshData();
-      toast('城市映射与人设已保存', 'success');
+      toast('生活地区与人设已保存', 'success');
     });
   }
 
@@ -627,10 +639,10 @@
       b.textContent = '生成中…';
       b.disabled = true;
       var m = getMap(currentRoleId) || emptyMap(currentRoleName);
-      // 用当前设置补全身城/人设，喂给 AI
+      // 用当前设置补全地区/人设，喂给 AI。现实城市可留空，不强制绑定。
       m.persona = (m.persona || currentRolePersona || '');
       m.homeCity = m.homeCity || '辉城';
-      m.realCity = m.realCity || m.region || '大连';
+      m.realCity = m.realCity || '';
       var gen = await callAI(m);
       b.textContent = 'AI 生成';
       b.disabled = false;

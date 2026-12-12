@@ -2,13 +2,30 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>EPhone</title>
+  <script>
+  /* v2.9.6：iOS 主屏（standalone）双指缩放会放大整页，这里全局拦截手势缩放。
+     地图内部的缩放由 life-map-view.js 用 touch/wheel 自行实现，不受影响。 */
+  (function () {
+    function block(e) { if (e && e.preventDefault) e.preventDefault(); }
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) {
+      document.addEventListener(t, block, { passive: false });
+    });
+    // 双指触摸时阻止浏览器默认缩放（保留地图内部自定义缩放）
+    document.addEventListener('touchmove', function (e) {
+      if (e.touches && e.touches.length > 1) {
+        if (e.target && e.target.closest && e.target.closest('#lmv2-stage')) return; // 地图自己处理
+        e.preventDefault();
+      }
+    }, { passive: false });
+  })();
+  </script>
   <link rel="stylesheet" href="style.css?v=20261211v284">
   <link rel="stylesheet" href="white-base.css?v=20261130">
   <link rel="stylesheet" href="clarity-fix.css?v=20261210c">
   <link rel="stylesheet" href="vendor/remixicon/remixicon.css?v=20261210b">
-  <link rel="stylesheet" href="xhs/xhs-app.css?v=20261212v292">
+  <link rel="stylesheet" href="xhs/xhs-app.css?v=20261212v296">
   <script src="img-fallback.js?v=20261211b"></script>
   <!-- ovoii 开屏：字体与样式 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -146,12 +163,12 @@
   <script src="avatar-upload-fix.js?v=20261212v293" defer="defer"></script>
   <!-- v2.9.4：内嵌世界地图数据（离线，保留兼容） -->
   <script src="worldmap-data.js?v=20261212v294" defer="defer"></script>
-  <!-- v2.9.5：角色生活地图（虚构城市映射真实城市，人设驱动，单聊专属） -->
-  <script src="life-map.js?v=20261212v295" defer="defer"></script>
-  <!-- v2.9.5：生活地图视图（上半手绘城区地图+头像标，下半时间轴） -->
-  <script src="life-map-view.js?v=20261212v295" defer="defer"></script>
-  <!-- v2.9.4：GitHub 云备份增强版，localStorage 数据也走 GitHub -->
-  <script src="cloud-backup.js?v=20261212v294" defer="defer"></script>
+  <!-- v2.9.6：角色生活地图（角色生活地区独立，现实城市可空，人设驱动，单聊专属） -->
+  <script src="life-map.js?v=20261212v296" defer="defer"></script>
+  <!-- v2.9.6：生活地图视图（上地图可缩放且固定，下时间轴独立滚动） -->
+  <script src="life-map-view.js?v=20261212v296" defer="defer"></script>
+  <!-- v2.9.6：GitHub 云备份增强版（支持后台上传/下载） -->
+  <script src="cloud-backup.js?v=20261212v296" defer="defer"></script>
 </head>
 <body>
 <!-- ===== ovoii 开屏：手绘字体 + 心电图进度 ===== -->

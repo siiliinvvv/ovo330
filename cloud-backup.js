@@ -35,6 +35,9 @@
   var modal = null;
   var statusEl = null;
   var busy = false;
+  var background = false;   // 后台模式：隐藏弹窗后在右下角浮动显示进度
+  var mini = null;          // 浮动进度条
+  var lastProgress = { text: '', pct: 0 };
 
   /* ---------------- 基础工具 ---------------- */
 
@@ -291,7 +294,19 @@
       '#gh-cloud-actions button{border:0;border-radius:9px;padding:9px 16px;font-size:13px;cursor:pointer;background:#8f6472;color:#fff;}',
       '#gh-cloud-actions button.ghost{background:#f1f2f5;color:#4b5563;}',
       '#github-cloud-status{font-size:12px;line-height:1.6;color:#7c8089;margin-top:8px;}',
-      '#github-cloud-status b{color:#4b5563;}'
+      '#github-cloud-status b{color:#4b5563;}',
+      /* 后台浮动进度条 */
+      '#gh-cloud-mini{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:2147482900;' +
+      'background:#2b2f36;color:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.28);' +
+      'padding:10px 12px;min-width:210px;max-width:min(320px,80vw);cursor:pointer;' +
+      'font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;font-size:12px;display:none;}',
+      '#gh-cloud-mini .gh-mini-hd{display:flex;align-items:center;gap:8px;}',
+      '#gh-cloud-mini .gh-mini-ic{width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#e7b8c6;border-radius:50%;animation:ghspin .8s linear infinite;flex:none;}',
+      '#gh-cloud-mini.done .gh-mini-ic{border:none;width:auto;height:auto;animation:none;font-size:14px;}',
+      '#gh-cloud-mini .gh-mini-txt{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+      '#gh-cloud-mini .gh-mini-x{color:#9aa0aa;padding:0 2px;}',
+      '#gh-cloud-mini .gh-mini-bar{height:3px;background:rgba(255,255,255,.18);border-radius:3px;margin-top:8px;overflow:hidden;}',
+      '#gh-cloud-mini .gh-mini-bar>i{display:block;height:100%;background:#e7b8c6;transition:width .25s;}'
     ].join('\n');
     document.head.appendChild(css);
 
@@ -301,27 +316,88 @@
       '<div id="gh-cloud-panel">' +
       '<h3 id="gh-cloud-title">GitHub 云备份</h3>' +
       '<div id="gh-cloud-body"></div>' +
-      '<div id="gh-cloud-actions"><button id="gh-cloud-close" class="ghost">关闭</button></div>' +
+      '<div id="gh-cloud-actions">' +
+      ' <button id="gh-cloud-bg" class="ghost" style="display:none;">后台运行</button>' +
+      ' <button id="gh-cloud-close" class="ghost">关闭</button>' +
+      '</div>' +
       '</div>';
     document.body.appendChild(modal);
     modal.style.display = 'none';
     document.getElementById('gh-cloud-close').addEventListener('click', hideModal);
+    document.getElementById('gh-cloud-bg').addEventListener('click', minimize);
+    // 后台浮动进度条
+    mini = document.createElement('div');
+    mini.id = 'gh-cloud-mini';
+    mini.innerHTML =
+      '<div class="gh-mini-hd"><span class="gh-mini-ic"></span>' +
+      '<span class="gh-mini-txt">后台处理中…</span><span class="gh-mini-x">✕</span></div>' +
+      '<div class="gh-mini-bar"><i style="width:10%;"></i></div>';
+    document.body.appendChild(mini);
+    mini.querySelector('.gh-mini-txt').addEventListener('click', restoreModal);
+    mini.querySelector('.gh-mini-x').addEventListener('click', function (e) {
+      e.stopPropagation();
+      mini.style.display = 'none';
+    });
     return modal;
+  }
+
+  function minimize() {
+    background = true;
+    if (modal) modal.style.display = 'none';
+    updateMini(lastProgress.text, lastProgress.pct, false);
+    if (mini) mini.style.display = 'block';
+  }
+
+  function restoreModal() {
+    background = false;
+    if (mini) mini.style.display = 'none';
+    if (modal) modal.style.display = 'flex';
+  }
+
+  function updateMini(text, pct, done) {
+    if (!mini) return;
+    mini.classList.toggle('done', !!done);
+    var ic = mini.querySelector('.gh-mini-ic');
+    if (done) ic.textContent = pct === 0 ? '⚠️' : '✅';
+    else ic.textContent = '';
+    var t = mini.querySelector('.gh-mini-txt');
+    if (t) t.textContent = String(text || '后台处理中…').replace(/<[^>]*>/g, '').slice(0, 60);
+    var bar = mini.querySelector('.gh-mini-bar>i');
+    if (bar) bar.style.width = Math.max(4, Math.min(100, Number(pct) || 0)) + '%';
+  }
+
+  /* 任务结束：后台模式下浮动条显示完成态，几秒后自动收起 */
+  function finishMini(text, ok) {
+    if (!background || !mini) return;
+    updateMini(text, ok ? 100 : 0, true);
+    mini.style.display = 'block';
+    clearTimeout(mini._t);
+    mini._t = setTimeout(function () {
+      if (mini && mini.classList.contains('done')) mini.style.display = 'none';
+    }, 5000);
   }
 
   function showModal(title, html) {
     ensureModal();
+    background = false;
+    if (mini) mini.style.display = 'none';
     document.getElementById('gh-cloud-title').textContent = title;
     document.getElementById('gh-cloud-body').innerHTML = html;
+    var bgBtn = document.getElementById('gh-cloud-bg');
+    if (bgBtn) bgBtn.style.display = busy ? '' : 'none';
     modal.style.display = 'flex';
   }
 
   function hideModal() {
-    if (modal) modal.style.display = 'none';
+    if (!modal) return;
+    if (busy) { minimize(); return; } // 进行中关闭 = 转后台，不中断任务
+    modal.style.display = 'none';
   }
 
   function setProgress(text, pct) {
     ensureModal(); // 配置缺失等早期错误也要有可见结果，不能静默失败
+    lastProgress = { text: String(text || ''), pct: typeof pct === 'number' ? pct : lastProgress.pct };
+    if (background) { updateMini(lastProgress.text, lastProgress.pct, false); return; }
     modal.style.display = 'flex';
     var body = document.getElementById('gh-cloud-body');
     if (!body) return;
@@ -439,13 +515,17 @@
       setProgress('备份完成：' + totalRows + ' 条记录，' + parts.length + ' 个分片', 100);
       setStatus('最近上传：' + date + '（' + totalRows + ' 条 / ' + parts.length + ' 片）', true);
       notify('云端备份完成');
+      finishMini('上传完成 · ' + totalRows + ' 条记录', true);
     } catch (e) {
       console.error('[cloud-backup] upload failed', e);
       setProgress('❌ ' + (e && e.message ? e.message : String(e)));
       setStatus('上传失败：' + (e && e.message ? e.message : String(e)), false);
       notify('备份失败：' + (e && e.message ? e.message : String(e)));
+      finishMini('上传失败', false);
     } finally {
       busy = false;
+      var bbg = document.getElementById('gh-cloud-bg');
+      if (bbg) bbg.style.display = 'none';
     }
   }
 
@@ -545,15 +625,19 @@
       setProgress('✅ 恢复完成：' + written + ' 条记录 + ' + lsRestored + ' 项本地设置已写入', 100);
       setStatus('最近恢复：' + (info.date || '云端') + '（' + written + ' 条 / ' + lsRestored + ' 项设置）', true);
       notify('云端数据已恢复，正在刷新页面…');
-      setTimeout(function () { window.location.reload(); }, 1200);
+      finishMini('恢复完成 · ' + written + ' 条记录', true);
+      setTimeout(function () { window.location.reload(); }, background ? 3000 : 1200);
     } catch (e) {
       console.error('[cloud-backup] restore failed', e);
       // 关键：失败时本地数据保持原样
       setProgress('❌ ' + (e && e.message ? e.message : String(e)) + '<br><small>本地数据未被修改。</small>');
       setStatus('恢复失败：' + (e && e.message ? e.message : String(e)), false);
       notify('恢复失败：' + (e && e.message ? e.message : String(e)));
+      finishMini('恢复失败', false);
     } finally {
       busy = false;
+      var bbg = document.getElementById('gh-cloud-bg');
+      if (bbg) bbg.style.display = 'none';
     }
   }
 
@@ -576,6 +660,8 @@
       setStatus('连接失败：' + (e && e.message ? e.message : String(e)), false);
     } finally {
       busy = false;
+      var bbg = document.getElementById('gh-cloud-bg');
+      if (bbg) bbg.style.display = 'none';
     }
   }
 
@@ -605,12 +691,18 @@
   }
 
   function init() {
+    ensureModal(); // 提前建好弹窗与后台浮动条，供后台任务随时使用
     replaceButton('github-upload-btn', upload);
     replaceButton('github-download-btn', download);
     buildStatus();
   }
 
-  window.cloudBackup = { upload: upload, download: download, test: test };
+  window.cloudBackup = {
+    upload: upload, download: download, test: test,
+    // 供外部查询/触发后台任务
+    status: function () { return { busy: busy, background: background, progress: lastProgress }; },
+    minimize: minimize, restore: restoreModal
+  };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
