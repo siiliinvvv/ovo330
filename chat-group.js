@@ -206,15 +206,23 @@
           var names = db.objectStoreNames;
           if (!names.contains('chats')) { try { db.close(); } catch (e) {} done({}); return; }
           var stores = ['chats'];
-          ['npcs', 'npcGroups'].forEach(function (n) { if (names.contains(n)) stores.push(n); });
+          // qzoneGroups = 聊天详情「好友分组」的分组表（chats.groupId 指向它）
+          // npcGroups  = NPC 分组表（npc.npcGroupId），作为旧数据兜底
+          ['npcs', 'npcGroups', 'qzoneGroups'].forEach(function (n) { if (names.contains(n)) stores.push(n); });
           var tx = db.transaction(stores, 'readonly');
           var allChats = tx.objectStore('chats').getAll();
           var allNpc = stores.indexOf('npcs') >= 0 ? tx.objectStore('npcs').getAll() : null;
           var allGrp = stores.indexOf('npcGroups') >= 0 ? tx.objectStore('npcGroups').getAll() : null;
+          var allQGrp = stores.indexOf('qzoneGroups') >= 0 ? tx.objectStore('qzoneGroups').getAll() : null;
           // 读完即关闭连接，避免反复开库把连接数占满
           tx.oncomplete = function () {
             try { db.close(); } catch (e) {}
-            done(buildMeta(allChats.result || [], (allNpc && allNpc.result) || [], (allGrp && allGrp.result) || []));
+            done(buildMeta(
+              allChats.result || [],
+              (allNpc && allNpc.result) || [],
+              (allGrp && allGrp.result) || [],
+              (allQGrp && allQGrp.result) || []
+            ));
           };
           tx.onerror = tx.onabort = function () { try { db.close(); } catch (e) {} done({}); };
         };
@@ -223,9 +231,12 @@
     } catch (e) { done({}); }
   }
 
-  function buildMeta(chats, npcs, groups) {
+  function buildMeta(chats, npcs, groups, qgroups) {
+    // 聊天详情「好友分组」写入 chats.groupId，分组名在 qzoneGroups；
+    // 旧的 NPC 分组名在 npcGroups，作为兜底（同名 id 以 qzoneGroups 为准，避免张冠李戴）。
     var groupName = {};
     (groups || []).forEach(function (g) { if (g && g.id != null) groupName[g.id] = g.name || ''; });
+    (qgroups || []).forEach(function (g) { if (g && g.id != null) groupName[g.id] = g.name || ''; });
 
     var npcById = {}, npcByName = {};
     (npcs || []).forEach(function (n) {
@@ -610,20 +621,29 @@
     });
     mo.observe(list, { childList: true });
 
-    // 从聊天页返回 / 发送消息后，刷新顶部最近聊天
+    // 从聊天页返回 / 发送消息后，刷新顶部最近聊天 + 重新读分组
+    // （聊天详情里改了「好友分组」后返回，chats.groupId 变了，必须让 meta 缓存失效并重建分组桶）
     var screen = $('#chat-list-screen');
     if (screen) {
       var so = new MutationObserver(function () {
         if (!screen.classList.contains('active')) return;
         clearTimeout(storyTimer);
-        storyTimer = setTimeout(renderStories, 400);
+        storyTimer = setTimeout(function () {
+          metaAt = 0;
+          renderStories();
+          if (mode === 'role') { lastSig = ''; applyMode(true); }
+        }, 400);
       });
       so.observe(screen, { attributes: true, attributeFilter: ['class'] });
     }
 
-    document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') { metaAt = 0; renderStories(); }
-    });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') {
+      metaAt = 0;
+      renderStories();
+      if (mode === 'role') { lastSig = ''; applyMode(true); }
+    }
+  });
 
     setTimeout(applyMode, 250);
   }

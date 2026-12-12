@@ -368,3 +368,8 @@ assets/               图标与演示图
   - 说明：原有创作函数中的 R18 段未改动、未被自由模式复用；自由模式为健康剧情向原创。
   - 资源：番茄内部全部资源 `?v=20261213a`（原 20261211b）、`fanqie/sw.js` 缓存版本 `fq-20261213a`、`version.json` 升 `20261213.1000`；改动文件 00-core-state / 01-appearance / 08-mars-settings / 09-fanqie / 12-fanqie-realhome.css / index.html。
   - 验证：CDP 端到端——free prompt 含原创铁律且不含已有角色（leaksRole=false）、role prompt 含人物档案与角色人设；UI 两模式切换/显隐/落盘全对；主页封面 80px/无阴影/细边框生效；零 JS 错误。主应用版本不变（仅番茄子应用更新）。
+- **2026-12-12（聊天详情「好友分组」作为消息界面自定义分组的数据源，v2.9.10）**：
+  - **根因**：聊天详情「好友分组」下拉的选项来自 `qzoneGroups` 表，保存时写入 `chats.groupId`；但消息界面 `chat-group.js` 的 `buildMeta()` 读分组名时用的是 `npcGroups`（NPC 分组）表，两表 id 对不上，导致聊天详情设的分组在消息界面全落进「未分组」。
+  - **修复**：`loadMeta()` 事务增加读取 `qzoneGroups` 表，`buildMeta()` 增加第 4 参数 `qgroups`，分组名映射改为 `npcGroups` 先填、`qzoneGroups` 后覆盖（同 id 以聊天详情分组为准）；`gid` 仍优先 `chats.groupId`。同时从聊天详情返回消息界面（屏幕变 active / 页面 visible）时让 `metaAt` 失效并强制 `applyMode(true)` 重建分组桶，改分组后立即可见。
+  - 验证：CDP 端到端——注入 `qzoneGroups`（同学 id1 / 同事 id2）+ 4 条带 groupId 的聊天，切到「自定义分组」后正确归类为 同学[c1,c3] / 同事[c2] / 未分组[c4]；零 JS 错误。
+  - 资源：`index.html`、`sw.js`（SW 升 v2.9.10）、`chat-group.js?v=20261212v2910`。
