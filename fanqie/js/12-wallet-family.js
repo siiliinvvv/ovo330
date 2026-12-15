@@ -1284,8 +1284,7 @@ ${recentChat}
 【输出格式】
 回复必须是一个纯净的JSON对象：
 {
-  "content": "帖子正文内容（支持换行\\n）",
-  "htmlModule": null (或者一个简单的HTML交互代码，如投票/卡片，可选)
+  "content": "帖子正文内容（支持换行\\n）"
 }
 `;
 
@@ -1312,7 +1311,7 @@ ${recentChat}
             const newPost = {
                 id: `auto_post_${generateUniqueId()}`,
                 content: postData.content,
-                htmlModule: postData.htmlModule || null,
+                htmlModule: null,
                 authorName: friend.name,
                 authorId: friend.id,
                 section: 'following', // 归类到关注版块

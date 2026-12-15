@@ -32,6 +32,8 @@
         apiKey: '', // 仅内存使用，永不写入 localStorage（见 storageSnapshot）
         model: '',
         autoPost: false,
+        worldEvent: false,
+        worldIntervalSec: 120,
         anonymous: false,
         minPosts: 8,
         maxPosts: 14,

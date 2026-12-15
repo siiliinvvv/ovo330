@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    /* 番茄（同人论坛）内嵌入口
+    /* 番茄小说内嵌入口
      * ------------------------------------------------------------
      * 打开时不再「白屏 → 逐块绘制 → 内容」连续闪几下：
      *   1) iframe 只创建一次，之后复用（不再每次打开都重新加载）；
@@ -20,18 +20,23 @@
         overlay.innerHTML =
             '<div class="fanqie-board-shell">' +
             '  <div class="fanqie-board-bar">' +
-            '    <span class="fanqie-board-title">同人论坛</span>' +
-            '    <span class="fanqie-board-close" id="fanqie-board-close" title="关闭">✕</span>' +
+            '    <span class="fanqie-board-back" id="fanqie-board-close" title="返回 EPhone">‹ 返回</span>' +
+            '    <span class="fanqie-board-title">番茄小说</span>' +
+            '    <span class="fanqie-board-bar-end"></span>' +
             '  </div>' +
             '  <div class="fanqie-board-body">' +
-            '    <iframe class="fanqie-board-frame" id="fanqie-board-frame" src="fanqie/index.html" title="同人论坛"></iframe>' +
+            '    <iframe class="fanqie-board-frame" id="fanqie-board-frame" src="fanqie/index.html" title="番茄小说"></iframe>' +
             '    <div class="fanqie-board-veil" id="fanqie-board-veil">' +
             '      <span class="fanqie-board-spinner"></span>' +
-            '      <span class="fanqie-board-veil-text">正在打开同人论坛…</span>' +
+            '      <span class="fanqie-board-veil-text">正在打开番茄小说…</span>' +
             '    </div>' +
             '  </div>' +
             '</div>';
-        document.body.appendChild(overlay);
+        // 必须挂到 #phone-screen 内：它才是应用的 100vh 屏幕容器。
+        // 挂到 body 时，在移动浏览器「视口高度 < 100vh」的设备上，
+        // overlay 只覆盖视口，底部会漏出主界面的 Dock 标签。
+        var host = document.getElementById('phone-screen') || document.body;
+        host.appendChild(overlay);
 
         overlay.addEventListener('click', function (event) {
             if (event.target === overlay) window.closeFanqieBoard();
@@ -63,14 +68,20 @@
         return overlay;
     }
 
+    /* 后台预创建：页面空闲时就 iframe 预热，点开时内容已就绪、直接显示，
+       消除「点开 -> 白屏/转圈 -> 内容」的多余加载等待。
+       用 requestIdleCallback（无则 setTimeout）避免在首屏渲染期抢资源。 */
+    function prewarm() {
+        ensureOverlay();
+    }
+    if (document.readyState === 'complete') {
+        setTimeout(prewarm, 600);
+    } else {
+        window.addEventListener('load', function () { setTimeout(prewarm, 600); });
+    }
+
     window.openFanqieBoard = function () {
         var overlay = ensureOverlay();
-        var veil = document.getElementById('fanqie-board-veil');
-        var frame = document.getElementById('fanqie-board-frame');
-        // 首次打开（还没 load 完）才显示遮罩；之后复用已有内容，直接显示
-        if (veil && frame && frame.dataset.loaded !== '1') {
-            veil.classList.remove('is-hidden');
-        }
         overlay.classList.add('show');
     };
 

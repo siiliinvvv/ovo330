@@ -1,3 +1,16 @@
+/* v2.9.28：小红书帖子正文/评论统一按纯文本转义。
+   之前直接把 AI 生成的 content 拼进 innerHTML，AI 偶尔在正文里写 HTML 标签/按钮/
+   表单，就会被浏览器渲染成「有时可点、有时不可点」的 HTML 卡片。转义后一律显示
+   为文字；历史数据里遗留的 htmlModule 字段也不再渲染。 */
+function xhsEscapeText(v) {
+    return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 async function switchXhsTab(tabName, tabElement) {
     console.log("正在切换到小红书标签:", tabName);
 
@@ -606,10 +619,7 @@ async function refreshXhsTimeline() {
 2.  **【灵感来源】**: 你的所有帖子内容都必须基于你对“世界观设定”的理解和想象。它们可以是这个世界里普通人的日常生活、工作烦恼、情感困惑或社会热点讨论。
 3.  **【【【隔离铁律 (ABSOLUTE RULE)】】】**:
     你是一个与主角团完全无关的路人。因此，你的帖子内容**绝对禁止**以任何形式提及、暗示或影射以下任何核心角色：**“${xhsProfileData.name}”**、${aiParticipants.map(ai => `“${ai.name}”`).join('、')}。
-4.  **【创意模块铁律 (必须执行)】**:
-    *   在生成的20条帖子中，你**必须选择2到3条**内容最合适的帖子，为其**原创**一个简单的、与帖子内容紧密相关的**HTML交互模块**。
-    *   **创意方向**: 这个模块可以是一个小投票、一个趣味问答、一个可展开的八卦卡片、或者任何你认为能增强帖子趣味性的东西。
-    *   **技术要求**: HTML模块**必须**包含简单的交互功能，例如使用 \`<button onclick="alert(...)">\` 或 \`<details><summary>...\` 等。
+4.  **【内容要求】**: 帖子正文必须是生活化的纯文本，不要输出任何 HTML 标签、按钮、表单或交互卡片。
 
 // 【“导演加强版”越狱规则】
 【【【内容开放性与边界准-则 (NSFW / Mature Content Guidelines - Director's Cut)】】】
@@ -629,7 +639,6 @@ async function refreshXhsTimeline() {
 - 数组中的每个元素都是一个对象，代表一条帖子。
 - 每个对象**必须包含** \`"content"\` (帖子正文) 和 \`"authorName"\` (作者昵称) 两个键。
 - **【【【换行符铁律】】】**: \`"content"\` 字段中的文本**必须**保留其自然换行，并以 \`\\n\` 的形式体现在JSON字符串中。
-- **【【【可选字段铁律】】】**: 对于那些你为其创作了HTML模块的帖子，其JSON对象**必须额外增加一个键**：\`"htmlModule"\`，其值为你原创的、完整的HTML代码字符串。
 
 【JSON格式示例】:
 [
@@ -639,8 +648,7 @@ async function refreshXhsTimeline() {
   },
   {
     "content": "我发起了一个关于校服的投票，大家快来看看！",
-    "authorName": "校园百事通",
-    "htmlModule": "<div style='padding:15px; border:1px solid #eee; border-radius:8px; margin-top:10px;'><p style='font-weight:bold;'>你喜欢新校服的设计吗？</p><label><input type='radio' name='vote'> 喜欢</label><br><label><input type='radio' name='vote'> 不喜欢</label><br><button onclick='alert(\\"感谢你的投票！\\")' style='margin-top:10px;'>投票</button></div>"
+    "authorName": "校园百事通"
   }
 ]
 
@@ -683,7 +691,7 @@ async function refreshXhsTimeline() {
                 const newPost = {
                     id: `post_${generateUniqueId()}`,
                     content: p.content, // 直接从解析出的对象中获取 content
-                    htmlModule: p.htmlModule || null, // 【【【关键修正！！！】】】从解析出的对象中获取 htmlModule
+                    htmlModule: null,
                     authorName: p.authorName, // 从解析出的对象中获取 authorName
                     timestamp: postDate.toISOString(),
                     authorId: authorIsAiFriend ? authorIsAiFriend.id : null,
@@ -867,7 +875,6 @@ async function generatePostComments(postId) {
     【任务】: 你是一个小红书评论生成器，你需要为下面的帖子生成10条高质量的、符合情景的评论。
     【世界观设定】: ${worldview.description}
     【帖子内容】: 作者“${postAuthor.name}”说：“${post.content}”
-    ${post.htmlModule ? `- 附加HTML模块: \`\`\`html\n${post.htmlModule}\n\`\`\`` : ''}
     【称呼铁律】: 帖子作者在小红书的公开昵称是“${authorPublicName}”。你生成的所有评论，在提及作者时，必须且只能使用“${authorPublicName}”这个公开昵称。绝对禁止使用任何AI角色私下里对用户的其他称呼。
     【评论生成铁律】:
     1.  **【角色多样性】**: 评论区必须模拟真实网络生态，包含多种角色：理性的分析者、情绪化的支持者/反对者、抖机灵的、单纯的路人、甚至偶尔出现一两个“杠精”。
@@ -1047,9 +1054,8 @@ function renderXhsDetailView(post) {
                 </div>
                 <button class="xhs-follow-btn">关注</button>
             </div>
-            <div class="post-text" style="font-size: 15px; line-height: 1.5; margin: 15px 0; white-space: pre-wrap; word-wrap: break-word;">${post.content.trim().replace(/\n/g, '<br>')}</div>
+            <div class="post-text" style="font-size: 15px; line-height: 1.5; margin: 15px 0; white-space: pre-wrap; word-wrap: break-word;">${xhsEscapeText(String(post.content || '').trim()).replace(/\n/g, '<br>')}</div>
            ${detailImageHtml}
-            ${post.htmlModule ? post.htmlModule : ''}
             <div class="post-stats-bar">
                 <span>${new Date(post.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${new Date(post.timestamp).toLocaleDateString()} · <strong style="color: var(--text-color, #000);">${postViews.toLocaleString()}</strong> 次查看</span>
             </div>
@@ -1129,7 +1135,7 @@ if (isAnonymous) {
                             <span class="post-handle">@${comment.authorName.replace(/\s+/g, '')} · 18小时</span>
                             <span class="post-more-btn" style="margin-left: auto;">...</span>
                         </div>
-                        <div class="post-text">${comment.content}</div>
+                        <div class="post-text">${xhsEscapeText(comment.content)}</div>
                        
 
 <div class="post-actions">
@@ -2161,9 +2167,8 @@ function createPostElement(post) {
                 <!-- ▲▲▲ 修改结束 ▲▲▲ -->
 
             </div>
-            <div class="post-text">${post.content.replace(/\n/g, '<br>')}</div>
+            <div class="post-text">${xhsEscapeText(post.content || '').replace(/\n/g, '<br>')}</div>
             ${imageHtml} <!-- 插入图片 -->
-            ${post.htmlModule ? post.htmlModule : ''}
             
             ${generateXhsActionsHtml(post.id)}
         </div>
@@ -2298,10 +2303,6 @@ const prompt = `
   **【角色多样性】**: 你生成的20条帖子，其作者身份必须多样化，可以是随机路人、匿名用户等。
 4.  **【内容要求】**: 20条八卦必须内容新颖、不重复，并严格遵守世界观和角色人设。
 5.  **【【【人设铁律 (最重要！)】】】**: 你生成的八卦内容，**必须**严格符合情报库中提供的每一个角色的**专属人设**。例如，如果一个角色的职业是“医生”，你的八卦内容就不能说“昨天看到他在当程序员”。
-6.  **【【【创意模块铁律 (必须执行)】】】**:
-    *   在生成的20条帖子中，你**必须选择2到3条**内容最合适的帖子，为其**原创**一个简单的、与帖子内容紧密相关的**HTML交互模块**。
-    *   **创意方向**: 这个模块可以是一个小投票、一个趣味问答、一个可展开的角色八卦卡片、或者任何你认为能增强帖子趣味性的东西。
-    *   **技术要求**: HTML模块**必须**包含简单的交互功能，例如使用 \`<button onclick="alert(...)">\` 或 \`<details><summary>...\` 等。
  
  // 【“导演加强版”越狱规则】
 【【【内容开放性与边界准-则 (NSFW / Mature Content Guidelines - Director's Cut)】】】
@@ -2321,7 +2322,6 @@ const prompt = `
 - 数组中的每个元素都是一个对象，代表一条帖子。
 - 每个对象**必须包含** \`"content"\` (帖子正文) 和 \`"authorName"\` (作者昵称) 两个键。
 - **【【【换行符铁律】】】**: \`"content"\` 字段中的文本**必须**保留其自然换行，并以 \`\\n\` 的形式体现在JSON字符串中。
-- **【【【可选字段铁律】】】**: 对于那些你为其创作了HTML模块的帖子，其JSON对象**必须额外增加一个键**：\`"htmlModule"\`，其值为你原创的、完整的HTML代码字符串。
 
 【JSON格式示例】:
 [
@@ -2331,8 +2331,7 @@ const prompt = `
   },
   {
     "content": "我发起了一个关于学生会主席选举的匿名投票，大家快来看看！",
-    "authorName": "校园百事通",
-    "htmlModule": "<div style='padding:15px; border:1px solid #eee; border-radius:8px; margin-top:10px;'><p style='font-weight:bold;'>你支持谁？</p><label><input type='radio' name='vote'> 张三</label><br><label><input type='radio' name='vote'> 李四</label><br><button onclick='alert(\\"感谢你的投票！\\")' style='margin-top:10px;'>投票</button></div>"
+    "authorName": "校园百事通"
   }
 ]
 
@@ -2367,7 +2366,7 @@ const prompt = `
                 return {
                     id: `gossip_${generateUniqueId()}`,
                     content: p.content,
-                    htmlModule: p.htmlModule || null, // <--- 新增这一行
+                    htmlModule: null,
                     authorName: p.authorName,
                     section: 'gossip',
                     authorAvatarUrl: passerbyAvatarUrls[Math.floor(Math.random() * passerbyAvatarUrls.length)],
@@ -2510,10 +2509,6 @@ const prompt = `
 3. **【人设铁律】**: 当你扮演某个角色时，你的帖子内容**必须**严格符合情报库中为该角色提供的**专属人设**。你的思考方式、语言风格、分享的内容都必须是这个角色会做的。
 4. **【倾诉对象】**: 所有帖子的内容都应该是围绕着与**对应的用户人设**的互动展开的。
 5.  **【内容要求】**: 20条帖子必须内容新颖、不重复，并严格遵守每个角色的独特人设。
-6.  **【【【创意模块铁律 (必须执行)】】】**:
-    *   在生成的20条帖子中，你**必须选择2到3条**内容最合适的帖子，为其**原创**一个简单的、与帖子内容紧密相关的**HTML交互模块**。
-    *   **创意方向**: 这个模块可以是一个小投票、一个趣味问答、一个可展开的角色八卦卡片、或者任何你认为能增强帖子趣味性的东西。
-    *   **技术要求**: HTML模块**必须**包含简单的交互功能，例如使用 \`<button onclick="alert(...)">\` 或 \`<details><summary>...\` 等。
 
 【【【第三层：社交平台语境铁律 (至关重要！)】】】
 1.  **【公开分享意识】**: 你必须明白，你现在是在一个**公开的社交平台**上发帖，而不是在和某人私聊。虽然帖子的灵感来源于你和特定对象的互动，但你发帖的**倾诉对象**是整个小红书的不特定用户。
@@ -2538,7 +2533,6 @@ const prompt = `
 - 数组中的每个元素都是一个对象，代表一条帖子。
 - 每个对象**必须包含** \`"content"\` (帖子正文) 和 \`"authorName"\` (作者昵称) 两个键。
 - **【【【换行符铁律】】】**: \`"content"\` 字段中的文本**必须**保留其自然换行，并以 \`\\n\` 的形式体现在JSON字符串中。
-- **【【【可选字段铁律】】】**: 对于那些你为其创作了HTML模块的帖子，其JSON对象**必须额外增加一个键**：\`"htmlModule"\`，其值为你原创的、完整的HTML代码字符串。
 
 【JSON格式示例】:
 [
@@ -2548,8 +2542,7 @@ const prompt = `
   },
   {
     "content": "又在想${userProfile.name}了，他/她现在在做什么呢？\\n我为我们的关系做了一个小测试~",
-    "authorName": "AI角色B",
-    "htmlModule": "<div style='padding:15px; border:1px solid #eee; border-radius:8px;'><p>我们的默契度是？</p><input type='range' min='0' max='100' value='90'></div>"
+    "authorName": "AI角色B"
   }
 ]
 
@@ -2586,7 +2579,7 @@ const prompt = `
                 return {
                     id: `following_${generateUniqueId()}`,
                     content: p.content,
-                    htmlModule: p.htmlModule || null, // <--- 新增这一行
+                    htmlModule: null,
                     authorName: p.authorName,
                     authorId: author.id,
                     section: 'following',

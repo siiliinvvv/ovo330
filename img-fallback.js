@@ -24,9 +24,18 @@
     { test: /(avatar|anime|portrait)/i, src: BASE + 'assets/demo/avatar-a.svg' }
   ];
 
+  /* 好友动态（QQ 空间）的头像与背景默认图。
+     注意：这里只作为「图片加载失败时的兜底」使用，绝不拦截正常赋值。
+     用户可以自行上传头像/背景（写入 data:/blob: 地址），必须原样放行，
+     否则自定义图片会被覆盖，表现为「头像/背景无法更换」。 */
+  var FIXED_QZONE_AVATAR = BASE + 'assets/demo/avatar-b.svg';
+  var FIXED_QZONE_BANNER = BASE + 'assets/demo/photo-sea.svg';
+
   function pick(url, el) {
     // 先看元素用途：头像/封面用对应风格的本地图，观感更自然
     const hint = ((el && el.id ? el.id : '') + ' ' + (el && el.className ? el.className : '')).toLowerCase();
+    if (/qzone-avatar-img/.test(hint)) return FIXED_QZONE_AVATAR;
+    if (/qzone-banner-img/.test(hint)) return FIXED_QZONE_BANNER;
     if (/avatar|头像/.test(hint)) return BASE + 'assets/demo/avatar-a.svg';
     if (/cover|banner|封面/.test(hint)) return BASE + 'assets/demo/photo-window.svg';
     for (var i = 0; i < RULES.length; i++) {
@@ -83,6 +92,7 @@
         enumerable: desc.enumerable,
         get: desc.get,
         set: function (value) {
+          // 只忽略以渐变/url( 开头的赋值，其它地址（含用户上传的 data: 图片）完全照常。
           if (typeof value === 'string' && /^\s*(linear-gradient|radial-gradient|conic-gradient|url)\(/i.test(value)) {
             return;
           }
@@ -91,4 +101,23 @@
       });
     }
   } catch (e) { /* 环境不支持时静默跳过，不影响原有兜底 */ }
+
+  /* 同上：有些旧代码用 setAttribute('src', 'linear-gradient(...)') 写渐变，
+     浏览器会把它当相对路径请求、产生一条无意义的 404。这里同样忽略。 */
+  try {
+    var rawSetAttr = HTMLImageElement.prototype.setAttribute;
+    if (rawSetAttr) {
+      HTMLImageElement.prototype.setAttribute = function (name, value) {
+        if (String(name).toLowerCase() === 'src' && typeof value === 'string' &&
+            /^\s*(linear-gradient|radial-gradient|conic-gradient|url)\(/i.test(value)) {
+          return;
+        }
+        return rawSetAttr.apply(this, arguments);
+      };
+    }
+  } catch (e) { /* 环境不支持时静默跳过 */ }
+
+  /* setAttribute / 定时校正的强制锁已移除：
+     它们会把用户上传的头像/背景（data: 图片）也一并改回默认图，
+     导致「无法自定义更换」。现在仅在图片真正加载失败时由 pick() 兜底。 */
 })();

@@ -109,8 +109,8 @@
  * 4) 顶栏骨架统一 —— 同功能的按钮固定在同一个坐标
  *
  * 问题（实测 58 个顶栏）：高度从 77px 到 107px 不等，切换页面时
- *   整条栏体上下跳；标题有的绝对居中、有的被 flex 挤偏（绿江偏左
- *   23px、狼人杀直接贴左、gr-reader 偏下）；右侧操作组右边缘在
+ *   整条栏体上下跳；标题有的绝对居中、有的被 flex 挤偏（部分页面
+ *   偏左 23px、狼人杀直接贴左）；右侧操作组右边缘在
  *   370 与 375 之间摇摆。同一颗「返回」「保存」「+」在不同页面
  *   落在不同位置，用户视线要重新找。
  *
@@ -137,7 +137,6 @@
 @media (max-width: 899.98px) {
     .screen > .header,
     .screen > .qzone-header,
-    .screen > .gr-header,
     .screen > .mail-header,
     .screen > .mail-detail-header,
     .screen > .x-top-bar,
@@ -156,7 +155,6 @@
 @media (min-width: 900px) {
     .screen > .header,
     .screen > .qzone-header,
-    .screen > .gr-header,
     .screen > .mail-header,
     .screen > .mail-detail-header,
     .screen > .x-top-bar,
@@ -174,9 +172,9 @@
         margin-right: auto !important;
         align-items: center !important;
         flex-shrink: 0 !important;
-        /* desktop.css 给内容栏留的是 28px，但 gr-header / mail-header 在
-           style.css 里带 !important 的 `padding: 15px 20px`，把 28px 顶掉了，
-           导致这两类顶栏比其它顶栏窄 8px。这里统一按 28px。 */
+        /* desktop.css 给内容栏留的是 28px，但 mail-header 在 style.css
+           里带 !important 的 `padding: 15px 20px`，把 28px 顶掉了，
+           导致这类顶栏比其它顶栏窄 8px。这里统一按 28px。 */
         padding: 14px 28px !important;
     }
 }
@@ -195,36 +193,6 @@
     transform: translateX(-50%) !important;
 }
 
-/* 4.2 绿江：标题原本是 flex 普通子元素，会被右侧按钮组挤偏。
-   改成与其它页面一致的绝对居中。 */
-.screen > .gr-header > :nth-child(2) {
-    position: absolute !important;
-    left: 50% !important;
-    transform: translateX(-50%) !important;
-    max-width: 60% !important;
-    text-align: center !important;
-}
-
-.screen > .gr-header > .gr-title {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-/* 4.3 绿江阅读页：书名 + 章节两行标题原来 46px 高，把顶栏撑到
-   107px，左右按钮垂直中心掉到 68px。压到 31px 落回 93px 栏体。 */
-#gr-reader-screen .gr-header > div:nth-child(2) {
-    line-height: 1.15 !important;
-}
-
-#gr-reader-screen #gr-book-name-display {
-    font-size: 12px !important;
-}
-
-#gr-reader-screen #gr-chapter-title-display {
-    font-size: 15px !important;
-}
-
 /* 4.4 狼人杀：整页是深色主题（#2c2c2e），顶栏却被全局规则刷成
    浅灰 #f7f7f7，白色标题压在浅灰上几乎看不见。这里把顶栏还给
    深色主题，与页面底色连成一片。 */
@@ -236,17 +204,6 @@
 
 #werewolf-game-screen > .header > .back-btn {
     color: #0a84ff !important;
-}
-
-/* 4.4b 绿江夜间：`.gr-title` 在 style.css 尾部带 !important 的
-   #1B4F3E（深墨绿），把夜间模式的白色覆盖顶掉了，深绿压在 #1C1C1E
-   上对比度只有 1.8:1，标题几乎看不见。这里补回浅色。 */
-#phone-screen.dark-mode .gr-title {
-    color: #ffffff !important;
-}
-
-#phone-screen.dark-mode #gr-book-name-display {
-    color: #a8c4b4 !important;
 }
 
 /* 4.5 聊天设置页：历史上把 padding-bottom 归零压缩头部，导致顶栏

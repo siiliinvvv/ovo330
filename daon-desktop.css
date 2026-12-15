@@ -1,0 +1,1804 @@
+/* ================================================================== */
+/* == DAON UI · DESKTOP EDITION                                   == */
+/* == daon-desktop.css                                            == */
+/* ================================================================== */
+/* 项目：EPhone（03-330）聊天应用                                      */
+/* 适用：视口 ≥ 1024px（双栏工作台）；900–1023 保持项目原单列白纸       */
+/* 版本：v1.0 · 2026-12-12                                             */
+/* 来源：Daon UI 原始单文件样式表，按"白纸 + 分栏"重新翻译                */
+/* 接入：<link rel="stylesheet" href="daon-desktop.css?v=20261212v291"> */
+/*       必须排在 desktop.css 与 polish.css 之后（第 10 位）             */
+/* ================================================================== */
+
+/*
+ * --- 0. 改写说明 ---
+ * 桌面端不是把移动端放大，而是把同一套设计语言翻译到白纸上：
+ * - 配色照搬：雾灰降级为描边色，丁香紫只留给模态；
+ * - 材质重做：内阴影（凹）换成 1px 描边 + 1px 投影（浮）；
+ * - 结构重排：底部五 tab 变左侧 76px 竖 rail，会话列 320px 常驻，
+ *   聊天列吃剩余宽度，消息流 ≤720 居中。
+ *
+ * 双栏能成立，靠的是项目 .screen 的实现细节：
+ * 未激活的屏不是 display:none，而是 opacity:0 + visibility:hidden +
+ * pointer-events:none + z-index:0。所以只要把这四个属性拉回来，
+ * 就能在不改 JS、不改 DOM、不动 showScreen() 的前提下并排两屏。
+ */
+
+/* ================================================================== */
+/* == 1. TOKENS & GRID                                             == */
+/* 断点与列宽：1024 起双栏，1400 起加宽                                */
+/* ================================================================== */
+
+@media (min-width: 1024px) {
+  :root {
+    /* 列宽：76 + 320 = 396 是聊天列的起点 */
+    --dao-rail: 76px;
+    --dao-list: 320px;
+    --dao-shell: calc(var(--dao-rail) + var(--dao-list));
+    --dao-thread: 720px;
+
+    /* 白纸色板：灰只用于 rail、hover 与描边 */
+    --dao-paper: #FFFFFF;
+    --dao-line: #ECEEF2;
+    --dao-line-soft: #F1F2F5;
+    --dao-ink: #1F2329;
+    --dao-ink-2: #6E727C;
+    --dao-accent: #8F6472;
+    --dao-accent-bg: #FFF5F7;
+    --dao-hover: #F7F8FA;
+    --dao-press: #EEF0F4;
+
+    /* 与移动端共用的材质令牌，桌面只保留徽标与发丝投影 */
+    --dao-hairline: 0 1px 2px rgba(17, 24, 39, .04);
+  }
+}
+
+@media (min-width: 1400px) {
+  :root {
+    /* 大屏给列表更多信息，消息流仍限宽保可读 */
+    --dao-list: 360px;
+    --dao-shell: calc(var(--dao-rail) + var(--dao-list));
+    --dao-thread: 760px;
+  }
+}
+
+/* ================================================================== */
+/* == 2. TWO-COLUMN SHELL                                          == */
+/* 双栏骨架：列表常驻左列，聊天列让出宽度                              */
+/* ================================================================== */
+
+@media (min-width: 1024px) {
+  /* ① 聊天态下，列表屏保持在左列可见（四个属性原样拉回） */
+  body:has(#chat-interface-screen.active) #chat-list-screen {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    z-index: 2 !important;
+    width: var(--dao-shell) !important;
+    overflow: hidden !important;
+    background: var(--dao-paper) !important;
+    border-right: 1px solid var(--dao-line) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* ② 聊天屏让出 rail + 列表列的宽度 */
+  #chat-interface-screen.active {
+    left: var(--dao-shell) !important;
+    width: calc(100% - var(--dao-shell)) !important;
+    background: var(--dao-paper) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* ③ 列表顶栏只覆盖列表列，不再贴满整窗 */
+  #chat-list-screen > #main-chat-list-header {
+    left: var(--dao-rail) !important;
+    right: auto !important;
+    width: var(--dao-list) !important;
+    max-width: none !important;
+    transform: none !important;
+    height: 48px !important;
+    padding: 0 16px !important;
+    padding-top: 0 !important;
+    background: var(--dao-paper) !important;
+    border-bottom: 1px solid var(--dao-line) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  #chat-list-screen > #main-chat-list-header #chat-list-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--dao-ink);
+    /* v2.9.17：桌面端顶栏高 48、padding 0，恢复标题垂直居中，压过 polish.css */
+    top: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    padding-top: 0 !important;
+  }
+
+  /* ④ 五个 tab 视图同步收进列表列，内部元素不再按 1080 限宽 */
+  #chat-list-screen > .chat-list-view {
+    left: var(--dao-rail) !important;
+    width: var(--dao-list) !important;
+    max-width: none !important;
+  }
+  #chat-list-screen > .chat-list-view > * {
+    max-width: none !important;
+  }
+
+  /* 不支持 :has() 的旧内核：退回单屏，绝不允许两屏叠在一起 */
+  @supports not selector(:has(*)) {
+    #chat-list-screen { width: auto !important; border-right: 0 !important; }
+    #chat-interface-screen.active { left: 0 !important; width: 100% !important; }
+  }
+}
+
+/* ================================================================== */
+/* == 3. CHROME (HEADERS & RAIL)                                   == */
+/* 顶栏与左 rail：去圆角、去内阴影、去模糊                              */
+/* ================================================================== */
+
+@media (min-width: 1024px) {
+  /* 列表内的通用顶栏：48px 白底 + 下描边（压过 polish.css 的 62px/900px）
+     v2.9.23：补上动态门户四个面板（.qq-soc-panel 内嵌的 .header / .qzone-header）。
+     它们不是 .chat-list-view 的直接子元素，之前漏网，在桌面列表列里还是
+     content-box + 45px 上内边距，高达 ~90px，切换「动态」tab 时顶栏高度跳变。 */
+  #chat-list-screen .chat-list-view > .header,
+  #chat-list-screen .chat-list-view > .qzone-header,
+  #chat-list-screen .chat-list-view .qq-soc-panel > .header,
+  #chat-list-screen .chat-list-view .qq-soc-panel > .qzone-header,
+  #chat-list-screen > #main-chat-list-header {
+    box-sizing: border-box !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    margin: 0 !important;
+    padding: 0 16px !important;
+    align-items: center !important;
+    background: var(--dao-paper) !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--dao-line) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  #chat-list-screen .chat-list-view > .header > span:nth-child(2),
+  #chat-list-screen .chat-list-view > .qzone-header > span:nth-child(2),
+  #chat-list-screen .chat-list-view .qq-soc-panel > .header > span:nth-child(2),
+  #chat-list-screen .chat-list-view .qq-soc-panel > .qzone-header > span:nth-child(2) {
+    /* 标题水平居中：内嵌面板的标题吃不到 polish.css 4.1 的规则，
+       会继承 style.css 的 translateX(calc(-50% - 2px)) 左偏 2px；
+       统一成 50% / -50%（垂直仍由 flex align-items:center 静态居中）。 */
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    padding-top: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--dao-ink);
+  }
+
+  /* 列表列里的徽标与按钮：28px，桌面指针不需要 44 的触摸靶 */
+  #chat-list-screen .header .back-btn,
+  #chat-list-screen .header .action-btn,
+  #chat-list-screen .header .header-actions button {
+    width: 28px !important;
+    min-width: 28px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background-color: transparent !important;
+    color: var(--dao-ink-2) !important;
+    font-size: 14px !important;
+    box-shadow: none !important;
+    transition: background-color .15s ease, color .15s ease;
+  }
+  #chat-list-screen .header .back-btn:hover,
+  #chat-list-screen .header .action-btn:hover,
+  #chat-list-screen .header .header-actions button:hover {
+    background-color: var(--dao-hover) !important;
+  }
+
+  /* 聊天列顶栏：56px，去圆角、去内阴影 */
+  #chat-interface-screen > .header {
+    height: 56px !important;
+    min-height: 56px !important;
+    margin: 0 !important;
+    padding: 0 24px !important;
+    background: var(--dao-paper) !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--dao-line) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  #chat-interface-screen > .header .default-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+  /* v2.9.23：聊天页标题块。这里写了 translate(-50%,-50%) 却没写 top:50%
+     （原来靠 style.css 的静态 flex 居中；一旦加 -50% 就把整块上移半个高度，
+     标题被顶到顶栏上沿甚至半截出屏）。补 top/left 回正，与返回键同中线。 */
+  #chat-interface-screen #chat-header-title-wrapper {
+    top: 50% !important;
+    left: 50% !important;
+    max-width: 50%;
+    transform: translate(-50%, -50%) !important;
+  }
+  #chat-interface-screen #chat-header-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--dao-ink);
+  }
+  #chat-interface-screen #chat-header-status {
+    margin-top: 0;
+    font-size: 12px;
+    color: var(--dao-ink-2);
+  }
+  /* 双栏下列表常驻，返回键的语义消失，直接隐藏 */
+  #chat-interface-screen #back-to-list-btn {
+    display: none !important;
+  }
+  #chat-interface-screen > .header .action-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background-color: transparent;
+    box-shadow: none;
+    transition: background-color .15s ease;
+  }
+  #chat-interface-screen > .header .action-btn:hover {
+    background-color: var(--dao-hover);
+  }
+
+  /* 左 rail：复用 desktop.css 的 76px 竖导航，只调材质与配色 */
+  .screen#chat-list-screen > #chat-list-bottom-nav {
+    width: var(--dao-rail) !important;
+    padding: 12px 8px !important;
+    gap: 4px !important;
+    background: #FAFAFB !important;
+    border-top: 0 !important;
+    border-right: 1px solid var(--dao-line) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  #chat-list-screen > #chat-list-bottom-nav .nav-item {
+    height: 60px !important;
+    border-radius: 10px !important;
+    font-size: 12px !important;
+    color: var(--dao-ink-2) !important;
+    transition: background-color .15s ease, color .15s ease;
+  }
+  #chat-list-screen > #chat-list-bottom-nav .nav-item:hover {
+    background: var(--dao-line-soft) !important;
+  }
+  #chat-list-screen > #chat-list-bottom-nav .nav-item.active {
+    background: var(--dao-accent-bg) !important;
+    color: var(--dao-accent) !important;
+    font-weight: 600 !important;
+  }
+  /* rail 图标是 desktop.css 内联的 svg，换色只改 stroke，不重画 */
+  #chat-list-screen > #chat-list-bottom-nav .nav-item::before {
+    opacity: .62;
+  }
+  #chat-list-screen > #chat-list-bottom-nav .nav-item.active::before {
+    opacity: 1;
+  }
+}
+
+/* ================================================================== */
+/* == 4. CONVERSATION COLUMN                                       == */
+/* 会话列：68px 行高、12px 圆角、hover 浅灰、选中左粉条                  */
+/* ================================================================== */
+
+@media (min-width: 1024px) {
+  #chat-list-screen #chat-list {
+    padding: 8px 8px 16px !important;
+    padding-top: 56px !important; /* 让出 48px 顶栏 */
+  }
+
+  #chat-list-screen #chat-list .chat-list-item,
+  #chat-list-screen #chat-list .chat-item {
+    display: flex;
+    align-items: center;
+    min-height: 68px;
+    margin: 0 0 2px !important;
+    padding: 12px 14px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    transition: background-color .15s ease, box-shadow .15s ease;
+  }
+
+  #chat-list-screen #chat-list .chat-list-item:hover,
+  #chat-list-screen #chat-list .chat-item:hover {
+    background: var(--dao-hover) !important;
+  }
+
+  #chat-list-screen #chat-list .chat-list-item:active,
+  #chat-list-screen #chat-list .chat-item:active {
+    background: var(--dao-press) !important;
+    transform: none;
+    box-shadow: none !important;
+  }
+
+  /* 当前会话：左 3px 粉条 + 浅粉底（JS 加 .is-current 或 data-active 时生效） */
+  #chat-list-screen #chat-list .chat-list-item.is-current,
+  #chat-list-screen #chat-list .chat-item.is-current,
+  #chat-list-screen #chat-list .chat-list-item[data-active="true"] {
+    background: var(--dao-accent-bg) !important;
+    box-shadow: inset 3px 0 0 var(--dao-accent) !important;
+  }
+
+  #chat-list-screen #chat-list .chat-list-item .avatar,
+  #chat-list-screen #chat-list .chat-item .avatar {
+    width: 40px !important;
+    height: 40px !important;
+    margin-right: 12px !important;
+    border-radius: 10px !important;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  #chat-list-screen #chat-list .chat-list-item .avatar img,
+  #chat-list-screen #chat-list .chat-item .avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 10px;
+    object-fit: cover;
+  }
+
+  #chat-list-screen #chat-list .chat-list-item .name,
+  #chat-list-screen #chat-list .chat-item .chat-item-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--dao-ink);
+  }
+  #chat-list-screen #chat-list .chat-list-item .last-msg,
+  #chat-list-screen #chat-list .chat-item .chat-item-subtitle {
+    font-size: 13px;
+    color: var(--dao-ink-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #chat-list-screen #chat-list .chat-list-item .unread-count {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--dao-accent-bg) !important;
+    color: var(--dao-accent) !important;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+    box-shadow: none !important;
+  }
+
+  /* 分组头：桌面改成"小标题 + 计数"，不要内凹胶囊 */
+  #chat-list-screen #chat-list .chat-group-header {
+    margin: 12px 4px 6px !important;
+    padding: 6px 10px !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  #chat-list-screen #chat-list .chat-group-header .group-name {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    color: var(--dao-ink-2) !important;
+  }
+  #chat-list-screen #chat-list .chat-group-header .arrow {
+    color: var(--dao-ink-2) !important;
+  }
+}
+
+/* ================================================================== */
+/* == 5. THREAD COLUMN                                             == */
+/* 聊天列：消息流 720 居中、气泡 ≤65%、输入区回到文档流                 */
+/* ================================================================== */
+
+@media (min-width: 1024px) {
+  #chat-interface-screen #chat-messages {
+    max-width: var(--dao-thread) !important;
+    margin: 0 auto !important;
+    padding: 24px 24px 16px !important;
+    background: transparent !important;
+    width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  /* 气泡：15/1.6，AI 浅灰卡 + 4px 尾巴，用户保留原强调底 */
+  #chat-interface-screen #chat-messages .message-bubble .content {
+    max-width: 65%;
+    padding: 10px 14px;
+    border-radius: 14px;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  #chat-interface-screen #chat-messages .message-bubble.ai .content {
+    background: #F4F5F7;
+    border: 1px solid var(--dao-line);
+    border-radius: 4px 14px 14px 14px;
+    box-shadow: none;
+  }
+  #chat-interface-screen #chat-messages .message-bubble.user .content {
+    border-radius: 14px 4px 14px 14px;
+    box-shadow: none;
+  }
+  #chat-interface-screen #chat-messages .message-bubble .avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+  }
+  #chat-interface-screen #chat-messages .message-wrapper {
+    margin-bottom: 14px;
+  }
+  #chat-interface-screen #chat-messages .quoted-message {
+    margin: -4px -4px 8px;
+    padding: 8px 12px 8px 10px;
+    border: 0;
+    border-left: 3px solid var(--dao-accent);
+    border-radius: 10px;
+    background: #FAFAFB;
+    box-shadow: none;
+  }
+  #chat-interface-screen #chat-messages .quoted-message .quoted-sender {
+    font-size: 12px;
+    color: var(--dao-accent);
+  }
+  #chat-interface-screen #chat-messages .quoted-message .quoted-content {
+    font-size: 13px;
+    color: var(--dao-ink-2);
+  }
+
+  /* 输入区：覆盖 desktop.css 的绝对居中，回到列内文档流 */
+  #chat-interface-screen #chat-input-area {
+    position: relative !important;
+    inset: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: var(--dao-thread) !important;
+    margin: 0 auto !important;
+    padding: 12px 24px 20px !important;
+    background: var(--dao-paper) !important;
+    border-top: 1px solid var(--dao-line) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-sizing: border-box;
+  }
+  #chat-interface-screen #chat-input-actions-top {
+    padding: 0 0 8px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  #chat-interface-screen #chat-input-actions-top .chat-action-icon-btn {
+    width: 32px !important;
+    height: 32px !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background-color: transparent !important;
+    background-size: 20px !important;
+    box-shadow: none !important;
+    opacity: .72;
+    transition: background-color .15s ease, opacity .15s ease;
+  }
+  #chat-interface-screen #chat-input-actions-top .chat-action-icon-btn:hover {
+    background-color: var(--dao-hover) !important;
+    opacity: 1;
+  }
+
+  #chat-interface-screen #chat-input {
+    height: 44px;
+    padding: 12px 14px;
+    border: 1px solid var(--dao-line);
+    border-radius: 12px;
+    background: var(--dao-paper);
+    color: var(--dao-ink);
+    font-size: 15px;
+    line-height: 20px;
+    box-shadow: none;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  #chat-interface-screen #chat-input:focus {
+    border-color: #DCC3CB;
+    box-shadow: 0 0 0 3px rgba(199, 164, 175, .18);
+  }
+  /* 桌面不需要韩文大占位，换成常规提示（:has 不支持时也不会空白） */
+  #chat-interface-screen #chat-input::placeholder {
+    color: var(--dao-ink-2);
+    opacity: .7;
+  }
+  @supports selector(:has(*)) {
+    #chat-interface-screen #chat-input-main-row:has(#chat-input:placeholder-shown:not(:focus))::before {
+      content: none;
+    }
+  }
+
+  #chat-interface-screen #send-btn {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 9px;
+    background-color: #FCF6E0;
+    background-size: 20px;
+    box-shadow: none;
+    transition: background-color .15s ease;
+  }
+  #chat-interface-screen #send-btn:hover {
+    background-color: #FBF0CE;
+  }
+  #chat-interface-screen #wait-reply-btn {
+    width: 32px;
+    height: 32px;
+    animation: none;
+    box-shadow: none;
+  }
+
+  /* 引用预览条：桌面拍平成描边条，不要紫胶囊 */
+  #chat-interface-screen #reply-preview-bar {
+    margin: 0 0 8px !important;
+    padding: 6px 12px 6px 12px !important;
+    border: 0 !important;
+    border-left: 3px solid var(--dao-accent) !important;
+    border-radius: 8px !important;
+    background: #FAFAFB !important;
+    box-shadow: none !important;
+  }
+  #chat-interface-screen #reply-preview-bar .sender {
+    font-size: 12px;
+    color: var(--dao-accent);
+  }
+  #chat-interface-screen #reply-preview-bar .text {
+    font-size: 13px;
+    color: var(--dao-ink-2);
+  }
+}
+
+/* ================================================================== */
+/* == 6. FLOATING PANELS                                           == */
+/* 贴纸 / 画廊：从底部抽屉改为右侧 360 浮层，不遮列表                     */
+/* ================================================================== */
+
+@media (min-width: 1024px) {
+  #sticker-panel,
+  #nai-gallery-panel {
+    position: fixed !important;
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: auto !important;
+    width: 360px !important;
+    height: 100% !important;
+    max-height: none !important;
+    border: 0 !important;
+    border-left: 1px solid var(--dao-line) !important;
+    border-radius: 0 !important;
+    background: var(--dao-paper) !important;
+    box-shadow: -24px 0 48px -32px rgba(17, 24, 39, .24) !important;
+    transform: translateX(100%);
+    opacity: 0;
+    visibility: hidden;
+    transition: transform .28s cubic-bezier(.4, 0, .2, 1), opacity .28s, visibility .28s;
+    z-index: 6000;
+  }
+  #sticker-panel.visible,
+  #nai-gallery-panel.visible {
+    transform: translateX(0) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  #sticker-panel-header {
+    height: 52px;
+    padding: 0 16px !important;
+    border-bottom: 1px solid var(--dao-line) !important;
+    background: var(--dao-paper) !important;
+    box-shadow: none !important;
+  }
+  #sticker-category-tabs {
+    padding: 8px 16px !important;
+    gap: 6px;
+    border-bottom: 1px solid var(--dao-line-soft);
+  }
+  .sticker-category-tab {
+    padding: 6px 12px !important;
+    border-radius: 8px !important;
+    color: var(--dao-ink-2) !important;
+    font-size: 13px !important;
+  }
+  .sticker-category-tab.active {
+    background: var(--dao-accent-bg) !important;
+    color: var(--dao-accent) !important;
+    box-shadow: none !important;
+  }
+  #sticker-grid {
+    padding: 16px !important;
+    gap: 10px !important;
+  }
+  .sticker-item .sticker-image-container {
+    border: 1px solid var(--dao-line) !important;
+    border-radius: 10px !important;
+    background: var(--dao-paper) !important;
+    box-shadow: none !important;
+    transition: border-color .15s ease, transform .15s ease;
+  }
+  .sticker-item .sticker-image-container:hover {
+    border-color: #DCC3CB !important;
+    transform: translateY(-1px);
+  }
+  #nai-gallery-grid {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)) !important;
+    gap: 12px !important;
+    padding: 16px !important;
+  }
+  .gallery-item {
+    border: 1px solid var(--dao-line);
+    border-radius: 10px;
+    background: var(--dao-paper);
+    box-shadow: none;
+    transition: border-color .15s ease;
+  }
+  .gallery-item:hover {
+    border-color: #DCC3CB;
+    box-shadow: none;
+  }
+}
+
+/* ================================================================== */
+/* == 7. MODALS                                                    == */
+/* 模态：唯一保留丁香紫的地方，但拆掉拟物内阴影，换描边 + 大投影           */
+/* ================================================================== */
+
+@media (min-width: 1024px) {
+  .modal.visible {
+    background: rgba(23, 23, 28, .28) !important;
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+  }
+  .modal-content,
+  #custom-modal,
+  #message-actions-modal #custom-modal,
+  #incoming-call-modal .incoming-call-content {
+    width: min(520px, calc(100vw - 96px)) !important;
+    max-width: 520px !important;
+    max-height: calc(100vh - 96px);
+    padding: 16px !important;
+    overflow: auto;
+    border: 1px solid rgba(255, 255, 255, .9) !important;
+    border-radius: 20px !important;
+    background: var(--base-lilac, #E8E6F5) !important;
+    box-shadow: 0 24px 60px -24px rgba(17, 24, 39, .28) !important;
+  }
+  .modal-body {
+    padding: 16px 20px !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+  }
+  .modal-header {
+    padding: 8px 8px 12px !important;
+  }
+  .modal-header span,
+  #custom-modal-title {
+    font-size: 16px !important;
+    color: #2F2B3A !important;
+    padding: 0 36px !important;
+  }
+  .modal-header .close {
+    width: 26px !important;
+    height: 26px !important;
+    border-radius: 7px !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    transition: background-color .15s ease;
+  }
+  .modal-header .close:hover {
+    background-color: rgba(255, 255, 255, .55) !important;
+  }
+  .modal-footer {
+    gap: 8px !important;
+    margin-top: 8px !important;
+    padding: 12px 4px 0 !important;
+    box-shadow: none !important;
+  }
+  .modal-footer button,
+  #custom-modal .custom-modal-footer button {
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 18px !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    font-size: 14px !important;
+    box-shadow: none !important;
+    transition: filter .15s ease, transform .15s ease;
+  }
+  .modal-footer .cancel,
+  #custom-modal .custom-modal-footer button:not(.confirm-btn):not(.btn-danger) {
+    background: rgba(255, 255, 255, .6) !important;
+    color: #4A4558 !important;
+  }
+  .modal-footer .save,
+  #custom-modal .custom-modal-footer .confirm-btn {
+    background: #8F6472 !important;
+    color: #FFFFFF !important;
+  }
+  .modal-footer button:hover {
+    filter: brightness(.97);
+  }
+  .modal-footer button:active {
+    transform: scale(.98);
+  }
+  /* 桌面端不需要"手机高度 80%"这类内联约束 */
+  #custom-modal .modal-content,
+  .modal-content .modal-body {
+    height: auto !important;
+  }
+}
+
+/* ================================================================== */
+/* == 8. SCROLLBARS, FOCUS & DARK MODE                             == */
+/* 细滚动条、焦点环、夜间模式                                         == */
+/* ================================================================== */
+
+@media (min-width: 1024px) {
+  #chat-messages::-webkit-scrollbar,
+  #chat-list::-webkit-scrollbar,
+  #chat-list-screen .chat-list-view::-webkit-scrollbar {
+    width: 8px;
+  }
+  #chat-messages::-webkit-scrollbar-track,
+  #chat-list::-webkit-scrollbar-track,
+  #chat-list-screen .chat-list-view::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  #chat-messages::-webkit-scrollbar-thumb,
+  #chat-list::-webkit-scrollbar-thumb,
+  #chat-list-screen .chat-list-view::-webkit-scrollbar-thumb {
+    border-radius: 4px;
+    background: #D6DAE2;
+  }
+  #chat-messages::-webkit-scrollbar-thumb:hover,
+  #chat-list::-webkit-scrollbar-thumb:hover {
+    background: #C4CAD4;
+  }
+
+  #chat-interface-screen :focus-visible,
+  #chat-list-screen :focus-visible {
+    outline: 2px solid rgba(143, 100, 114, .5);
+    outline-offset: 2px;
+  }
+  #chat-messages ::selection {
+    background: rgba(199, 164, 175, .35);
+  }
+
+  /* 夜间模式：跟 #phone-screen.dark-mode 走同一套，不另起一套 */
+  #phone-screen.dark-mode #chat-list-screen,
+  #phone-screen.dark-mode #chat-interface-screen.active {
+    background: #1c1c1e !important;
+    border-right-color: #2b2c30 !important;
+  }
+  #phone-screen.dark-mode #chat-list-screen > #main-chat-list-header,
+  #phone-screen.dark-mode #chat-interface-screen > .header,
+  #phone-screen.dark-mode #chat-interface-screen #chat-input-area {
+    background: #1c1c1e !important;
+    border-bottom-color: #2b2c30 !important;
+    border-top-color: #2b2c30 !important;
+  }
+  #phone-screen.dark-mode #chat-list-screen #chat-list .chat-list-item:hover {
+    background: #232326 !important;
+  }
+  #phone-screen.dark-mode #chat-interface-screen #chat-messages .message-bubble.ai .content {
+    background: #232326;
+    border-color: #2b2c30;
+    color: #E6E6EA;
+  }
+  #phone-screen.dark-mode #chat-interface-screen #chat-input {
+    background: #232326;
+    border-color: #2b2c30;
+    color: #E6E6EA;
+  }
+  #phone-screen.dark-mode #chat-list-screen > #chat-list-bottom-nav {
+    background: #1c1c1e !important;
+    border-right-color: #2b2c30 !important;
+  }
+}
+
+/* ================================================================== */
+/* == 9. v2.9.8 布局稳健性修复                                      == */
+/* 解决：未选中联系人时右侧一片空白、输入区被旧规则挤成右下角小块      */
+/* ================================================================== */
+
+@media (min-width: 1024px) {
+  /* 聊天列始终占满 rail+列表之外的宽度，杜绝被挤到右下角 */
+  #chat-interface-screen.active,
+  body:has(#chat-interface-screen.active) #chat-interface-screen.active {
+    left: var(--dao-shell) !important;
+    width: calc(100% - var(--dao-shell)) !important;
+    min-width: 0 !important;
+  }
+
+  /* 消息区与输入区回到列内文档流，覆盖 desktop.css 的 900px 绝对居中 */
+  #chat-interface-screen #chat-messages,
+  #chat-interface-screen #chat-input-area {
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: var(--dao-thread) !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    transform: none !important;
+    box-sizing: border-box !important;
+  }
+
+  /* 未选中联系人时给出友好空状态，右侧不再是纯白 + 孤立输入区 */
+  #chat-interface-screen.active #chat-messages:empty::after {
+    content: '从左侧选择一位联系人，开始聊天';
+    display: block;
+    text-align: center;
+    color: #a0a4ac;
+    font-size: 14px;
+    padding-top: 120px;
+  }
+
+  /* 列表顶栏只能待在列表列，不能盖到聊天列造成双顶栏重叠 */
+  body:has(#chat-interface-screen.active) #chat-list-screen > #main-chat-list-header {
+    left: var(--dao-rail) !important;
+    width: var(--dao-list) !important;
+  }
+}
+
+/* ================================================================== */
+/* == 9. FULL-SCREEN CANVAS (v2.9.21)                            == */
+/* 内置美化覆盖每个界面（含主屏）：桌面白纸底色 + 主屏组件描边卡           */
+/* 主屏背景由 script.js 内联写 #fff + 自定义壁纸，需 !important 覆盖      */
+/* ================================================================== */
+@media (min-width: 1024px) {
+  #phone-screen #home-screen,
+  #phone-screen #character-selection-screen,
+  #phone-screen #world-book-screen,
+  #phone-screen #world-book-editor-screen,
+  #phone-screen #tutorial-screen,
+  #phone-screen #api-settings-screen,
+  #phone-screen #wallpaper-screen,
+  #phone-screen #browser-screen,
+  #phone-screen #font-settings-screen,
+  #phone-screen #contact-picker-screen,
+  #phone-screen #member-management-screen,
+  #phone-screen #album-screen,
+  #phone-screen #album-photos-screen,
+  #phone-screen #call-history-screen {
+    background-color: var(--dao-paper) !important;
+    background-image: none !important;
+  }
+
+  /* 主屏组件：白纸 + 发丝描边 + 极浅投影，不用移动端内凹材质 */
+  #phone-screen #home-screen #profile-widget .profile-info,
+  #phone-screen #home-screen .desktop-widget:not(.text-only),
+  #phone-screen #home-screen .icon-bg-desktop,
+  #phone-screen #home-screen #desktop-dock,
+  #phone-screen #home-screen .polaroid-photo,
+  #phone-screen #home-screen #profile-widget .profile-avatar-container {
+    background-color: var(--dao-paper) !important;
+    border: 1px solid var(--dao-line) !important;
+    box-shadow: var(--dao-hairline) !important;
+  }
+  #phone-screen #home-screen .desktop-app-icon .label,
+  #phone-screen #home-screen .small-widget-label,
+  #phone-screen #home-screen .widget-header,
+  #phone-screen #home-screen .polaroid-widget-title,
+  #phone-screen #home-screen .large-widget-label,
+  #phone-screen #home-screen #profile-username,
+  #phone-screen #home-screen #profile-bio {
+    color: var(--dao-ink) !important;
+    text-shadow: none !important;
+  }
+  #phone-screen #home-screen .desktop-widget p,
+  #phone-screen #home-screen .desktop-widget span,
+  #phone-screen #home-screen #profile-sub-username,
+  #phone-screen #home-screen #profile-location {
+    color: var(--dao-ink-2) !important;
+    text-shadow: none !important;
+  }
+  #phone-screen #home-screen #home-screen-pagination .pagination-dot {
+    background-color: var(--dao-line);
+    box-shadow: none;
+  }
+  #phone-screen #home-screen #home-screen-pagination .pagination-dot.active {
+    background-color: var(--dao-accent);
+    box-shadow: none;
+  }
+  /* 夜间模式：主屏相关页跟随暗色 */
+  #phone-screen.dark-mode #home-screen,
+  #phone-screen.dark-mode #character-selection-screen,
+  #phone-screen.dark-mode #world-book-screen,
+  #phone-screen.dark-mode #world-book-editor-screen,
+  #phone-screen.dark-mode #tutorial-screen,
+  #phone-screen.dark-mode #api-settings-screen,
+  #phone-screen.dark-mode #wallpaper-screen,
+  #phone-screen.dark-mode #browser-screen,
+  #phone-screen.dark-mode #font-settings-screen,
+  #phone-screen.dark-mode #contact-picker-screen,
+  #phone-screen.dark-mode #member-management-screen,
+  #phone-screen.dark-mode #album-screen,
+  #phone-screen.dark-mode #album-photos-screen,
+  #phone-screen.dark-mode #call-history-screen {
+    background-color: #1c1c1e !important;
+    background-image: none !important;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* v2.9.22 顶栏标题对齐                                              */
+  /* 根因：desktop.css 6.8 节用三个 ID                                 */
+  /*   (#phone-screen #chat-list-screen > #main-chat-list-header)      */
+  /*   把「消息」顶栏强制拉满 calc(100% - 76px)，压过本文件 3.① 节     */
+  /*   只有两个 ID 的 width:var(--dao-list)。结果「消息」标题落在整窗  */
+  /*   中心 758px，而「动态/收藏/主页」顶栏在列表列中心 256px，切 tab  */
+  /*   时标题横跳 500px。这里用同等特异性(3 ID)把消息顶栏拉回列表列， */
+  /*   让四个标题统一居中在 var(--dao-rail) + var(--dao-list)/2。      */
+  /* ---------------------------------------------------------------- */
+  #phone-screen #chat-list-screen > #main-chat-list-header {
+    left: var(--dao-rail) !important;
+    right: auto !important;
+    width: var(--dao-list) !important;
+    max-width: none !important;
+  }
+  /* ================================================================ */
+  /* == 10. XHS · 小红书桌面适配（v2.9.27）                           == */
+  /* ================================================================ */
+  /* 白纸 + 发丝描边 + 丁香灰强调；沿用 desktop.css 的 76px 竖 rail 与
+     双/三列信息流骨架，只换材质/配色/留白，并把详情、私信、通知收进
+     居中阅读列，避免宽屏上一条文案横跨 1360px。 */
+  #phone-screen #xhs-app {
+    --xhs-brand: #8F6472;
+    --xhs-ink: #1F2329;
+    --xhs-ink-2: #6E727C;
+    --xhs-mut: #8f96a1;
+    --xhs-line: #ECEEF2;
+    --xhs-hair: #F1F2F5;
+    --xhs-accent: #8F6472;
+    --xhs-accent-bg: #FFF5F7;
+    --xhs-hover: #F7F8FA;
+    --xhs-card: #FFFFFF;
+    color: var(--xhs-ink);
+    background: #FFFFFF !important;
+  }
+  #phone-screen #xhs-app .page,
+  #phone-screen #xhs-app .xhs-content-view,
+  #phone-screen #xhs-app #xhsHomeView,
+  #phone-screen #xhs-app #xhsMeView,
+  #phone-screen #xhs-app #xhsSearchView,
+  #phone-screen #xhs-app #xhsMessagesView,
+  #phone-screen #xhs-app #xhsNotificationsView,
+  #phone-screen #xhs-app #xhsCharacterProfileView,
+  #phone-screen #xhs-app .qq-content,
+  #phone-screen #xhs-app #xhsDetailContent,
+  #phone-screen #xhs-app #xhsDMDetailContent,
+  #phone-screen #xhs-app #trendDetailContent,
+  #phone-screen #xhs-app #xhsTimeline,
+  #phone-screen #xhs-app .replies-container,
+  #phone-screen #xhs-app #xhsProfileTimeline,
+  #phone-screen #xhs-app #charProfileTimeline,
+  #phone-screen #xhs-app .xhs-timeline-container {
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+
+  /* --- 10.1 左侧 rail：白纸 + 发丝右描边，激活项淡丁香底 --- */
+  #phone-screen #xhs-app .xhs-bottom-nav {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    width: var(--xhs-rail, 76px) !important;
+    height: auto !important;
+    padding: 14px 0 !important;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 6px;
+    background-color: #FFFFFF !important;
+    border-top: 0 !important;
+    border-right: 1px solid var(--xhs-line) !important;
+    border-radius: 0;
+    box-shadow: none !important;
+    box-sizing: border-box;
+  }
+  #phone-screen #xhs-app .xhs-tab {
+    flex: 0 0 auto;
+    width: 46px;
+    height: 46px;
+    max-width: none;
+    margin: 0;
+    padding: 0 !important;
+    gap: 0 !important;
+    border-radius: 14px;
+    color: #8a909b;
+    background-color: transparent;
+    box-shadow: none;
+    justify-content: center !important;
+    transition: background-color .18s ease, color .18s ease;
+  }
+  #phone-screen #xhs-app .xhs-tab:hover { background-color: var(--xhs-hover); color: #4c5058; }
+  #phone-screen #xhs-app .xhs-tab:active { transform: scale(.96); }
+  #phone-screen #xhs-app .xhs-tab.active {
+    background-color: var(--xhs-accent-bg);
+    color: var(--xhs-accent) !important;
+    box-shadow: none;
+  }
+  #phone-screen #xhs-app .xhs-tab i,
+  #phone-screen #xhs-app .xhs-tab svg {
+    font-size: 22px !important;
+    width: 22px !important;
+    height: 22px !important;
+    line-height: 1 !important;
+    color: inherit;
+  }
+  #phone-screen #xhs-app .xhs-bottom-nav .xhs-tab.has-unread::after {
+    top: 8px;
+    left: auto;
+    right: 8px;
+    margin-left: 0;
+    background: var(--xhs-accent);
+    box-shadow: 0 0 0 2px #FFFFFF;
+  }
+
+  /* --- 10.2 顶栏：白纸半透明 + 发丝下边，标题墨色；按钮扁平描边 --- */
+  #phone-screen #xhs-app .nav-bar,
+  #phone-screen #xhs-app #xhsTopNavBar,
+  #phone-screen #xhs-app #xhsMessagesView > .nav-bar.xhs-nav-bar,
+  #phone-screen #xhs-app #xhsDMDetailView > .nav-bar {
+    background-color: rgba(255, 255, 255, .94) !important;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--xhs-line) !important;
+    padding-left: 28px !important;
+    padding-right: 28px !important;
+    box-shadow: none !important;
+    box-sizing: border-box;
+  }
+  #phone-screen #xhs-app #xhsMessagesView > .nav-bar.xhs-nav-bar { border-bottom: 1px solid var(--xhs-line) !important; }
+  #phone-screen #xhs-app .nav-title,
+  #phone-screen #xhs-app #xhsNavTitle {
+    color: var(--xhs-ink) !important;
+    font-size: 17px !important;
+    font-weight: 700 !important;
+    letter-spacing: .2px;
+  }
+  #phone-screen #xhs-app #xhsNavTitle:hover { color: var(--xhs-ink) !important; }
+  #phone-screen #xhs-app .nav-btn {
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid var(--xhs-line);
+    border-radius: 10px;
+    background-color: #FFFFFF !important;
+    box-shadow: none;
+    color: #4b4f58;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    flex-shrink: 0;
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+  }
+  #phone-screen #xhs-app .nav-btn:hover { background-color: var(--xhs-hover) !important; color: var(--xhs-ink); }
+  #phone-screen #xhs-app .nav-btn:active { background-color: #EEF0F4 !important; }
+  #phone-screen #xhs-app .nav-btn i { font-size: 19px; line-height: 1; color: inherit; }
+  #phone-screen #xhs-app .nav-btn svg { width: 18px; height: 18px; stroke: currentColor; }
+  #phone-screen #xhs-app .nav-right-actions { gap: 8px; }
+  #phone-screen #xhs-app .nav-right-actions .nav-btn i { color: #4b4f58 !important; }
+  #phone-screen #xhs-app .nav-btn#xhsDmAvatar,
+  #phone-screen #xhs-app .nav-btn#xhsNavAvatar {
+    border-radius: 12px;
+    border: 0;
+    background-color: #8b97ad !important;
+    box-shadow: none;
+    color: #fff;
+  }
+  #phone-screen #xhs-app .dm-nav-name { color: var(--xhs-ink) !important; font-weight: 700; }
+  #phone-screen #xhs-app .dm-nav-handle { color: var(--xhs-ink-2) !important; }
+
+  /* 字母头像：统一雾蓝灰圆角块 */
+  #phone-screen #xhs-app .post-avatar,
+  #phone-screen #xhs-app .xhs-profile-avatar,
+  #phone-screen #xhs-app .dm-avatar,
+  #phone-screen #xhs-app #dmDetailHeaderAvatar {
+    background-color: #8b97ad !important;
+    border-radius: 12px;
+  }
+  #phone-screen #xhs-app .xhs-profile-avatar { border-radius: 26px !important; }
+
+  /* --- 10.3 信息流：白纸描边卡 + 轻浮起 --- */
+  #phone-screen #xhs-app .xhs-timeline-container.active {
+    padding: 18px 28px 40px !important;
+    gap: 14px !important;
+  }
+  #phone-screen #xhs-app #xhsProfileTimeline,
+  #phone-screen #xhs-app #charProfileTimeline {
+    padding: 16px 28px 40px !important;
+    gap: 14px !important;
+  }
+  #phone-screen #xhs-app .xhs-timeline-container > .post-item,
+  #phone-screen #xhs-app #xhsProfileTimeline > .post-item,
+  #phone-screen #xhs-app #charProfileTimeline > .post-item {
+    background-color: var(--xhs-card) !important;
+    border: 1px solid var(--xhs-line) !important;
+    border-radius: 16px !important;
+    margin: 0 !important;
+    padding: 16px 16px 12px !important;
+    box-shadow: 0 1px 2px rgba(17, 24, 39, .03) !important;
+    transition: box-shadow .2s ease, transform .2s ease, border-color .2s ease;
+  }
+  #phone-screen #xhs-app .xhs-timeline-container > .post-item:hover,
+  #phone-screen #xhs-app #xhsProfileTimeline > .post-item:hover,
+  #phone-screen #xhs-app #charProfileTimeline > .post-item:hover {
+    border-color: #E3E6EB !important;
+    box-shadow: 0 8px 22px rgba(17, 24, 39, .07) !important;
+    transform: translateY(-1px);
+  }
+  #phone-screen #xhs-app .post-item {
+    background-color: transparent !important;
+    border-bottom: 0;
+  }
+  /* v2.9.28：世界事件卡在桌面美化里同样保持淡红底 + 左侧红描边 */
+  #phone-screen #xhs-app .xhs-timeline-container > .post-item.post-world-event,
+  #phone-screen #xhs-app #xhsProfileTimeline > .post-item.post-world-event,
+  #phone-screen #xhs-app #charProfileTimeline > .post-item.post-world-event {
+    background-color: #fff1f4 !important;
+    background-image: linear-gradient(90deg, #fff0f3 0%, #fffafb 100%) !important;
+    border: 1px solid #ffd9e1 !important;
+    border-left: 3px solid #ff7f95 !important;
+  }
+  #phone-screen #xhs-app .post-author-name { color: var(--xhs-ink) !important; font-weight: 600; font-size: 15px; }
+  #phone-screen #xhs-app .post-handle { color: var(--xhs-mut) !important; font-size: 13px; }
+  #phone-screen #xhs-app .post-text { color: #2b2f36 !important; font-size: 15px; line-height: 1.62; }
+  #phone-screen #xhs-app .post-actions { color: #8a909b !important; }
+  #phone-screen #xhs-app .post-actions .post-action-btn:hover { color: var(--xhs-accent) !important; }
+  #phone-screen #xhs-app .post-stats-bar { color: var(--xhs-ink-2); }
+  #phone-screen #xhs-app .post-stats-bar strong { color: var(--xhs-ink) !important; }
+
+  #phone-screen #xhs-app .post-tag { color: var(--xhs-accent) !important; font-size: 13px; }
+  #phone-screen #xhs-app #newPostFab {
+    right: 32px;
+    bottom: 32px;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--xhs-line);
+    background-color: #FFFFFF;
+    color: var(--xhs-accent);
+    font-size: 22px;
+    line-height: 1;
+    box-shadow: 0 6px 18px rgba(17, 24, 39, .1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: box-shadow .2s ease, transform .2s ease, background-color .18s ease;
+  }
+  #phone-screen #xhs-app #newPostFab:hover { background-color: var(--xhs-accent-bg); box-shadow: 0 10px 24px rgba(17, 24, 39, .14); transform: translateY(-1px); }
+
+  /* --- 10.4 帖子详情：居中 880 阅读列 + 发丝卡 --- */
+  #phone-screen #xhs-app #xhsDetailContent {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+  #phone-screen #xhs-app #xhsDetailContent > .xhs-detail-main-post,
+  #phone-screen #xhs-app #xhsDetailContent > .replies-header,
+  #phone-screen #xhs-app #xhsDetailContent > .replies-container {
+    width: calc(100% - 56px);
+    max-width: 880px;
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+  }
+  #phone-screen #xhs-app .xhs-detail-main-post {
+    margin-top: 20px;
+    padding: 20px 22px 10px !important;
+    background-color: #FFFFFF !important;
+    border: 1px solid var(--xhs-line) !important;
+    border-radius: 18px;
+    box-shadow: 0 1px 2px rgba(17, 24, 39, .03);
+  }
+  #phone-screen #xhs-app .xhs-detail-main-post .post-text { font-size: 15.5px; line-height: 1.7; }
+  #phone-screen #xhs-app .xhs-follow-btn {
+    background-color: var(--xhs-accent) !important;
+    color: #FFFFFF !important;
+    border: 0;
+    border-radius: 9999px;
+    padding: 6px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: none;
+    cursor: pointer;
+  }
+  #phone-screen #xhs-app .xhs-follow-btn:hover { opacity: .9; }
+  #phone-screen #xhs-app .replies-header {
+    margin-top: 14px;
+    margin-bottom: 0;
+    padding: 14px 4px 10px;
+    border-bottom: 1px solid var(--xhs-line);
+    background: transparent !important;
+    color: var(--xhs-ink-2);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  #phone-screen #xhs-app .replies-container { padding-bottom: 40px; }
+  #phone-screen #xhs-app .comment-thread-item {
+    padding: 14px 4px 0;
+    border-bottom: 1px solid var(--xhs-hair);
+  }
+  #phone-screen #xhs-app .comment-thread-item .post-author-name { color: #4b5059; font-weight: 600; }
+  #phone-screen #xhs-app .comment-thread-item .post-text { color: #2b2f36 !important; }
+  #phone-screen #xhs-app .comment-meta-line { color: var(--xhs-mut); }
+  #phone-screen #xhs-app .comment-badge-first { background: #F3F4F6; color: #8a909b; }
+  #phone-screen #xhs-app .reply-thread { border-left: 2px solid var(--xhs-line); }
+  #phone-screen #xhs-app .reply-item + .reply-item { border-top-color: var(--xhs-hair); }
+  #phone-screen #xhs-app .reply-author-name { color: var(--xhs-ink-2); }
+  #phone-screen #xhs-app .bottom-reply-bar,
+  #phone-screen #xhs-app #xhsDetailView .bottom-reply-bar {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%);
+    width: min(880px, calc(100% - 56px));
+    box-sizing: border-box;
+    background-color: rgba(255, 255, 255, .95) !important;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--xhs-line) !important;
+    padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 10px;
+  }
+  #phone-screen #xhs-app .reply-bar-input {
+    height: 42px;
+    padding: 0 18px;
+    border: 1px solid var(--xhs-line) !important;
+    border-radius: 9999px;
+    background-color: #F6F7F9 !important;
+    box-shadow: none;
+    color: var(--xhs-ink);
+    font-size: 14px;
+    outline: none;
+  }
+  #phone-screen #xhs-app .reply-bar-input:focus { background-color: #FFFFFF !important; border-color: #d9dce2 !important; }
+  #phone-screen #xhs-app .reply-bar-input::placeholder { color: var(--xhs-mut); }
+  #phone-screen #xhs-app .reply-bar-avatar { border-radius: 50%; overflow: hidden; background-color: #8b97ad !important; }
+  #phone-screen #xhs-app #xhsReplySendBtn {
+    background-color: var(--xhs-accent) !important;
+    color: #FFFFFF !important;
+    border: 0;
+    border-radius: 9999px;
+    padding: 9px 18px;
+    font-weight: 600;
+    box-shadow: none;
+  }
+
+  /* --- 10.5 热搜 / 搜索：居中 980 列 + 扁平发丝条目 --- */
+  #phone-screen #xhs-app #xhsSearchView > .trends-tabs,
+  #phone-screen #xhs-app #xhsSearchView > .trends-list-container {
+    width: calc(100% - 56px);
+    max-width: 980px;
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+  }
+  #phone-screen #xhs-app .trends-tabs {
+    background-color: transparent !important;
+    border-bottom: 1px solid var(--xhs-line) !important;
+    padding: 0;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+  #phone-screen #xhs-app .trends-tab {
+    flex: 0 0 auto;
+    padding: 14px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--xhs-ink-2);
+    text-align: center;
+  }
+  #phone-screen #xhs-app .trends-tab:hover { background-color: transparent; color: var(--xhs-ink); }
+  #phone-screen #xhs-app .trends-tab.active { color: var(--xhs-ink) !important; font-weight: 600; }
+  #phone-screen #xhs-app .trends-tab.active::after {
+    width: 28px;
+    height: 2px;
+    border-radius: 2px;
+    background-color: var(--xhs-accent) !important;
+  }
+  #phone-screen #xhs-app .trends-list-container { padding: 18px 0 40px; }
+  #phone-screen #xhs-app .featured-trend-item {
+    border: 1px solid var(--xhs-line);
+    border-radius: 18px;
+    overflow: hidden;
+    margin-bottom: 14px;
+    background-color: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(17, 24, 39, .03);
+  }
+  #phone-screen #xhs-app .featured-trend-overlay {
+    padding: 16px 18px 14px;
+    background: linear-gradient(180deg, rgba(42, 45, 58, 0) 12%, rgba(42, 45, 58, .5) 48%, rgba(42, 45, 58, .88) 100%) !important;
+  }
+  #phone-screen #xhs-app .featured-trend-overlay .trend-category,
+  #phone-screen #xhs-app .featured-trend-overlay .trend-keyword,
+  #phone-screen #xhs-app .featured-trend-overlay .trend-heat { color: #FFFFFF !important; }
+  #phone-screen #xhs-app .featured-trend-overlay .trend-keyword { font-weight: 700; }
+  #phone-screen #xhs-app .trend-item {
+    background-color: #FFFFFF !important;
+    border: 1px solid var(--xhs-line) !important;
+    border-radius: 14px;
+    margin: 0 0 10px;
+    padding: 14px 18px;
+    box-shadow: 0 1px 2px rgba(17, 24, 39, .025);
+    transition: background-color .18s ease, border-color .18s ease;
+  }
+  #phone-screen #xhs-app .trend-item:hover { background-color: var(--xhs-hover) !important; border-color: #E3E6EB !important; }
+  #phone-screen #xhs-app .trend-keyword { color: var(--xhs-ink) !important; font-weight: 600; font-size: 15px; }
+  #phone-screen #xhs-app .trend-category,
+  #phone-screen #xhs-app .trend-heat { color: var(--xhs-ink-2) !important; font-size: 12.5px; }
+  #phone-screen #xhs-app .trend-more-icon { color: #a0a6b0; }
+  #phone-screen #xhs-app .trend-more-icon svg { fill: #a0a6b0; }
+
+  /* --- 10.6 通知：居中 960 列卡片，未读淡丁香底 --- */
+  #phone-screen #xhs-app #xhsNotificationsView > .xhs-noti-bar {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 10;
+  }
+  #phone-screen #xhs-app #xhsNotificationsView > .xhs-noti-item {
+    width: calc(100% - 56px);
+    max-width: 960px;
+    margin: 10px auto 0;
+    padding: 14px 18px !important;
+    background-color: #FFFFFF !important;
+    border: 1px solid var(--xhs-line) !important;
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(17, 24, 39, .025);
+    box-sizing: border-box;
+  }
+  #phone-screen #xhs-app #xhsNotificationsView > .xhs-noti-item:hover { background-color: #FCFCFD !important; border-color: #E3E6EB !important; }
+  #phone-screen #xhs-app #xhsNotificationsView > .xhs-noti-item.unread {
+    background-color: #FFFBFB !important;
+    border-color: #F0E2E6 !important;
+  }
+  #phone-screen #xhs-app .xhs-noti-text { color: #2b2f36; }
+  #phone-screen #xhs-app .xhs-noti-text strong { color: var(--xhs-ink); }
+  #phone-screen #xhs-app .xhs-noti-meta { color: var(--xhs-mut); }
+  #phone-screen #xhs-app .xhs-noti-kind-label { background: #F3F1F8; color: #7a6a9a; }
+  #phone-screen #xhs-app .xhs-noti-kind { border-color: #FFFFFF; box-shadow: none; }
+  #phone-screen #xhs-app .xhs-noti-kind-like { background: #c4788e; }
+  #phone-screen #xhs-app .xhs-noti-kind-comment { background: #b58a5e; }
+  #phone-screen #xhs-app .xhs-noti-kind-follow { background: #6fa393; }
+  #phone-screen #xhs-app .xhs-noti-kind-dm { background: #8b7bb8; }
+  #phone-screen #xhs-app .xhs-noti-kind-post { background: #6f93b8; }
+  #phone-screen #xhs-app .xhs-noti-kind-system { background: #8a909c; }
+  #phone-screen #xhs-app .xhs-noti-item.unread .xhs-noti-meta::after { background: var(--xhs-accent); }
+  #phone-screen #xhs-app .xhs-noti-arrow { color: #b9bfc9; }
+  #phone-screen #xhs-app .xhs-noti-item.unread .xhs-noti-arrow { color: var(--xhs-accent); }
+  /* 顶栏「全部已读」：还原为文字按钮，不套 34px 方键 */
+  #phone-screen #xhs-app .xhs-noti-readall {
+    width: auto !important;
+    min-width: 64px;
+    height: auto !important;
+    min-height: 0;
+    padding: 4px 6px;
+    border: 0 !important;
+    border-radius: 8px;
+    background-color: transparent !important;
+    box-shadow: none;
+    color: var(--xhs-accent) !important;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  #phone-screen #xhs-app .xhs-noti-readall:hover { background-color: var(--xhs-accent-bg) !important; }
+  #phone-screen #xhs-app .xhs-empty-t { color: var(--xhs-ink); }
+  #phone-screen #xhs-app .xhs-empty-d { color: var(--xhs-mut); }
+  #phone-screen #xhs-app .xhs-empty-ic { background-color: #F5F6F8; color: #b4bac4; }
+
+  /* --- 10.7 私信列表：28px 对齐的扁平列表 + 丁香灰分段 chip --- */
+  #phone-screen #xhs-app .dm-type-tabs {
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 14px 28px 10px;
+    background-color: rgba(255, 255, 255, .94) !important;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border-bottom: 0 !important;
+  }
+  #phone-screen #xhs-app .dm-type-btn {
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--xhs-ink-2);
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    transition: background-color .18s ease, color .18s ease;
+  }
+  #phone-screen #xhs-app .dm-type-btn:hover { background-color: var(--xhs-hover); color: var(--xhs-ink); }
+  #phone-screen #xhs-app .dm-type-btn.active {
+    background-color: var(--xhs-accent-bg);
+    color: var(--xhs-accent);
+    font-weight: 600;
+  }
+  #phone-screen #xhs-app .dm-list-item {
+    padding: 14px 28px !important;
+    background-color: transparent !important;
+    border-bottom: 1px solid var(--xhs-hair) !important;
+    transition: background-color .15s ease;
+  }
+  #phone-screen #xhs-app .dm-list-item:hover { background-color: var(--xhs-hover) !important; }
+  #phone-screen #xhs-app .dm-avatar { width: 44px; height: 44px; margin-right: 14px; }
+  #phone-screen #xhs-app .dm-name { color: var(--xhs-ink) !important; font-weight: 600; font-size: 14.5px; }
+  #phone-screen #xhs-app .dm-handle,
+  #phone-screen #xhs-app .dm-date { color: var(--xhs-mut) !important; font-size: 12.5px; }
+  #phone-screen #xhs-app .dm-preview { color: var(--xhs-ink-2) !important; font-size: 13px; }
+  #phone-screen #xhs-app .dm-preview.unread { color: var(--xhs-ink) !important; font-weight: 600; }
+  #phone-screen #xhs-app .dm-business-tag { background: #F3F1F8; color: #7a6a9a; border-radius: 6px; }
+
+  /* --- 10.8 私信详情：居中 880 聊天列 --- */
+  #phone-screen #xhs-app #xhsDMDetailContent {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+  #phone-screen #xhs-app #xhsDMDetailContent > * {
+    width: calc(100% - 56px);
+    max-width: 880px;
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+  }
+  #phone-screen #xhs-app #xhsDMDetailContent > .dm-bubble-row { padding: 0 2px !important; }
+  #phone-screen #xhs-app #xhsDMDetailContent > .dm-source-card,
+  #phone-screen #xhs-app #xhsDMDetailContent > .dm-biz-card {
+    width: calc(100% - 56px) !important;
+    background-color: var(--xhs-accent-bg) !important;
+    border: 1px solid #F0DDE3 !important;
+    border-radius: 12px !important;
+    box-shadow: none;
+    margin-top: 4px;
+    margin-bottom: 14px;
+  }
+  #phone-screen #xhs-app .dm-biz-title,
+  #phone-screen #xhs-app .dm-source-head,
+  #phone-screen #xhs-app .dm-source-open { color: var(--xhs-accent) !important; }
+  #phone-screen #xhs-app .dm-source-text { color: #444; }
+  #phone-screen #xhs-app .dm-biz-card > div:not(.dm-biz-title) span { color: var(--xhs-mut); }
+  #phone-screen #xhs-app .dm-source-tag { color: var(--xhs-accent); }
+  #phone-screen #xhs-app #xhsDMDetailView .dm-bubble-wrap { max-width: 74%; }
+  #phone-screen #xhs-app #xhsDMDetailView .dm-bubble {
+    max-width: 100%;
+    padding: 10px 14px;
+    font-size: 14.5px;
+    line-height: 1.55;
+    border-radius: 16px;
+  }
+  #phone-screen #xhs-app #xhsDMDetailView .dm-bubble.received {
+    background-color: #F3F4F6;
+    color: #2b2f36;
+    border-radius: 16px 16px 16px 4px;
+    box-shadow: none;
+  }
+  #phone-screen #xhs-app #xhsDMDetailView .dm-bubble.sent {
+    background-color: var(--xhs-accent);
+    color: #FFFFFF;
+    border-radius: 16px 16px 4px 16px;
+  }
+  #phone-screen #xhs-app #xhsDMDetailView .dm-loading-bubble { background-color: #F3F4F6; }
+  #phone-screen #xhs-app #xhsDMDetailView .dm-bottom-bar {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%);
+    width: min(880px, calc(100% - 56px)) !important;
+    background-color: rgba(255, 255, 255, .96) !important;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--xhs-line) !important;
+    padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 10px;
+  }
+  #phone-screen #xhs-app #xhsDMDetailView .dm-quick-bar {
+    left: 50% !important;
+    right: auto !important;
+    bottom: 62px !important;
+    transform: translateX(-50%);
+    width: min(880px, calc(100% - 56px)) !important;
+    background-color: rgba(255, 255, 255, .94) !important;
+    border-top: 1px solid var(--xhs-hair) !important;
+    padding: 8px 0;
+    gap: 8px;
+  }
+  #phone-screen #xhs-app .dm-quick-btn {
+    padding: 6px 13px;
+    border: 1px solid #F0DDE3;
+    border-radius: 999px;
+    background-color: var(--xhs-accent-bg);
+    color: var(--xhs-accent);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  #phone-screen #xhs-app .dm-btn-plus {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background-color: #F6F7F9;
+    border: 1px solid var(--xhs-line);
+    color: #4b4f58;
+    font-size: 19px;
+  }
+  #phone-screen #xhs-app .dm-input {
+    height: 40px;
+    padding: 0 16px;
+    background-color: #F6F7F9 !important;
+    border: 1px solid var(--xhs-line);
+    border-radius: 999px;
+    color: var(--xhs-ink) !important;
+    font-size: 14px;
+    outline: none;
+  }
+  #phone-screen #xhs-app .dm-input:focus { background-color: #FFFFFF !important; border-color: #d9dce2; }
+  #phone-screen #xhs-app .dm-input::placeholder { color: var(--xhs-mut); }
+  #phone-screen #xhs-app .dm-btn-send {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background-color: var(--xhs-accent) !important;
+    color: #FFFFFF !important;
+    box-shadow: none;
+    font-size: 17px;
+  }
+  #phone-screen #xhs-app .dm-btn-send:hover { opacity: .9; }
+  #phone-screen #xhs-app .dm-btn-send:active { transform: scale(.95); background-color: #7d5663 !important; }
+
+  /* --- 10.9 个人主页 / 发布人主页：圆角封面 + 墨色资料 + 下划线 tab --- */
+  #phone-screen #xhs-app #xhsMeView .xhs-profile-header,
+  #phone-screen #xhs-app #xhsCharacterProfileView .xhs-profile-header {
+    height: 184px !important;
+    margin: 22px 28px 0;
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  #phone-screen #xhs-app .xhs-profile-top-actions { margin-top: -54px !important; padding: 0 8px 8px !important; }
+  #phone-screen #xhs-app .xhs-profile-avatar {
+    width: 96px;
+    height: 96px;
+    border: 4px solid #FFFFFF !important;
+    box-shadow: 0 8px 20px rgba(17, 24, 39, .12);
+    border-radius: 26px !important;
+  }
+  #phone-screen #xhs-app .xhs-edit-profile-btn {
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #4b5059;
+    background-color: #FFFFFF;
+    border: 1px solid var(--xhs-line);
+    border-radius: 9999px;
+    transform: translateY(15px);
+    transition: background-color .18s ease, border-color .18s ease;
+  }
+  #phone-screen #xhs-app .xhs-edit-profile-btn:hover { background-color: var(--xhs-hover); border-color: #E3E6EB; }
+  #phone-screen #xhs-app .xhs-profile-info h3 { color: var(--xhs-ink); font-weight: 700; }
+  #phone-screen #xhs-app .xhs-profile-info p { color: var(--xhs-ink-2); font-size: 14px; }
+  #phone-screen #xhs-app .xhs-profile-stats { gap: 24px; }
+  #phone-screen #xhs-app .xhs-profile-stat-item strong { color: var(--xhs-ink); }
+  #phone-screen #xhs-app .xhs-profile-stat-item span { color: var(--xhs-ink-2); font-size: 13px; }
+  #phone-screen #xhs-app .xhs-profile-tabs {
+    margin-top: 6px;
+    margin-bottom: 4px;
+    padding: 0;
+    gap: 4px;
+    background: transparent;
+    border-bottom: 1px solid var(--xhs-line);
+  }
+  #phone-screen #xhs-app .xhs-profile-tab {
+    flex: 0 0 auto;
+    padding: 12px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--xhs-ink-2);
+    background: transparent;
+    border-radius: 0;
+  }
+  #phone-screen #xhs-app .xhs-profile-tab:hover { color: var(--xhs-ink); background: transparent; box-shadow: none; }
+  #phone-screen #xhs-app .xhs-profile-tab.active {
+    color: var(--xhs-ink) !important;
+    font-weight: 600;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  #phone-screen #xhs-app .xhs-profile-tab.active::after {
+    display: block !important;
+    width: 28px;
+    height: 2px;
+    bottom: -1px;
+    border-radius: 2px;
+    background: var(--xhs-accent) !important;
+  }
+  #phone-screen #xhs-app .xhs-profile-source {
+    align-items: center;
+    padding: 10px 14px;
+    border: 1px solid #F0DDE3;
+    border-radius: 10px;
+    background: var(--xhs-accent-bg);
+    color: var(--xhs-accent);
+    font-size: 12.5px;
+  }
+
+  /* --- 10.10 弹窗：沿用桌面模态的丁香紫 + 发丝 ---- */
+  #phone-screen #xhs-app .modal { background: rgba(24, 26, 34, .42) !important; }
+  #phone-screen #xhs-app .modal-content {
+    background-color: var(--base-lilac) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 24px 60px rgba(24, 26, 34, .28), inset 1px 1px 0 rgba(255, 255, 255, .8);
+    color: var(--text-main-lilac);
+  }
+  #phone-screen #xhs-app .modal-title { color: var(--text-main-lilac) !important; font-weight: 700; }
+  #phone-screen #xhs-app .modal-input,
+  #phone-screen #xhs-app .modal-textarea {
+    border: 0 !important;
+    border-radius: 12px !important;
+    background-color: var(--base-lilac) !important;
+    color: var(--text-main-lilac) !important;
+    box-shadow: inset 3px 3px 7px var(--shadow-dark-lilac), inset -3px -3px 7px var(--shadow-light-lilac);
+  }
+  #phone-screen #xhs-app .modal-btn { border-radius: 12px !important; font-weight: 600; }
+  #phone-screen #xhs-app .modal-btn-cancel {
+    background-color: var(--base-lilac) !important;
+    color: var(--text-main-lilac) !important;
+    box-shadow: inset 3px 3px 6px var(--shadow-dark-lilac), inset -3px -3px 6px var(--shadow-light-lilac);
+  }
+  #phone-screen #xhs-app .modal-btn-confirm {
+    background-color: var(--daon-cream) !important;
+    color: var(--daon-accent-ink) !important;
+    box-shadow: inset 3px 3px 6px #e3d9c0, inset -3px -3px 6px #ffffff;
+  }
+
+  /* --- 10.11 夜间模式：与主工作台同一套近黑底 / 深灰卡 --- */
+  #phone-screen.dark-mode #xhs-app {
+    --xhs-ink: #e8e9ec;
+    --xhs-ink-2: #a9adb5;
+    --xhs-mut: #7e838d;
+    --xhs-line: #33343a;
+    --xhs-hair: #2a2b30;
+    --xhs-accent: #C9A1B0;
+    --xhs-accent-bg: rgba(143, 100, 114, .2);
+    --xhs-hover: #26272b;
+    --xhs-card: #232428;
+    background: #1c1c1e !important;
+  }
+  #phone-screen.dark-mode #xhs-app .xhs-bottom-nav {
+    background-color: #1c1c1e !important;
+    border-right-color: var(--xhs-line) !important;
+  }
+  #phone-screen.dark-mode #xhs-app .xhs-tab { color: #8e939d; }
+  #phone-screen.dark-mode #xhs-app .xhs-tab:hover { background-color: #26272b; color: #d5d7dc; }
+  #phone-screen.dark-mode #xhs-app .xhs-tab.active { background-color: var(--xhs-accent-bg); color: var(--xhs-accent) !important; }
+  #phone-screen.dark-mode #xhs-app .xhs-bottom-nav .xhs-tab.has-unread::after { background: var(--xhs-accent); box-shadow: 0 0 0 2px #1c1c1e; }
+  #phone-screen.dark-mode #xhs-app .nav-bar,
+  #phone-screen.dark-mode #xhs-app #xhsTopNavBar,
+  #phone-screen.dark-mode #xhs-app #xhsMessagesView > .nav-bar.xhs-nav-bar,
+  #phone-screen.dark-mode #xhs-app #xhsDMDetailView > .nav-bar,
+  #phone-screen.dark-mode #xhs-app .dm-type-tabs {
+    background-color: rgba(28, 28, 30, .94) !important;
+    border-bottom-color: var(--xhs-line) !important;
+  }
+  #phone-screen.dark-mode #xhs-app .nav-btn {
+    background-color: #26272b !important;
+    border-color: #36373d;
+    color: #c9ccd3;
+  }
+  #phone-screen.dark-mode #xhs-app .nav-btn:hover { background-color: #2e2f34 !important; color: #fff; }
+  #phone-screen.dark-mode #xhs-app .nav-right-actions .nav-btn i { color: #c9ccd3 !important; }
+  #phone-screen.dark-mode #xhs-app .post-avatar,
+  #phone-screen.dark-mode #xhs-app .xhs-profile-avatar,
+  #phone-screen.dark-mode #xhs-app .dm-avatar,
+  #phone-screen.dark-mode #xhs-app #dmDetailHeaderAvatar,
+  #phone-screen.dark-mode #xhs-app .nav-btn#xhsDmAvatar,
+  #phone-screen.dark-mode #xhs-app .nav-btn#xhsNavAvatar,
+  #phone-screen.dark-mode #xhs-app .reply-bar-avatar {
+    background-color: #5f6b80 !important;
+  }
+  #phone-screen.dark-mode #xhs-app .xhs-timeline-container > .post-item,
+  #phone-screen.dark-mode #xhs-app #xhsProfileTimeline > .post-item,
+  #phone-screen.dark-mode #xhs-app #charProfileTimeline > .post-item,
+  #phone-screen.dark-mode #xhs-app .xhs-detail-main-post,
+  #phone-screen.dark-mode #xhs-app .trend-item,
+  #phone-screen.dark-mode #xhs-app .featured-trend-item,
+  #phone-screen.dark-mode #xhs-app #xhsNotificationsView > .xhs-noti-item {
+    background-color: var(--xhs-card) !important;
+    border-color: var(--xhs-line) !important;
+    box-shadow: none !important;
+  }
+  #phone-screen.dark-mode #xhs-app .xhs-timeline-container > .post-item:hover,
+  #phone-screen.dark-mode #xhs-app #xhsProfileTimeline > .post-item:hover,
+  #phone-screen.dark-mode #xhs-app #charProfileTimeline > .post-item:hover,
+  #phone-screen.dark-mode #xhs-app .trend-item:hover {
+    background-color: #282a2f !important;
+    border-color: #3a3b42 !important;
+    box-shadow: none !important;
+  }
+  #phone-screen.dark-mode #xhs-app .xhs-timeline-container > .post-item.post-world-event,
+  #phone-screen.dark-mode #xhs-app #xhsProfileTimeline > .post-item.post-world-event,
+  #phone-screen.dark-mode #xhs-app #charProfileTimeline > .post-item.post-world-event {
+    background-color: #2a2226 !important;
+    background-image: linear-gradient(90deg, #3a2229 0%, #2a2326 100%) !important;
+    border-color: #57313e !important;
+    border-left-color: #ff7f95 !important;
+  }
+  #phone-screen.dark-mode #xhs-app #xhsNotificationsView > .xhs-noti-item.unread {
+    background-color: #2a2327 !important;
+    border-color: #46313a !important;
+  }
+  #phone-screen.dark-mode #xhs-app .post-text,
+  #phone-screen.dark-mode #xhs-app .xhs-noti-text,
+  #phone-screen.dark-mode #xhs-app .xhs-noti-text strong,
+  #phone-screen.dark-mode #xhs-app .comment-thread-item .post-text,
+  #phone-screen.dark-mode #xhs-app .trend-keyword {
+    color: #dfe1e6 !important;
+  }
+  #phone-screen.dark-mode #xhs-app .dm-type-btn.active { background-color: var(--xhs-accent-bg); color: var(--xhs-accent); }
+  #phone-screen.dark-mode #xhs-app .dm-list-item:hover { background-color: var(--xhs-hover) !important; }
+  #phone-screen.dark-mode #xhs-app .dm-name,
+  #phone-screen.dark-mode #xhs-app .xhs-profile-info h3,
+  #phone-screen.dark-mode #xhs-app .xhs-profile-stat-item strong { color: #e8e9ec !important; }
+  #phone-screen.dark-mode #xhs-app .dm-preview,
+  #phone-screen.dark-mode #xhs-app .xhs-profile-info p,
+  #phone-screen.dark-mode #xhs-app .xhs-profile-stat-item span { color: #a9adb5 !important; }
+  #phone-screen.dark-mode #xhs-app #xhsDMDetailView .dm-bubble.received { background-color: #2b2c31; color: #e4e6ea; }
+  #phone-screen.dark-mode #xhs-app #xhsDMDetailView .dm-bubble.sent { background-color: var(--xhs-accent); color: #1c1c1e; }
+  #phone-screen.dark-mode #xhs-app #xhsDMDetailView .dm-bottom-bar,
+  #phone-screen.dark-mode #xhs-app #xhsDMDetailView .dm-quick-bar,
+  #phone-screen.dark-mode #xhs-app .bottom-reply-bar,
+  #phone-screen.dark-mode #xhs-app #xhsDetailView .bottom-reply-bar {
+    background-color: rgba(28, 28, 30, .95) !important;
+    border-top-color: var(--xhs-line) !important;
+  }
+  #phone-screen.dark-mode #xhs-app .dm-input,
+  #phone-screen.dark-mode #xhs-app .reply-bar-input {
+    background-color: #26272b !important;
+    border-color: #36373d !important;
+    color: #e8e9ec;
+  }
+  #phone-screen.dark-mode #xhs-app .dm-btn-plus { background-color: #26272b; border-color: #36373d; color: #c9ccd3; }
+  #phone-screen.dark-mode #xhs-app .dm-btn-send { background-color: var(--xhs-accent) !important; color: #1c1c1e !important; }
+  #phone-screen.dark-mode #xhs-app #xhsDMDetailContent > .dm-source-card,
+  #phone-screen.dark-mode #xhs-app #xhsDMDetailContent > .dm-biz-card,
+  #phone-screen.dark-mode #xhs-app .xhs-profile-source {
+    background-color: #292429 !important;
+    border-color: #46313a !important;
+  }
+  #phone-screen.dark-mode #xhs-app .dm-source-text { color: #c9ccd3 !important; }
+  #phone-screen.dark-mode #xhs-app .xhs-profile-tabs { border-bottom-color: var(--xhs-line); }
+  #phone-screen.dark-mode #xhs-app .xhs-edit-profile-btn { background-color: #26272b; border-color: #36373d; color: #d5d7dc; }
+  #phone-screen.dark-mode #xhs-app .xhs-profile-avatar { border-color: #1c1c1e !important; }
+  #phone-screen.dark-mode #xhs-app .comment-badge-first { background: #2e2f34; color: #9da2ab; }
+  #phone-screen.dark-mode #xhs-app .post-tag { color: var(--xhs-accent) !important; }
+  #phone-screen.dark-mode #xhs-app #newPostFab { background-color: #26272b; border-color: #36373d; box-shadow: none; }
+  #phone-screen.dark-mode #xhs-app .xhs-empty-ic { background-color: #26272b; color: #6c717b; }
+
+}
+
+/* ================================================================== */
+/* == END OF FILE                                                  == */
+/* 维护备注：                                                         */
+/* 1. 列宽只改变量：改 --dao-list / --dao-thread，不要写死 320 / 720。   */
+/* 2. 新增规则必须排在 desktop.css 与 polish.css 之后，否则 62px 顶栏、 */
+/*    900px 居中输入区会把双栏顶回单栏。                                */
+/* 3. 双栏靠 :has()，改 .screen 的显隐实现前请先跑 1024 / 1400 两档回归。*/
+/* ================================================================== */

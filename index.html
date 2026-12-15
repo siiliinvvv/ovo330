@@ -2,42 +2,127 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>EPhone</title>
-  <link rel="stylesheet" href="style.css">
+  <script>
+  /* v2.9.6：iOS 主屏（standalone）双指缩放会放大整页，这里全局拦截手势缩放。
+     地图内部的缩放由 life-map-view.js 用 touch/wheel 自行实现，不受影响。 */
+  (function () {
+    function block(e) { if (e && e.preventDefault) e.preventDefault(); }
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) {
+      document.addEventListener(t, block, { passive: false });
+    });
+    // 双指触摸时阻止浏览器默认缩放（保留地图内部自定义缩放）
+    document.addEventListener('touchmove', function (e) {
+      if (e.touches && e.touches.length > 1) {
+        if (e.target && e.target.closest && e.target.closest('#lmv2-stage')) return; // 地图自己处理
+        e.preventDefault();
+      }
+    }, { passive: false });
+  })();
+  </script>
+  <link rel="stylesheet" href="style.css?v=20261211v284">
   <link rel="stylesheet" href="white-base.css?v=20261130">
   <link rel="stylesheet" href="clarity-fix.css?v=20261210c">
   <link rel="stylesheet" href="vendor/remixicon/remixicon.css?v=20261210b">
-  <link rel="stylesheet" href="xhs/xhs-app.css?v=20261210b">
-  <script src="img-fallback.js?v=20261210c"></script>
+  <link rel="stylesheet" href="xhs/xhs-app.css?v=20261215c">
+  <link rel="stylesheet" href="meituan/meituan.css?v=20261215a">
+  <script src="img-fallback.js?v=20261211b"></script>
   <!-- ovoii 开屏：字体与样式 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Gochi+Hand&family=Inter:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="splash.css">
-  <link rel="stylesheet" href="desktop.css?v=20261210f">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Gochi+Hand&family=Inter:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="splash.css?v=20261211v286">
+  <link rel="stylesheet" href="desktop.css?v=20261214f">
   <link rel="stylesheet" href="polish.css?v=20261210f">
+  <link rel="stylesheet" href="qq-profile.css?v=20261214b">
+  <link rel="stylesheet" href="qq-social.css?v=20261214c">
+  <style id="ephone-critical">
+    /* v2.9.0：样式兜底。style.css 有 498KB，一旦它没加载完（弱网、SW 缓存被清、
+       代理抽风），39 个 .screen 和所有 .modal 会按浏览器默认样式全部竖着排开，
+       看起来就是「界面错乱、旧页面叠在新页面上」。这里给最要命的两个默认值：
+       非当前界面一律不占位，弹窗默认关闭。与 style.css 等价，只是保证
+       「样式缺失时也不至于一团糟」；不加 !important，不和 JS 直接写
+       style.display 的弹窗冲突。 */
+    .screen:not(.active) { display: none; }
+    .modal { display: none; }
+  </style>
   <script>
   (function () {
       // 开屏硬超时：不依赖脚本执行结果，避免被外部资源拖慢
       window.ovoiiSplashDismissed = false;
+      var startedAt = Date.now();
+      function hideOverlay() {
+          var overlay = document.getElementById('loadingOverlay');
+          if (overlay) overlay.style.display = 'none';
+      }
       window.ovoiiDismissSplash = function () {
           if (window.ovoiiSplashDismissed) return;
           window.ovoiiSplashDismissed = true;
           var splash = document.getElementById('splash');
           if (splash) splash.classList.add('fade-out');
-          setTimeout(function () {
-              var overlay = document.getElementById('loadingOverlay');
-              if (overlay) overlay.style.display = 'none';
-          }, 220);
+          setTimeout(hideOverlay, 220);
       };
-      setTimeout(window.ovoiiDismissSplash, 2400);
+      /* v2.9.0：开屏「等应用就绪」的策略本身就制造了「长时间停在开屏」。
+         线上实测（4× CPU 降速）主屏标记 1.7s 就解析完了，但 DOMContentLoaded
+         要 9.1s、showScreen 要到 11.3s —— 旧逻辑一直等 appReady()，于是用户
+         盯着开屏十几秒。现在改成：主屏静态结构一出现（≈1s）就撤开屏，让真实
+         界面立刻可见；应用还没接管时顶部显示一条细进度条，接管后自动消失。
+         这样「看到界面」和「能点」就不再是同义词，也不会再长时间卡在开屏。 */
+      var HOLD_MIN = 700;    // 最少停留，保证开屏动画不闪一下就没
+      var HOLD_MAX = 4000;   // 再慢也要把界面交出去
+      var STRIP_MAX = 20000; // 进度条兜底隐藏，避免脚本异常时一直挂着
+      function appReady() {
+          return typeof window.showScreen === 'function' && typeof window.XHS === 'object';
+      }
+      function showBootStrip(on) {
+          var el = document.getElementById('ephone-boot-strip');
+          if (!on) { if (el && el.parentNode) el.parentNode.removeChild(el); return; }
+          if (el) return;
+          el = document.createElement('div');
+          el.id = 'ephone-boot-strip';
+          el.style.cssText = 'position:absolute;left:0;top:0;height:3px;width:34%;' +
+              'background:linear-gradient(90deg,#ff7a59,#ffb04a);border-radius:0 2px 2px 0;' +
+              'z-index:99999;pointer-events:none;transition:width 1.2s ease;';
+          var host = document.getElementById('phone-screen') || document.body;
+          host.appendChild(el);
+          requestAnimationFrame(function () { el.style.width = '78%'; });
+      }
+      function tick() {
+          var elapsed = Date.now() - startedAt;
+          // 主屏结构解析出来即可撤开屏（不再等 2MB 的 script.js 执行完）
+          var carved = !!document.getElementById('home-screen');
+          if ((carved && appReady() && elapsed >= HOLD_MIN) ||
+              (carved && elapsed >= 900) ||
+              elapsed >= HOLD_MAX) {
+              window.ovoiiDismissSplash();
+              showBootStrip(!appReady());
+              startWatch();
+              return true;
+          }
+          return false;
+      }
+      var iv = setInterval(function () { if (tick()) clearInterval(iv); }, 100);
+      function startWatch() {
+          var t0 = Date.now();
+          var w = setInterval(function () {
+              if (appReady() || Date.now() - t0 > STRIP_MAX) {
+                  showBootStrip(false);
+                  clearInterval(w);
+              }
+          }, 150);
+      }
+      window.addEventListener('load', function () {
+          setTimeout(function () {
+              if (!window.ovoiiSplashDismissed) { window.ovoiiDismissSplash(); showBootStrip(!appReady()); startWatch(); }
+          }, Math.max(0, HOLD_MIN - (Date.now() - startedAt)));
+      });
   })();
   </script>
-  <script src="splash.js" defer="defer"></script>
-  <!-- 同人论坛内嵌入口 -->
-  <link rel="stylesheet" href="fanqie-bridge.css?v=20261210a">
-  <script src="fanqie-bridge.js?v=20261210a" defer="defer"></script>
+  <script src="splash.js?v=20261211v286" defer="defer"></script>
+  <!-- 番茄小说独立界面 -->
+  <link rel="stylesheet" href="fanqie-bridge.css?v=20261211b">
+  <script src="fanqie-bridge.js?v=20261211b" defer="defer"></script>
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261130">
   <link rel="manifest" href="manifest.json?v=20261130">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -49,20 +134,58 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <script src="vendor/dexie.min.js?v=20261210b" defer></script>
   <script src="vendor/html2canvas.min.js?v=20261210b" defer></script>
-  <script src="vendor/pp.js?v=20261210b" defer></script>
+  <!-- v2.8.6：pp.js（X 社交应用，5.5MB 混淆代码）原来随页面一起解析执行，
+       把移动端首屏主线程堵住几十秒。现在点 X 图标时按需加载，见 lazy-apps.js。 -->
+  <script src="lazy-apps.js?v=20261211v286" defer></script>
   <script src="vendor/streamsaver.js?v=20261210b" defer></script>
   <script src="vendor/jszip.min.js?v=20261210b" defer></script>
-  <script src="vendor/browser-image-compression.js?v=20261210b"></script>
-  <script src="vendor/tone.js?v=20261210b"></script>
-  <script src="vendor/mammoth.browser.min.js?v=20261210b"></script>
-<script src="vendor/crypto-js.min.js?v=20261210b"></script>
-  <script src="script.js" defer="defer"></script>
+  <!-- v2.8.5：这 4 个库原来是同步脚本，会卡住 HTML 解析（慢网下 body 迟迟不出现，
+       开屏遮罩因此永远关不掉）。它们只在用户操作时才用到，改 defer 不影响任何调用。 -->
+  <script src="vendor/browser-image-compression.js?v=20261210b" defer></script>
+  <script src="vendor/tone.js?v=20261210b" defer></script>
+  <script src="vendor/mammoth.browser.min.js?v=20261210b" defer></script>
+  <script src="vendor/crypto-js.min.js?v=20261210b" defer></script>
+  <script src="script.js?v=20261211v286" defer="defer"></script>
+  <!-- 美团外卖：覆盖原黑市入口 openAuctionScreen()，必须在 script.js 之后加载 -->
+  <script src="meituan/meituan.js?v=20261215a" defer="defer"></script>
   <!-- 强制自动刷新：防浏览器/SW 缓存导致更新后仍是旧文件 -->
-  <script src="auto-refresh.js" defer="defer"></script>
-  <script src="xhs/xhs-bridge.js?v=20261210b" defer="defer"></script>
-  <script src="xhs/xhs-core.js?v=20261210b" defer="defer"></script>
+  <script src="auto-refresh.js?v=20261212v290" defer="defer"></script>
+  <script src="xhs/xhs-bridge.js?v=20261211v284" defer="defer"></script>
+  <script src="xhs/xhs-core.js?v=20261215c" defer="defer"></script>
   <!-- 空列表统一提示（图标 + 标题 + 说明） -->
-  <script src="empty-state.js?v=20261210a" defer="defer"></script>
+  <script src="empty-state.js?v=20261212v290" defer="defer"></script>
+  <!-- 绿江功能已下线：清理其遗留数据（一次性） -->
+  <script src="gr-cleanup.js?v=20261210a" defer="defer"></script>
+  <script src="iw-cleanup.js?v=20261214g" defer="defer"></script>
+  <!-- 消息界面微信式布局（好友 / 群聊 / 自定义分组 + 搜索 + 故事栏） -->
+  <script src="chat-group.js?v=20261215v2928" defer="defer"></script>
+  <!-- 未设置头像的角色：用名字第一个字当头像（白底黑字），替代境外图床的默认卡通脸 -->
+  <script src="avatar-initial.js?v=20261212v290" defer="defer"></script>
+  <!-- v2.9.1：全局操作反馈（Toast/忙碌态），必须晚于 xhs-bridge 才能覆盖它的 showToast -->
+  <script src="ui-feedback.js?v=20261212v292" defer="defer"></script>
+  <!-- v2.9.1：内置美化（Daon UI）开关，默认关闭 -->
+  <script src="theme-switcher.js?v=20261215d" defer="defer"></script>
+  <!-- v2.9.3：主页头像/组件图片上传修复（label 原生手势，避免 await 后 click 失效） -->
+  <script src="avatar-upload-fix.js?v=20261212v293" defer="defer"></script>
+  <!-- v2.9.4：内嵌世界地图数据（离线，保留兼容） -->
+  <script src="worldmap-data.js?v=20261212v294" defer="defer"></script>
+  <!-- v2.9.8：角色生活地图（现实时间过滤轨迹 + 人生事件进度条） -->
+  <!-- v2.9.9：角色生活地图（头像用角色自定义上传头像，活跃生活区放大） -->
+  <script src="life-map.js?v=20261212v299" defer="defer"></script>
+  <!-- v2.9.8：生活地图视图（按当前时刻过滤 + 事件进度，地图缩放固定） -->
+  <script src="life-map-view.js?v=20261212v299" defer="defer"></script>
+  <!-- v2.9.6：GitHub 云备份增强版（支持后台上传/下载） -->
+  <script src="qq-profile.js?v=20261214b" defer="defer"></script>
+  <!-- v2.9.13：GitHub 云备份增强版（支持后台上传/下载） -->
+  <script src="cloud-backup.js?v=20261214f" defer="defer"></script>
+  <!-- v2.9.13：QQ 动态门户 + 社区（AI 按角色生活环境生成小圈子） -->
+  <script src="qq-social.js?v=20261215a" defer="defer"></script>
+  <!-- v2.9.16：公告弹窗交互修复（透明遮罩不再拦截点击/滑动，倒计时后自动关闭） -->
+  <script src="notice-interaction-fix.js?v=20261214d" defer="defer"></script>
+  <!-- v2.9.22：NPC 管理「以角色为主」的人物关联视图（角色分组 / 关系图） -->
+  <script src="npc-relations.js?v=20261215e" defer="defer"></script>
+  <!-- v2.9.27：QQ 每个角色自定义「实际日期感应」开关（现实年月日 + 按出生年份算自己与“我”的年龄） -->
+  <script src="role-time-sense.js?v=20261215a" defer="defer"></script>
 </head>
 <body>
 <!-- ===== ovoii 开屏：手绘字体 + 心电图进度 ===== -->
@@ -160,16 +283,6 @@
                   <div class="desktop-app-icon" onclick="openRenderingRulesScreen()">
                     <div class="icon-bg-desktop"><img id="icon-img-renderer" src="assets/app-icons/renderer.png?v=20261130b" alt="渲染器"></div> <span class="label"data-lang-key="homeAppRenderer">渲染器</span>
                   </div>
-                  <div class="desktop-app-icon" onclick="openFanqieBoard()">
-                    <div class="icon-bg-desktop" style="display:flex; align-items:center; justify-content:center; background:#eef7f2;">
-                      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#7d9d8f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"></path>
-                        <line x1="16" y1="8" x2="2" y2="22"></line>
-                        <line x1="17.5" y1="15" x2="9" y2="15"></line>
-                      </svg>
-                    </div>
-                    <span class="label">同人论坛</span>
-                  </div>
                 </div>
               </div>
             </div>
@@ -200,27 +313,29 @@
 </div>
 
 <div class="desktop-app-icon" onclick="openAuctionScreen()">
-    <div class="icon-bg-desktop"> 
-        <img id="icon-img-auction" 
-             src="assets/app-icons/auction.png?v=20261130b" 
-             alt="黑市">
+    <div class="icon-bg-desktop" style="background:#ffd100; display:flex; align-items:center; justify-content:center;">
+        <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true">
+            <rect x="3" y="7" width="26" height="21" rx="5" fill="#fff" stroke="#e6b800" stroke-width="1.5"/>
+            <path d="M11 13c-2-3-1-7 3-7s5 3 4 6" fill="none" stroke="#3d2b00" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="11" cy="10" r="2.4" fill="#3d2b00"/>
+            <circle cx="20" cy="9" r="2.4" fill="#3d2b00"/>
+            <path d="M9 18h14v7H9z" fill="#ffcc00"/>
+            <text x="16" y="24" font-size="9" font-weight="700" text-anchor="middle" fill="#3d2b00">外卖</text>
+        </svg>
     </div>
-    <span class="label">黑市</span>
+    <span class="label">美团</span>
 </div>
-<div class="desktop-app-icon" onclick="openGreenRiverScreen()">
-    <div class="icon-bg-desktop"> 
-        <img id="icon-img-green-river" 
-             src="assets/app-icons/green_river.png?v=20261130b" 
-             alt="绿江">
+<div class="desktop-app-icon" onclick="openFanqieBoard()">
+    <div class="icon-bg-desktop" style="display:flex; align-items:center; justify-content:center; background:#eef7f2;">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#7d9d8f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"></path>
+            <line x1="16" y1="8" x2="2" y2="22"></line>
+            <line x1="17.5" y1="15" x2="9" y2="15"></line>
+        </svg>
     </div>
-    <span class="label">绿江</span>
+    <span class="label">番茄小说</span>
 </div>
-<div class="desktop-app-icon" onclick="openEmailApp()">
-    <div class="icon-bg-desktop"> 
-        <img id="icon-img-mail" src="assets/app-icons/mail.png?v=20261130b" alt="Mail">
-    </div>
-    <span class="label">邮箱</span>
-</div>
+<!-- 邮箱入口已移至 QQ 动态 → 社区下方的邮箱按钮；此处不再放置 App -->
             <!-- 未来可以在这里加更多 App -->
         </div>
     </div>
@@ -245,7 +360,7 @@
             </div> 
             <span class="small-widget-label" data-lang-key="homeAppWerewolf">狼人杀</span>
         </div>
-        <div class="small-widget" onclick="showScreen('x-social-screen')">
+        <div class="small-widget" onclick="openXSocialApp()">
             <div class="small-widget-icon-wrapper"> 
                 <img class="small-widget-img" id="icon-img-x" src="assets/app-icons/x.png?v=20261130b" alt="X"> 
             </div> 
@@ -1191,22 +1306,88 @@
         <div id="chat-list"> </div>
       </div>
       <div id="qzone-screen" class="chat-list-view">
-        <div class="qzone-header"> <span class="back-btn" id="qzone-back-btn">‹</span> <span data-lang-key="qzoneTitle">好友动态</span>
-          <div class="header-actions"> <span class="action-btn" id="qzone-more-actions-btn" title="更多操作">…</span> </div>
-        </div>
-        <div class="qzone-content">
-          <div class="qzone-profile-header">
-            <div id="qzone-banner-container" class="qzone-banner-container"> <img id="qzone-banner-img" src="assets/demo/photo-sea.svg" alt="背景"> <input type="file" id="qzone-banner-input" accept="image/*" hidden> </div>
-            <div class="qzone-user-info">
-              <div id="qzone-avatar-container" class="qzone-avatar-container"> <img id="qzone-avatar-img" src="assets/demo/avatar-b.svg" alt="头像"> <input type="file" id="qzone-avatar-input" accept="image/*" hidden> </div> <span id="qzone-nickname">{{user}}</span>
+        <!-- 动态门户：动态 / 社区 两个入口 -->
+        <div id="qq-social-hub" class="qq-soc-panel">
+          <div class="header">
+            <span class="back-btn" id="qq-social-hub-back">‹</span>
+            <span>动态</span>
+            <span class="action-btn" id="qq-social-hub-count"></span>
+          </div>
+          <div class="qq-soc-hub-body">
+            <div class="qq-soc-hub-intro">选择一个入口，看看大家都在聊什么</div>
+            <div class="qq-soc-entry" id="qq-social-to-feed">
+              <div class="qq-soc-entry-icon">📝</div>
+              <div class="qq-soc-entry-main">
+                <div class="qq-soc-entry-title">动态</div>
+                <div class="qq-soc-entry-desc">好友动态、说说与相册</div>
+              </div>
+              <div class="qq-soc-entry-arrow">›</div>
             </div>
+            <div class="qq-soc-entry qq-soc-entry-community" id="qq-social-to-community">
+              <div class="qq-soc-entry-icon">🏘️</div>
+              <div class="qq-soc-entry-main">
+                <div class="qq-soc-entry-title">社区</div>
+                <div class="qq-soc-entry-desc">校园墙 / 表白墙 / 二手群等小圈子，按角色生活环境生成</div>
+              </div>
+              <div class="qq-soc-entry-arrow">›</div>
+            </div>
+            <!-- 主屏邮箱入口已收纳到这里（社区按钮下方），原邮箱界面与逻辑不变 -->
+            <div class="qq-soc-entry qq-soc-entry-mail" id="qq-social-to-mail">
+              <div class="qq-soc-entry-icon"><img src="assets/app-icons/mail.png?v=20261130b" alt="" style="width:30px;height:30px;filter:grayscale(1);opacity:.78;"></div>
+              <div class="qq-soc-entry-main">
+                <div class="qq-soc-entry-title">邮箱</div>
+                <div class="qq-soc-entry-desc">收件箱、写信与邮件生成</div>
+              </div>
+              <div class="qq-soc-entry-arrow">›</div>
+            </div>
+            <div class="qq-soc-hub-role" id="qq-social-hub-role"></div>
           </div>
-          <div class="qzone-actions-bar">
-            <div class="action-item" id="create-shuoshuo-btn"><span data-lang-key="qzoneActionShuoshuo">说说</span></div>
-            <div class="action-item" id="create-post-btn"><span data-lang-key="qzoneActionPost">动态</span></div>
-            <div class="action-item" id="open-album-btn"><span data-lang-key="qzoneActionAlbum">相册</span></div>
+        </div>
+        <!-- 好友动态（原内容，id 全部保留，不改动原有逻辑） -->
+        <div id="qq-social-feed" class="qq-soc-panel" style="display:none;">
+          <div class="qzone-header"> <span class="back-btn" id="qzone-back-btn">‹</span> <span data-lang-key="qzoneTitle">好友动态</span>
+            <div class="header-actions"> <span class="action-btn" id="qzone-more-actions-btn" title="更多操作">…</span> </div>
           </div>
-          <div id="qzone-posts-list"></div>
+          <div class="qzone-content">
+            <div class="qzone-profile-header">
+              <div id="qzone-banner-container" class="qzone-banner-container"> <img id="qzone-banner-img" src="assets/demo/photo-sea.svg" alt="背景"> <input type="file" id="qzone-banner-input" accept="image/*" hidden> </div>
+              <div class="qzone-user-info">
+                <div id="qzone-avatar-container" class="qzone-avatar-container"> <img id="qzone-avatar-img" src="assets/demo/avatar-b.svg" alt="头像"> <input type="file" id="qzone-avatar-input" accept="image/*" hidden> </div> <span id="qzone-nickname">{{user}}</span>
+              </div>
+            </div>
+            <div class="qzone-actions-bar">
+              <div class="action-item" id="create-shuoshuo-btn"><span data-lang-key="qzoneActionShuoshuo">说说</span></div>
+              <div class="action-item" id="create-post-btn"><span data-lang-key="qzoneActionPost">动态</span></div>
+              <div class="action-item" id="open-album-btn"><span data-lang-key="qzoneActionAlbum">相册</span></div>
+            </div>
+            <div id="qzone-posts-list"></div>
+          </div>
+        </div>
+        <!-- 社区列表 -->
+        <div id="qq-social-community" class="qq-soc-panel" style="display:none;">
+          <div class="header">
+            <span class="back-btn" id="qq-community-back">‹</span>
+            <span>社区</span>
+          </div>
+          <div class="qq-com-scroll">
+            <button class="qq-com-gen-btn" id="qq-com-gen-btn" type="button">✨ AI 设计社区</button>
+            <div id="qq-community-roles" class="qq-com-roles"></div>
+            <div class="qq-com-tip">根据角色生活环境设计的小范围交际场景</div>
+            <div id="qq-community-grid" class="qq-com-grid"></div>
+          </div>
+        </div>
+        <!-- 社区详情 -->
+        <div id="qq-social-detail" class="qq-soc-panel" style="display:none;">
+          <div class="header">
+            <span class="back-btn" id="qq-com-detail-back">‹</span>
+            <span id="qq-com-detail-title">社区</span>
+          </div>
+          <div class="qq-com-detail-meta" id="qq-com-detail-meta"></div>
+          <div id="qq-com-posts" class="qq-com-posts"></div>
+          <div class="qq-com-compose">
+            <textarea id="qq-com-post-input" placeholder="说点什么，Ctrl+Enter 发布…"></textarea>
+            <button id="qq-com-post-publish" type="button">发布</button>
+          </div>
         </div>
       </div>
       <div id="favorites-view" class="chat-list-view">
@@ -1215,22 +1396,65 @@
         <div id="favorites-list" class="list-container"> </div>
         <div id="favorites-action-bar" style="display: none;"> <button id="favorites-delete-selected-btn" class="action-bar-btn">删除 (0)</button> </div>
       </div>
-      <div id="memories-view" class="chat-list-view">
+      <!-- 回忆板块已与收藏合并，入口已移除；保留空壳节点仅为兼容混淆脚本里的 id 引用 -->
+      <div id="memories-view" class="chat-list-view" style="display:none" aria-hidden="true">
         <div class="header"> <span class="back-btn" id="memories-back-btn">‹</span> <span>我们的回忆</span> <span class="action-btn" id="add-countdown-btn">+</span> </div>
         <div id="memories-list" class="list-container" style="padding: 15px; display: flex; flex-direction: column; gap: 15px;"> </div>
       </div>
-      <div id="npc-list-view" class="chat-list-view">
-        <div class="header"> <span class="back-btn" id="npc-list-back-btn">‹</span> <span>NPC 列表</span>
-          <div class="header-actions"> <span class="action-btn" id="add-npc-btn">+</span> </div>
+      <!-- QQ「主页」：本人资料 + 人设切换 + NPC 管理（原 NPC 入口已收纳在此） -->
+      <div id="npc-list-view" class="chat-list-view qq-home-view">
+        <div class="header"> <span class="back-btn" id="npc-list-back-btn">‹</span> <span>主页</span>
+          <div class="header-actions">
+            <span class="action-btn" id="qq-home-edit-btn" title="编辑我的资料">✎</span>
+            <span class="action-btn" id="add-npc-btn" title="添加 NPC">+</span>
+          </div>
         </div>
-        <div id="npc-list" class="list-container" style="padding: 0;"> </div>
+        <div class="qq-home-scroll">
+          <section class="qq-home-hero">
+            <div class="qq-home-cover"></div>
+            <div class="qq-home-avatar-wrap">
+              <div id="qq-home-avatar" class="qq-home-avatar" title="点击更换头像"></div>
+              <input type="file" id="qq-home-avatar-input" accept="image/*" hidden>
+            </div>
+            <div class="qq-home-meta">
+              <h2 id="qq-home-name">我</h2>
+              <div id="qq-home-tags" class="qq-home-tags"></div>
+              <p id="qq-home-persona" class="qq-home-persona"></p>
+            </div>
+          </section>
+          <div class="qq-home-tabs">
+            <div class="qq-home-tab active" data-qq-home-tab="profile">我的资料</div>
+            <div class="qq-home-tab" data-qq-home-tab="npc">NPC 管理</div>
+          </div>
+          <section id="qq-home-profile-panel" class="qq-home-panel active">
+            <div class="qq-home-card">
+              <div class="qq-home-card-title">基本信息 <span class="qq-home-card-hint">点击「编辑」可修改</span></div>
+              <div class="qq-home-info-grid">
+                <div class="qq-home-info-item"><span>名称</span><b id="qq-home-info-name">—</b></div>
+                <div class="qq-home-info-item"><span>性别</span><b id="qq-home-info-gender">—</b></div>
+                <div class="qq-home-info-item"><span>年龄</span><b id="qq-home-info-age">—</b></div>
+                <div class="qq-home-info-item"><span>职业</span><b id="qq-home-info-job">—</b></div>
+              </div>
+            </div>
+            <div class="qq-home-card">
+              <div class="qq-home-card-title">人设切换 <span class="qq-home-card-hint">不同身份可分别设定资料</span></div>
+              <div id="qq-home-persona-list" class="qq-home-persona-list"></div>
+              <button id="qq-home-add-persona-btn" class="qq-home-add-persona" type="button">＋ 新增人设</button>
+            </div>
+          </section>
+          <section id="qq-home-npc-panel" class="qq-home-panel">
+            <div class="qq-home-npc-head">管理 NPC 人设、分组与后台活动</div>
+            <div id="npc-list" class="list-container" style="padding: 0; overflow: visible;"> </div>
+          </section>
+        </div>
       </div>
       <div id="chat-list-bottom-nav">
         <div class="nav-item active" data-view="messages-view"> <span data-lang-key="navMessages">消息</span> </div>
         <div class="nav-item" data-view="qzone-screen"> <span data-lang-key="navQzone">动态</span> </div>
-        <div class="nav-item" data-view="memories-view"> <span data-lang-key="navMemories">回忆</span> </div>
+        <!-- 回忆入口已下线（与收藏合并）：节点保留但隐藏，混淆脚本会按 data-view 绑定点击 -->
+        <div class="nav-item" data-view="memories-view" style="display:none"> <span data-lang-key="navMemories">回忆</span> </div>
         <div class="nav-item" data-view="favorites-view"> <span data-lang-key="navFavorites">收藏</span> </div>
-        <div class="nav-item" data-view="npc-list-view"> <span data-lang-key="navNpcList">NPC</span> </div>
+        <div class="nav-item" data-view="npc-list-view"> <span>主页</span> </div>
       </div>
     </div>
     <div id="album-screen" class="screen">
@@ -1248,6 +1472,44 @@
         </div>
       </div>
     </div>
+    <!-- QQ 主页：本人资料 / 人设编辑弹窗 -->
+    <div id="qq-profile-modal" class="modal">
+      <div class="modal-content" style="max-height: 92%;">
+        <div class="modal-header">
+          <span id="qq-profile-modal-title">编辑我的资料</span>
+          <span class="action-btn" id="qq-profile-close-btn" style="cursor:pointer;">×</span>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label>我的头像</label>
+            <div class="avatar-upload">
+              <img id="qq-profile-avatar-preview" src="assets/demo/avatar-b.svg" alt="头像">
+              <button type="button" onclick="document.getElementById('qq-profile-avatar-input').click()">上传头像</button>
+              <input type="file" id="qq-profile-avatar-input" accept="image/*" hidden>
+            </div>
+          </div>
+          <div class="form-group"> <label for="qq-profile-label">人设名称（用于切换）</label> <input type="text" id="qq-profile-label" placeholder="例如：日常的我 / 工作模式"> </div>
+          <div class="form-group"> <label for="qq-profile-name">名称</label> <input type="text" id="qq-profile-name" placeholder="别人怎么称呼你"> </div>
+          <div class="form-group"> <label for="qq-profile-gender">性别</label>
+            <select id="qq-profile-gender">
+              <option value="">未设置</option>
+              <option value="男">男</option>
+              <option value="女">女</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+          <div class="form-group"> <label for="qq-profile-age">年龄</label> <input type="number" id="qq-profile-age" min="1" max="150" placeholder="例如：20"> </div>
+          <div class="form-group"> <label for="qq-profile-job">职业</label> <input type="text" id="qq-profile-job" placeholder="例如：自由插画师"> </div>
+          <div class="form-group"> <label for="qq-profile-persona">人设</label> <textarea id="qq-profile-persona" rows="5" placeholder="描述这个身份的性格、说话方式、背景…"></textarea> </div>
+        </div>
+        <div class="modal-footer">
+          <button class="cancel" id="qq-profile-cancel-btn">取消</button>
+          <button class="save" id="qq-profile-delete-btn" style="background:#fff;color:#e64340;">删除人设</button>
+          <button class="save" id="qq-profile-save-btn">保存</button>
+        </div>
+      </div>
+    </div>
+
     <div id="npc-editor-modal" class="modal">
       <div class="modal-content" style="height: 80%;">
         <div class="modal-header"> <span id="npc-editor-title"data-lang-key="add">添加 NPC</span> </div>
@@ -1920,6 +2182,19 @@
     </div>
 <!-- ===== 小红书模块（自 03-OVOii 迁移） ===== -->
 <div id="xhs-app" class="screen">
+<!-- 世界事件档案：放在所有 .page 之外，详情页/任意子页都能打开 -->
+<div id="worldArchiveModal" class="modal">
+    <div class="modal-content" style="height: auto; max-height: 72%;">
+        <div class="modal-title" style="display:flex;justify-content:space-between;align-items:center;">
+            <span>世界事件档案</span>
+            <button class="nav-btn" style="padding:4px 8px;" onclick="closeWorldTopicArchive()">×</button>
+        </div>
+        <div id="worldArchiveList" class="we-archive-list"></div>
+        <div class="modal-buttons" style="margin-top: 12px;">
+            <button class="modal-btn modal-btn-confirm" onclick="closeWorldTopicArchive()">关闭</button>
+        </div>
+    </div>
+</div>
 <div id="xhsTrendDetailView" class="page">
     <div class="nav-bar">
         <button class="nav-btn" id="trendDetailBackBtn"><i class="ri-arrow-left-s-line"></i></button>
@@ -1958,8 +2233,8 @@
         <button class="nav-btn" id="refreshCharProfileBtn">
             <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/><path d="M22 4v4h-4"/></svg>
         </button>
-        <button class="nav-btn" onclick="openCharacterProfileSettings()">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <button class="nav-btn" onclick="dmCharacterFromProfile()" title="私信 TA">
+            <i class="ri-chat-1-line" style="font-size:22px;"></i>
         </button>
     </div>
 </div>
@@ -1988,6 +2263,8 @@
                     <span class="xhs-profile-stat-item"><strong id="charProfileFollowers">0</strong><span>关注者</span></span>
                 </div>
             </div>
+            <!-- 来源帖子提示：从发布人的哪条帖子点进来的 -->
+            <div class="xhs-profile-source" id="charProfileSource" style="display:none;"></div>
             <!-- Tab 切换 -->
             <div class="xhs-profile-tabs" id="charProfileTabs">
                 <div class="xhs-profile-tab active" data-tab="posts">帖子</div>
@@ -2012,20 +2289,24 @@
 
 <!-- 这是修改后的导航栏代码 -->
 <div class="nav-bar xhs-nav-bar" id="xhsTopNavBar">
-    <!-- 左侧头像按钮 (不变) -->
-    <div id="xhsNavAvatar" class="nav-btn" style="padding: 0; border-radius: 50%; width: 34px; height: 34px; background-size: cover; background-position: center;"></div>
+    <!-- 左侧头像按钮：点击打开侧边菜单（设置 / 世界事件 / 角色等） -->
+    <div id="xhsNavAvatar" class="nav-btn" title="更多设置" style="padding: 0; border-radius: 50%; width: 34px; height: 34px; background-size: cover; background-position: center;"></div>
 
-    <!-- 中间标题 (不变, 内部的刷新按钮已被移走) -->
-    <div class="nav-title" style="font-weight: 800;">小红书</div>
+    <!-- 中间标题：点击回到推荐首页并置顶 -->
+    <div class="nav-title" id="xhsNavTitle" title="回到首页" onclick="xhsTitleHome()" style="font-weight: 800; cursor: pointer;">小红书</div>
 
-    <!-- 右侧动作按钮 (核心修改) -->
+    <!-- 右侧动作按钮 -->
     <div class="nav-right-actions">
-        <!-- 刷新按钮现在在这里 -->
-        <button class="nav-btn" id="refreshXhsBtn" onclick="refreshXhsTimeline()">
+        <!-- 刷新按钮 -->
+        <button class="nav-btn" id="refreshXhsBtn" title="刷新内容" onclick="xhsTopRefresh(this)">
             <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/><path d="M22 4v4h-4"/></svg>
         </button>
-        <!-- 关闭按钮现在在这里 -->
-        <button class="nav-btn" onclick="goHome()">
+        <!-- 发布按钮：快速发新帖 -->
+        <button class="nav-btn" id="xhsPublishBtn" title="发布新帖" onclick="openNewPostModal()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        </button>
+        <!-- 关闭按钮 -->
+        <button class="nav-btn" title="关闭小红书" onclick="goHome()">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>
     </div>
@@ -2057,25 +2338,14 @@
     
     <!-- ↓↓↓ 请用这段新代码，完整替换旧的 #xhsSearchView 容器 ↓↓↓ -->
 <div class="xhs-content-view" id="xhsSearchView">
-    <!-- 1. 顶部搜索栏 -->
-    <div class="trends-header">
-        <div class="trends-header-avatar" id="trendsAvatar"></div>
-        <div class="trends-search-bar">
-            <svg viewBox="0 0 24 24"><g><path d="M10.25 3.75c-3.59 0-6.5 2.91-6.5 6.5s2.91 6.5 6.5 6.5c1.795 0 3.417-.727 4.596-1.904 1.178-1.177 1.904-2.801 1.904-4.596 0-3.59-2.91-6.5-6.5-6.5zm-8.5 6.5c0-4.694 3.806-8.5 8.5-8.5s8.5 3.806 8.5 8.5c0 1.986-.682 3.83-1.824 5.262l4.781 4.781-1.414 1.414-4.781-4.781c-1.432 1.142-3.276 1.824-5.262 1.824-4.694 0-8.5-3.806-8.5-8.5z"></path></g></svg>
-            <input type="text" placeholder="搜索">
-        </div>
-        <button class="trends-header-refresh" id="refreshTrendsBtn">
-            <svg viewBox="0 0 24 24"><g><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"></path></g></svg>
-        </button>
-    </div>
-
-    <!-- 2. 分类导航标签 -->
+    <!-- 顶部搜索框已移除：搜索页与主页共用同一条顶部导航栏，下面是分类标签 -->
+    <!-- 分类导航标签 -->
     <div class="trends-tabs">
-        <div class="trends-tab active">为你推荐</div>
-        <div class="trends-tab">当前趋势</div>
-        <div class="trends-tab">新闻</div>
-        <div class="trends-tab">体育</div>
-        <div class="trends-tab">娱乐</div>
+        <div class="trends-tab active" data-trend-tab="all" title="显示全部热搜" onclick="switchXhsTrendTab('all', this)">为你推荐</div>
+        <div class="trends-tab" data-trend-tab="trending" title="按热度从高到低排列" onclick="switchXhsTrendTab('trending', this)">当前趋势</div>
+        <div class="trends-tab" data-trend-tab="news" title="只看社会、民生、科技等新闻" onclick="switchXhsTrendTab('news', this)">新闻</div>
+        <div class="trends-tab" data-trend-tab="sports" title="只看体育赛事相关" onclick="switchXhsTrendTab('sports', this)">体育</div>
+        <div class="trends-tab" data-trend-tab="entertainment" title="只看娱乐、影视、综艺相关" onclick="switchXhsTrendTab('entertainment', this)">娱乐</div>
     </div>
 
     <!-- 3. 热搜列表容器 (内容由JS动态生成) -->
@@ -2160,14 +2430,17 @@
     <!-- 小红书私信列表页 (修改版：加入板块切换) -->
 <div class="xhs-content-view" id="xhsMessagesView">
     <!-- 顶部导航 -->
-    <div class="nav-bar xhs-nav-bar" style="background: rgba(255,255,255,0.98) !important; border-bottom: none !important;">
+    <div class="nav-bar xhs-nav-bar" style="border-bottom: none !important;">
         <!-- 用户头像(左) -->
         <div id="xhsDmAvatar" class="nav-btn" style="padding: 0; border-radius: 50%; width: 30px; height: 30px; background-size: cover; background-position: center;"></div>
         <!-- 标题 -->
         <div class="nav-title" style="font-weight: 800; font-size: 17px;">私信</div>
-        <!-- 右侧刷新按钮 -->
+        <!-- 右侧：新建商务合作 + 刷新 -->
         <div class="nav-right-actions">
-            <button class="nav-btn" onclick="generateXhsDMs(true)"> 
+            <button class="nav-btn" onclick="openXhsBusinessModal()" title="新建商务合作">
+                <i class="ri-briefcase-line" style="color: #000; font-size: 20px;"></i>
+            </button>
+            <button class="nav-btn" onclick="refreshXhsDMs()"> 
                 <i class="ri-refresh-line" style="color: #000; font-size: 20px;"></i>
             </button>
         </div>
@@ -2178,6 +2451,7 @@
         <div class="dm-type-tabs">
             <div class="dm-type-btn active" onclick="switchDMTypeTab('stranger')">陌生人</div>
             <div class="dm-type-btn" onclick="switchDMTypeTab('friend')">好友</div>
+            <div class="dm-type-btn" onclick="switchDMTypeTab('business')">商务合作</div>
         </div>
         
         <!-- 列表内容将动态渲染在这里 -->
@@ -2336,6 +2610,33 @@
             <span class="toggle-slider"></span>
         </label>
     </div>
+   <!-- ▼▼▼ 新增：世界事件运转开关 ▼▼▼ -->
+    <div class="xhs-menu-item" style="display: flex; justify-content: space-between; align-items: center;">
+        <span>世界事件运转</span>
+        <label class="toggle-switch">
+            <input type="checkbox" id="xhsWorldEventToggle" onchange="toggleWorldEventEngine()">
+            <span class="toggle-slider"></span>
+        </label>
+    </div>
+   <!-- ▼▼▼ 新增：世界事件自动刷新间隔 ▼▼▼ -->
+    <div class="xhs-menu-item" style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+        <span class="xhs-interval-label" style="font-size: 13px; color: #555;">自动刷新间隔</span>
+        <select id="xhsWorldInterval" onchange="setWorldEventInterval(this.value)" style="flex: 0 0 auto; max-width: 120px; padding: 7px 10px; border-radius: 9px; border: 1px solid #e3e3e3; background: #fff; color: #333; font-size: 12px; outline: none;">
+            <option value="30">30 秒</option>
+            <option value="60">1 分钟</option>
+            <option value="120" selected>2 分钟</option>
+            <option value="300">5 分钟</option>
+            <option value="600">10 分钟</option>
+            <option value="900">15 分钟</option>
+        </select>
+    </div>
+   <!-- ▼▼▼ 世界运转：手动推进 / 重置 ▼▼▼ -->
+    <div class="xhs-menu-item" style="display: flex; gap: 10px; align-items: center; justify-content: space-between;">
+        <span style="font-size: 12px; color: #999; line-height: 1.5;">热点会自己发酵、反转、冷却<br>也可以手动推一步看看</span>
+        <button type="button" id="xhsWorldTickBtn" onclick="worldTickNow()" style="flex: 0 0 auto; padding: 7px 12px; border-radius: 16px; border: 1px solid #ff2442; background: #fff; color: #ff2442; font-size: 12px; font-weight: 600; transition: opacity .15s;">推进一次</button>
+    </div>
+    <div class="xhs-menu-item" onclick="openWorldTopicArchive()">世界事件档案</div>
+    <div class="xhs-menu-item" onclick="resetWorld()" style="color: #999; font-size: 13px;">清空世界热点</div>
 </div>
 
 </div>
@@ -2404,7 +2705,7 @@
     <!-- 3. 名字与副标题 -->
     <div style="display: flex; flex-direction: column; justify-content: center; min-width: 0;">
         <div id="dmDetailTitle" style="font-weight: 600; font-size: 16px; color: #111; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">用户名</div>
-        <div style="font-size: 11px; color: #8a8a8a; line-height: 1.2; margin-top: 2px;">私信</div>
+        <div id="dmDetailSubtitle" style="font-size: 11px; color: #8a8a8a; line-height: 1.2; margin-top: 2px;">私信</div>
     </div>
 
     <!-- 4. 占位符 -->
@@ -2416,6 +2717,9 @@
         <!-- 聊天气泡将在这里生成 -->
     </div>
     
+    <!-- 商务合作快捷回复（仅商务会话显示） -->
+    <div class="dm-quick-bar" id="dmQuickReplies" style="display:none;"></div>
+
     <!-- 底部输入栏 (图2样式) -->
     <div class="dm-bottom-bar">
         <!-- 左侧加号：触发接收消息 -->
@@ -2431,6 +2735,24 @@
             <i class="ri-arrow-up-line"></i>
         </div>
     </div>
+</div>
+
+<!-- 商务联系 / 合作：新建会话弹窗 -->
+<div id="xhsBusinessModal" class="modal">
+  <div class="modal-content xhs-business-modal-content">
+    <div class="modal-header" style="font-size:16px;font-weight:600;margin-bottom:14px;">新建商务合作</div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;">
+      <label style="font-size:13px;color:#666;">品牌 / 公司名称<input id="bizBrand" type="text" placeholder="例如：某某品牌" style="display:block;width:100%;margin-top:6px;padding:9px 12px;border:1px solid #e5e5e5;border-radius:8px;font-size:14px;box-sizing:border-box;"></label>
+      <label style="font-size:13px;color:#666;">合作类型<select id="bizType" style="display:block;width:100%;margin-top:6px;padding:9px 12px;border:1px solid #e5e5e5;border-radius:8px;font-size:14px;box-sizing:border-box;background:#fff;"><option>品牌推广</option><option>内容植入</option><option>联名合作</option><option>活动出席</option><option>其他合作</option></select></label>
+      <label style="font-size:13px;color:#666;">预算范围<input id="bizBudget" type="text" placeholder="例如：5k-1w" style="display:block;width:100%;margin-top:6px;padding:9px 12px;border:1px solid #e5e5e5;border-radius:8px;font-size:14px;box-sizing:border-box;"></label>
+      <label style="font-size:13px;color:#666;">联系方式<input id="bizContact" type="text" placeholder="微信 / 邮箱 / 电话" style="display:block;width:100%;margin-top:6px;padding:9px 12px;border:1px solid #e5e5e5;border-radius:8px;font-size:14px;box-sizing:border-box;"></label>
+      <label style="font-size:13px;color:#666;">补充说明<textarea id="bizNote" rows="3" placeholder="合作内容、排期、诉求等" style="display:block;width:100%;margin-top:6px;padding:9px 12px;border:1px solid #e5e5e5;border-radius:8px;font-size:14px;box-sizing:border-box;resize:vertical;"></textarea></label>
+    </div>
+    <div class="modal-footer" style="display:flex;gap:10px;margin-top:16px;">
+      <button class="cancel" onclick="closeXhsBusinessModal()" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:8px;background:#fff;font-size:14px;">取消</button>
+      <button class="save" onclick="submitXhsBusinessContact()" style="flex:1;padding:10px;border:0;border-radius:8px;background:#ff2442;color:#fff;font-size:14px;">创建会话</button>
+    </div>
+  </div>
 </div>
 </div>
 <!-- ===== 小红书模块结束 ===== -->
@@ -3196,7 +3518,7 @@
 <div id="auction-screen" class="screen" style="background-color: #121212; color: #e0e0e0;">
     <div class="header" style="background-color: #1c1c1e; color: #d4af37; border-bottom: 1px solid #333;">
     <span class="back-btn" onclick="showScreen('home-screen')" style="color: #d4af37;">‹</span>
-    <span>黑市拍卖</span>
+    <span>美团外卖</span>
     <div class="header-actions">
         <span class="action-btn" onclick="generateNewAuctionItem()">新拍品</span>
         <span class="action-btn" onclick="openInventoryModal()">📦 仓库</span>
@@ -3257,105 +3579,10 @@
     <div id="todo-list-container" class="list-container" style="padding: 15px;">
         </div>
 </div>
-<div id="green-river-screen" class="screen gr-theme">
-    <div class="gr-header">
-    <button class="gr-icon-btn" onclick="showScreen('home-screen')">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-    </button>
-    
-    <span class="gr-title">Green River</span>
-    
-    <div class="gr-header-actions">
-        <button class="gr-icon-btn" onclick="openAuthorManager()" title="作者管理">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-        </button>
-        <button class="gr-icon-btn" onclick="createNewStory()" title="新建作品">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-        </button>
-    </div>
-</div>
-    
-    <div class="gr-content-area">
-        <div class="gr-section-header">
-            <span class="gr-section-title">书架 Library</span>
-        </div>
-        <div id="gr-book-list" class="gr-grid-list">
-            </div>
-    </div>
-</div>
-
-<div id="gr-author-screen" class="screen gr-theme">
-    <div class="gr-header">
-        <button class="gr-icon-btn" onclick="showScreen('green-river-screen')">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <span class="gr-title">Authors</span>
-        <div class="gr-header-actions">
-            <button class="gr-icon-btn" onclick="addAuthor()">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            </button>
-        </div>
-    </div>
-    <div class="gr-content-area" id="gr-author-list"></div>
-</div>
-
-<div id="gr-reader-screen" class="screen gr-theme">
-    <div class="gr-header">
-        <button class="gr-icon-btn" onclick="showScreen('green-river-screen')">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <div style="display:flex; flex-direction:column; align-items:center;">
-             <span class="gr-title" id="gr-book-name-display" style="font-size:14px; opacity:0.7;">书名</span>
-             <span class="gr-title" id="gr-chapter-title-display" style="font-size:16px; font-weight:bold;">第一章</span>
-        </div>
-        <button class="gr-icon-btn" onclick="openStorySettings()" title="设定">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-        </button>
-    </div>
-
-    <div id="gr-sidebar-overlay" onclick="closeChapterList()"></div>
-    <div id="gr-chapter-sidebar">
-        <div class="gr-sidebar-header">
-            <span>目录 Contents</span>
-            <span id="gr-total-chapters" style="font-size:12px; color:#888;">共 0 章</span>
-        </div>
-        <div id="gr-chapter-list-content">
-            </div>
-    </div>
-    
-    <div class="gr-reader-content" id="gr-reader-content">
-        </div>
-
-    <div class="gr-control-panel">
-        <div id="gr-pagination-controls" style="display:flex; justify-content:space-between; align-items:center; width:100%;">
-            <button class="gr-text-btn" id="gr-prev-chapter-btn">上一章</button>
-            <button class="gr-icon-btn" id="gr-menu-btn" onclick="openChapterList()">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-            </button>
-            <button class="gr-text-btn" id="gr-next-chapter-btn">下一章</button>
-        </div>
-
-        <div id="gr-writing-controls" style="display:none; gap:10px; align-items:center; width:100%; margin-top:10px;">
-             <div class="gr-input-group" style="flex-grow:1;">
-                <input type="text" id="gr-direction-input" class="gr-input" placeholder="输入本章剧情走向 (例如：两人发生争吵)...">
-            </div>
-            <button id="gr-reroll-btn" class="gr-main-btn" style="background-color:#F4F4F5; color:#666; border:1px solid #ddd; padding: 10px;" title="重写本章">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-            </button>
-            <button id="gr-generate-btn" class="gr-main-btn">
-                
-                <svg id="gr-gen-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="22" y1="2" x2="11" y2="13"></line>
-                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                </svg>
-            </button>
-        </div>
-    </div>
-</div>
 <!-- 邮箱主界面 -->
 <div id="email-screen" class="screen mail-theme">
     <div class="mail-header">
-    <button class="mail-icon-btn" onclick="showScreen('home-screen')">
+    <button class="mail-icon-btn" onclick="typeof backFromEmail==='function'?backFromEmail():showScreen('home-screen')">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
         <span style="font-size: 16px; margin-left: -2px;">返回</span>
     </button>
@@ -4588,78 +4815,6 @@
             <button class="save" id="save-todo-btn">保存</button>
         </div>
     </div>
-</div>
-<div id="gr-settings-modal" class="modal">
-    <div class="modal-content" style="height: 85%; background-color: #FAFAF9;">
-        <div class="gr-header" style="background: transparent; padding: 15px;">
-            <span class="gr-title" style="color: #1B4F3E;">作品设定</span>
-        </div>
-        <div class="modal-body" style="padding: 0 20px;">
-            <div class="gr-form-group">
-                <label>书名</label>
-                <input type="text" id="gr-story-title" class="gr-input" placeholder="请输入书名">
-            </div>
-            <div class="gr-form-group">
-    <label>宏大世界观 / IF线设定 (Macro World View)</label>
-    <textarea id="gr-macro-world-view" class="gr-input" rows="3" placeholder="在此输入核心设定。例如：'民国军阀背景，Char是少帅，User是进步学生'，或者 'ABO设定，Char是Enigma'。此设定优先级最高。"></textarea>
-</div>
-            <div class="gr-form-group">
-                <label>指定作者 (文风)</label>
-                <select id="gr-author-select" class="gr-select"></select>
-            </div>
-
-            <div class="gr-form-group">
-                <label>登场角色 (Chat/NPC/群聊)</label>
-                <div class="gr-checkbox-list" id="gr-char-list"></div>
-            </div>
-
-            <div class="gr-form-group">
-                <label>世界观 (World Book)</label>
-                <div class="gr-checkbox-list" id="gr-worldbook-list"></div>
-            </div>
-            
-             <div class="gr-form-group">
-                <label>我的身份 (User Persona)</label>
-                <select id="gr-user-persona-select" class="gr-select">
-                     <option value="">使用默认</option>
-                </select>
-            </div>
-
-            <div class="gr-form-group">
-                <label>单次生成字数 (Token)</label>
-                <input type="number" id="gr-output-length" class="gr-input" value="500">
-            </div>
-             <div class="gr-form-group">
-                <label>上下文引用条数 (History)</label>
-                <input type="number" id="gr-context-limit" class="gr-input" value="20">
-            </div>
-        </div>
-        <div class="modal-footer" style="border-top: 1px solid #E5E5E5;">
-            <button class="cancel" id="gr-cancel-settings-btn" style="color: #666;">取消</button>
-            <button class="save" id="gr-save-story-btn" style="background: #1B4F3E; border: none;">开始创作</button>
-        </div>
-    </div>
-</div>
-<div id="gr-author-editor-modal" class="modal">
-  <div class="modal-content" style="height: auto;">
-    <div class="modal-header">
-      <span id="gr-author-editor-title">编辑作者</span>
-    </div>
-    <div class="modal-body">
-      <div class="form-group">
-        <label>作者名称</label>
-        <input type="text" id="gr-author-name-input" placeholder="例如：鲁迅风格">
-      </div>
-      <div class="form-group">
-        <label>文风描述</label>
-        <textarea id="gr-author-style-input" rows="5" placeholder="在此描述该作者的用词习惯、句式特点..."></textarea>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="cancel" onclick="document.getElementById('gr-author-editor-modal').classList.remove('visible')">取消</button>
-      <button class="save" id="gr-save-author-btn">保存</button>
-    </div>
-  </div>
 </div>
 <div id="nai-binding-modal" class="modal">
     <div class="modal-content" style="height: 70%;">

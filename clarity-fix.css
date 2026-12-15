@@ -83,11 +83,6 @@ html, body {
     background-color: #f7f7f7 !important;
 }
 
-/* 绿江：列表页 / 作者页 / 阅读器头部 */
-.gr-header {
-    background-color: #fafaf9 !important;
-}
-
 /* 邮箱：列表页与详情页头部 */
 .mail-header {
     background-color: #f2f2f7 !important;
@@ -123,10 +118,6 @@ html, body {
 #phone-screen.dark-mode #chat-input-area,
 #phone-screen.dark-mode #chat-list-bottom-nav {
     background-color: #191919 !important;
-}
-
-#phone-screen.dark-mode .gr-header {
-    background-color: #1b1b19 !important;
 }
 
 #phone-screen.dark-mode .mail-header,

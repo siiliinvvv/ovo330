@@ -1668,24 +1668,17 @@ async function generateXhsPostFromAI() {
 
 【【【第二层：导演指令 (你本次的核心创作任务)】】】
 1.  **【灵感来源】**: 你的帖子内容必须是对“聊天摘要”中某件事或某种情绪的**发散**或**延伸**。
-2.  **【内容要求】**: 帖子内容必须充满生活气息、口吻自然，并且严格符合你的人设。
-3.  **【【【创意模块铁律 (必须执行)】】】**:
-    *   **IF**: 你认为你将要发布的帖子内容，非常适合用一个简单的交互元素来增强表现力（例如，一个问题、一个需要选择的场景、一个隐藏的内心独白等）。
-    *   **THEN**: 你就**必须**为这条帖子**原创**一个简单的、与内容紧密相关的**HTML交互模块**。
-    *   **创意方向**: 这个模块可以是一个小投票、一个趣味问答、一个可展开的角色卡片等。
-    *   **技术要求**: HTML模块**必须**包含简单的交互功能，例如使用 \`<button onclick="alert(...)">\` 或 \`<details><summary>...\` 等。
+2.  **【内容要求】**: 帖子内容必须充满生活气息、口吻自然，并且严格符合你的人设。正文只写纯文本，不要输出任何 HTML 标签、按钮或投票/卡片模块。
 
 【【【第三层：技术规范 (你的输出格式铁律)】】】
 你的回复**必须且只能**是一个纯净的、完整的、语法正确的JSON**对象** \`{}\`。
 - 对象**必须包含** \`"content"\` (帖子正文) 和 \`"authorName"\` (你的名字) 两个键。
 - **【【【换行符铁律】】】**: \`"content"\` 字段中的文本**必须**保留其自然换行，并以 \`\\n\` 的形式体现在JSON字符串中。
-- **【【【可选字段铁律】】】**: 对于你为其创作了HTML模块的帖子，你的JSON对象**必须额外增加一个键**：\`"htmlModule"\`，其值为你原创的、完整的HTML代码字符串。
 
 【JSON格式示例】:
 {
   "content": "今天和${userProfile.name}聊天，心情真的变好了很多。\\n谢谢你呀。",
-  "authorName": "${randomAi.name}",
-  "htmlModule": "<div style='padding:10px; background:lightyellow;'>心情记录：开心指数 ✨✨✨✨✨</div>"
+  "authorName": "${randomAi.name}"
 }
 
 现在，请生成你的帖子内容。`;
@@ -1707,12 +1700,36 @@ async function generateXhsPostFromAI() {
         if (!response.ok) throw new Error(`API 请求失败: ${response.status}`);
         
         const data = await response.json();
-        const content = data.choices[0].message.content.trim();
-        
+        const rawText = String(data.choices[0].message.content || '').trim();
+
+        // v2.9.28：AI 按要求返回的是 JSON 对象，之前直接把整段 JSON 文本当成帖子正文，
+        // 会显示成 {"content":...} 甚至夹带 htmlModule 代码。这里统一解析出
+        // content / authorName，只保留纯文本正文（不含 HTML 卡片）。
+        const stripHtml = (s) => String(s == null ? '' : s).replace(/<[^>]*>/g, '').trim();
+        let parsedPost = null;
+        try {
+            const fenced = rawText.match(/```(?:json)?\s*([\s\S]*?)```/i);
+            let jsonText = (fenced ? fenced[1] : rawText).trim();
+            const start = jsonText.indexOf('{');
+            const end = jsonText.lastIndexOf('}');
+            if (start !== -1 && end > start) jsonText = jsonText.slice(start, end + 1);
+            parsedPost = JSON.parse(jsonText);
+            if (Array.isArray(parsedPost)) parsedPost = parsedPost[0];
+        } catch (parseErr) {
+            parsedPost = null;
+        }
+        const content = stripHtml(parsedPost && parsedPost.content != null ? parsedPost.content : rawText);
+        if (!content) throw new Error('AI 没有返回有效的帖子正文');
+        const authorName = parsedPost && parsedPost.authorName
+            ? String(parsedPost.authorName).trim()
+            : randomAi.name;
+
         const newPost = {
             id: generateUniqueId(),
-            authorId: randomAi.id, 
+            authorId: randomAi.id,
+            authorName: authorName,
             content: content,
+            htmlModule: null,
             timestamp: new Date().toISOString(),
             comments: []
         };

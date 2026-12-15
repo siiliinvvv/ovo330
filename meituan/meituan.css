@@ -1,0 +1,381 @@
+/* ==========================================================================
+ * meituan.css —— 美团外卖模块（330小手机）
+ * 一比一复刻美团外卖：首页 / 商家 / 购物车 / 结算 / 订单追踪 / 优惠券
+ * 所有样式以 .mt- 前缀隔离，避免影响 EPHONE 其它界面
+ * ========================================================================== */
+
+.mt-screen {
+  background: #f5f5f5;
+  color: #222;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+}
+.mt-screen * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+.mt-screen button { font-family: inherit; cursor: pointer; border: none; outline: none; }
+.mt-screen input, .mt-screen textarea, .mt-screen select { font-family: inherit; outline: none; }
+
+/* ---------- 通用工具 ---------- */
+.mt-hidden { display: none !important; }
+.mt-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mt-row { display: flex; align-items: center; }
+.mt-between { display: flex; align-items: center; justify-content: space-between; }
+.mt-price { color: #ff2d2d; font-weight: 700; }
+.mt-price small { font-size: .75em; }
+.mt-tag {
+  display: inline-block; font-size: 10px; line-height: 1; padding: 2px 4px;
+  border: 1px solid #ff4d4f; color: #ff4d4f; border-radius: 2px; margin-right: 4px;
+}
+.mt-tag-yellow { border-color: #ffb000; color: #e69300; }
+.mt-tag-gray { border-color: #ccc; color: #999; }
+
+/* ---------- 视图容器 ---------- */
+.mt-view {
+  display: none; position: absolute; inset: 0; flex-direction: column;
+  background: #f5f5f5; overflow: hidden;
+}
+.mt-view.active { display: flex; z-index: 2; }
+.mt-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+.mt-scroll::-webkit-scrollbar { width: 0; height: 0; }
+
+/* ---------- 顶部黄色 header ---------- */
+.mt-header {
+  background: linear-gradient(180deg, #ffd428 0%, #ffcc00 100%);
+  padding: 10px 14px 12px; flex-shrink: 0; position: relative;
+}
+.mt-header-loc { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: #3d2b00; }
+.mt-header-loc .mt-loc-arrow { font-size: 11px; opacity: .75; }
+.mt-header-loc .mt-loc-right { margin-left: auto; display: flex; gap: 14px; font-size: 18px; }
+.mt-header-loc .mt-loc-right span { position: relative; }
+.mt-header-loc .mt-badge {
+  position: absolute; top: -4px; right: -6px; min-width: 14px; height: 14px; padding: 0 3px;
+  border-radius: 7px; background: #ff3b30; color: #fff; font-size: 9px; line-height: 14px; text-align: center;
+}
+.mt-search {
+  margin-top: 10px; display: flex; align-items: center; gap: 7px; height: 34px;
+  background: #fff; border-radius: 17px; padding: 0 12px; color: #999; font-size: 13px;
+}
+.mt-search input { flex: 1; border: none; background: transparent; font-size: 13px; color: #333; }
+.mt-search input::placeholder { color: #b0b0b0; }
+.mt-search .mt-search-btn { color: #3d2b00; font-weight: 600; font-size: 13px; }
+
+/* ---------- 金刚区 ---------- */
+.mt-kingkong {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 0;
+  background: #fff; padding: 16px 8px 14px; margin-bottom: 8px;
+}
+.mt-kk-item { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 12px; color: #333; }
+.mt-kk-icon {
+  width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center;
+  justify-content: center; font-size: 25px; background: #fff8dc;
+}
+.mt-kk-item:nth-child(1) .mt-kk-icon { background: #fff0e0; }
+.mt-kk-item:nth-child(2) .mt-kk-icon { background: #ffe9ee; }
+.mt-kk-item:nth-child(3) .mt-kk-icon { background: #e9f6ff; }
+.mt-kk-item:nth-child(4) .mt-kk-icon { background: #eaf8ee; }
+.mt-kk-item:nth-child(5) .mt-kk-icon { background: #f3eaff; }
+.mt-kk-item:nth-child(6) .mt-kk-icon { background: #fff3e0; }
+.mt-kk-item:nth-child(7) .mt-kk-icon { background: #e8f7f7; }
+.mt-kk-item:nth-child(8) .mt-kk-icon { background: #f2f2f2; }
+
+/* ---------- 活动横幅 ---------- */
+.mt-banner {
+  margin: 0 12px 10px; border-radius: 10px; padding: 12px 14px; display: flex;
+  align-items: center; justify-content: space-between; color: #fff;
+  background: linear-gradient(100deg, #ff6a3d, #ff3d57);
+}
+.mt-banner-title { font-size: 16px; font-weight: 800; }
+.mt-banner-sub { font-size: 11px; opacity: .9; margin-top: 3px; }
+.mt-banner-btn { background: #fff; color: #ff3d3d; border-radius: 12px; padding: 5px 10px; font-size: 12px; font-weight: 700; }
+
+/* ---------- 筛选栏 ---------- */
+.mt-filter {
+  display: flex; align-items: center; background: #fff; padding: 10px 12px;
+  font-size: 13px; color: #555; gap: 18px; border-bottom: 1px solid #f0f0f0;
+}
+.mt-filter .mt-filter-item { position: relative; }
+.mt-filter .mt-filter-item.on { color: #ff9d00; font-weight: 700; }
+.mt-filter .mt-filter-item .mt-caret { font-size: 9px; margin-left: 2px; }
+.mt-filter .mt-filter-right { margin-left: auto; display: flex; align-items: center; gap: 3px; }
+
+/* ---------- 商家列表 ---------- */
+.mt-shop-list { padding: 0 12px 20px; }
+.mt-shop-card {
+  display: flex; gap: 10px; background: #fff; border-radius: 10px; padding: 12px;
+  margin-bottom: 9px; align-items: flex-start;
+}
+.mt-shop-logo {
+  width: 60px; height: 60px; border-radius: 8px; flex-shrink: 0; display: flex;
+  align-items: center; justify-content: center; font-size: 32px; color: #fff;
+  background: linear-gradient(135deg, #ffb84d, #ff7a45);
+}
+.mt-shop-info { flex: 1; min-width: 0; }
+.mt-shop-name { font-size: 15px; font-weight: 700; color: #222; display: flex; align-items: center; gap: 5px; }
+.mt-shop-name .mt-brand { font-size: 9px; background: #ffd428; color: #5a4000; padding: 1px 4px; border-radius: 2px; font-weight: 700; }
+.mt-shop-meta { font-size: 11px; color: #888; margin-top: 5px; display: flex; flex-wrap: wrap; gap: 8px; }
+.mt-shop-meta .mt-score { color: #ff9d00; font-weight: 700; }
+.mt-shop-delivery { font-size: 11px; color: #999; margin-top: 5px; }
+.mt-shop-promos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.mt-shop-promos .mt-promo {
+  font-size: 10px; color: #ff4d4f; border: 1px solid #ffd0d0; background: #fff7f7;
+  padding: 1px 4px; border-radius: 2px;
+}
+.mt-shop-promos .mt-promo.mt-new { color: #ff8f00; border-color: #ffe0b0; background: #fffaf0; }
+.mt-shop-arrow { align-self: center; color: #ccc; font-size: 18px; }
+
+/* ---------- 商家详情 ---------- */
+.mt-shop-hero { background: linear-gradient(180deg, #ffd428, #ffcc00); padding: 10px 14px 14px; flex-shrink: 0; }
+.mt-navbar { display: flex; align-items: center; height: 30px; color: #3d2b00; font-size: 16px; }
+.mt-navbar .mt-back { font-size: 26px; width: 30px; margin-left: -6px; }
+.mt-navbar .mt-title { flex: 1; text-align: center; font-weight: 700; font-size: 15px; margin-right: 30px; }
+.mt-navbar .mt-nav-act { font-size: 18px; }
+.mt-shop-card-top { display: flex; gap: 12px; margin-top: 12px; align-items: center; }
+.mt-shop-card-top .mt-shop-logo { width: 66px; height: 66px; font-size: 36px; background: rgba(255,255,255,.5); }
+.mt-shop-card-top .mt-info { flex: 1; color: #4a3500; }
+.mt-shop-card-top .mt-info h2 { margin: 0 0 6px; font-size: 19px; color: #3d2b00; }
+.mt-shop-card-top .mt-info .mt-line { font-size: 11px; margin-bottom: 3px; }
+.mt-shop-tabs { display: flex; gap: 26px; margin-top: 14px; font-size: 14px; color: #6b5200; }
+.mt-shop-tabs .on { color: #3d2b00; font-weight: 800; border-bottom: 2px solid #3d2b00; padding-bottom: 4px; }
+
+/* 领券条 */
+.mt-coupon-strip {
+  display: flex; align-items: center; gap: 8px; background: #fff; margin: 8px 12px;
+  border-radius: 8px; padding: 9px 10px; flex-shrink: 0;
+}
+.mt-coupon-strip .mt-cs-label { font-size: 11px; color: #ff4d4f; font-weight: 700; white-space: nowrap; }
+.mt-coupon-strip .mt-cs-list { display: flex; gap: 6px; overflow-x: auto; flex: 1; scrollbar-width: none; }
+.mt-coupon-strip .mt-cs-list::-webkit-scrollbar { display: none; }
+.mt-cs-item {
+  flex-shrink: 0; border: 1px dashed #ffb3b3; border-radius: 4px; padding: 3px 7px;
+  font-size: 11px; color: #ff4d4f; white-space: nowrap;
+}
+.mt-cs-item.got { border-color: #ddd; color: #aaa; }
+.mt-cs-item b { font-size: 13px; }
+
+/* 菜单区 */
+.mt-menu-wrap { display: flex; flex: 1; min-height: 0; background: #fff; }
+.mt-cat-list { width: 84px; background: #f7f7f7; overflow-y: auto; flex-shrink: 0; }
+.mt-cat-item { padding: 13px 8px; font-size: 12px; color: #666; text-align: center; position: relative; }
+.mt-cat-item.on { background: #fff; color: #222; font-weight: 700; }
+.mt-cat-item.on::before { content: ''; position: absolute; left: 0; top: 30%; height: 40%; width: 3px; background: #ffcc00; border-radius: 0 2px 2px 0; }
+.mt-dish-list { flex: 1; overflow-y: auto; padding: 0 12px 100px; }
+.mt-dish-cat-title { font-size: 13px; font-weight: 700; color: #333; padding: 12px 0 6px; }
+.mt-dish {
+  display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f5f5f5; align-items: center;
+}
+.mt-dish-img {
+  width: 62px; height: 62px; border-radius: 6px; flex-shrink: 0; display: flex;
+  align-items: center; justify-content: center; font-size: 32px; background: #fff5e0;
+}
+.mt-dish-info { flex: 1; min-width: 0; }
+.mt-dish-name { font-size: 14px; font-weight: 700; color: #222; }
+.mt-dish-desc { font-size: 10px; color: #999; margin: 3px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mt-dish-sales { font-size: 10px; color: #aaa; }
+.mt-dish-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 5px; }
+.mt-dish-price { color: #ff2d2d; font-size: 17px; font-weight: 800; }
+.mt-dish-price small { font-size: 11px; }
+.mt-stepper { display: flex; align-items: center; gap: 8px; }
+.mt-stepper button {
+  width: 22px; height: 22px; border-radius: 50%; font-size: 16px; line-height: 20px;
+  display: flex; align-items: center; justify-content: center; font-weight: 700;
+}
+.mt-stepper .minus { background: #fff; border: 1px solid #ddd; color: #666; }
+.mt-stepper .plus { background: #ffcc00; color: #3d2b00; }
+.mt-stepper .num { font-size: 13px; min-width: 12px; text-align: center; }
+
+/* 购物车底栏 */
+.mt-cart-bar {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 58px; background: #3d3d3d;
+  display: flex; align-items: center; padding: 0 10px 0 16px; z-index: 20; color: #fff;
+}
+.mt-cart-icon-wrap { position: relative; width: 52px; height: 52px; margin-top: -18px; flex-shrink: 0; }
+.mt-cart-icon {
+  width: 52px; height: 52px; border-radius: 50%; background: #4a4a4a; border: 3px solid #3d3d3d;
+  display: flex; align-items: center; justify-content: center; font-size: 26px;
+}
+.mt-cart-icon.on { background: #ffcc00; }
+.mt-cart-count {
+  position: absolute; top: -2px; right: -2px; min-width: 18px; height: 18px; padding: 0 4px;
+  background: #ff3b30; color: #fff; border-radius: 9px; font-size: 11px; line-height: 18px; text-align: center;
+}
+.mt-cart-total { flex: 1; margin-left: 12px; }
+.mt-cart-total .mt-ct-price { font-size: 21px; font-weight: 800; }
+.mt-cart-total .mt-ct-price small { font-size: 12px; }
+.mt-cart-total .mt-ct-fee { font-size: 10px; color: #aaa; margin-top: 1px; }
+.mt-cart-checkout {
+  background: #ffcc00; color: #3d2b00; font-size: 15px; font-weight: 800;
+  padding: 11px 18px; border-radius: 20px;
+}
+.mt-cart-checkout.empty { background: #666; color: #999; }
+
+/* 购物车弹窗 */
+.mt-modal-mask {
+  position: absolute; inset: 0; background: rgba(0,0,0,.45); z-index: 50;
+  display: none; align-items: flex-end;
+}
+.mt-modal-mask.show { display: flex; }
+.mt-cart-sheet {
+  width: 100%; background: #fff; border-radius: 14px 14px 0 0; max-height: 70%;
+  display: flex; flex-direction: column; padding-bottom: 8px;
+}
+.mt-sheet-head { display: flex; justify-content: space-between; align-items: center; padding: 13px 16px; border-bottom: 1px solid #f0f0f0; }
+.mt-sheet-head b { font-size: 15px; }
+.mt-sheet-head .mt-clear { font-size: 12px; color: #999; }
+.mt-sheet-body { overflow-y: auto; padding: 6px 16px; }
+.mt-cart-line { display: flex; align-items: center; padding: 9px 0; font-size: 13px; border-bottom: 1px solid #f7f7f7; }
+.mt-cart-line .mt-cl-name { flex: 1; }
+.mt-cart-line .mt-cl-price { color: #ff2d2d; font-weight: 700; margin-right: 12px; }
+
+/* ---------- 结算页 ---------- */
+.mt-checkout-scroll { background: #f5f5f5; }
+.mt-ck-section { background: #fff; margin-bottom: 8px; padding: 12px 14px; }
+.mt-ck-addr { display: flex; align-items: center; gap: 10px; }
+.mt-ck-addr .mt-addr-icon { font-size: 22px; }
+.mt-ck-addr .mt-addr-main { flex: 1; }
+.mt-ck-addr .mt-addr-name { font-size: 15px; font-weight: 700; }
+.mt-ck-addr .mt-addr-detail { font-size: 12px; color: #888; margin-top: 3px; }
+.mt-ck-addr .mt-arrow { color: #ccc; }
+.mt-ck-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; font-size: 13px; }
+.mt-ck-row + .mt-ck-row { border-top: 1px solid #f7f7f7; }
+.mt-ck-row .mt-ck-label { color: #333; }
+.mt-ck-row .mt-ck-value { color: #666; display: flex; align-items: center; gap: 4px; }
+.mt-ck-row .mt-ck-value.mt-orange { color: #ff8f00; }
+.mt-ck-row input { border: none; text-align: right; flex: 1; color: #666; font-size: 13px; }
+.mt-ck-goods { display: flex; align-items: center; padding: 7px 0; font-size: 12px; }
+.mt-ck-goods .mt-goods-emoji { width: 40px; height: 40px; border-radius: 5px; background: #fff5e0; display: flex; align-items: center; justify-content: center; font-size: 22px; margin-right: 9px; }
+.mt-ck-goods .mt-goods-name { flex: 1; }
+.mt-ck-goods .mt-goods-qty { color: #999; margin-right: 10px; }
+.mt-ck-goods .mt-goods-price { color: #333; }
+.mt-ck-fee { display: flex; justify-content: space-between; font-size: 12px; color: #888; padding: 5px 0; }
+.mt-ck-fee .mt-discount { color: #ff4d4f; }
+.mt-ck-total { text-align: right; font-size: 13px; padding-top: 8px; border-top: 1px solid #f0f0f0; margin-top: 5px; }
+.mt-ck-total b { color: #ff2d2d; font-size: 20px; }
+.mt-pay-methods { display: flex; flex-direction: column; }
+.mt-pay-methods .mt-pay-row { display: flex; align-items: center; gap: 9px; padding: 11px 0; font-size: 14px; }
+.mt-pay-methods .mt-pay-row + .mt-pay-row { border-top: 1px solid #f7f7f7; }
+.mt-radio {
+  width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #ccc;
+  display: flex; align-items: center; justify-content: center; font-size: 11px; color: transparent;
+}
+.mt-radio.on { background: #ffcc00; border-color: #ffcc00; color: #3d2b00; }
+.mt-ck-footer {
+  height: 62px; background: #fff; border-top: 1px solid #eee; display: flex;
+  align-items: center; padding: 0 14px; flex-shrink: 0; gap: 12px;
+}
+.mt-ck-footer .mt-ckf-info { flex: 1; font-size: 12px; color: #888; }
+.mt-ck-footer .mt-ckf-info b { font-size: 20px; color: #ff2d2d; }
+.mt-ck-submit { background: #ffcc00; color: #3d2b00; font-size: 16px; font-weight: 800; padding: 11px 26px; border-radius: 22px; }
+
+/* 优惠券选择弹窗 */
+.mt-coupon-sheet { width: 100%; max-height: 72%; background: #fff; border-radius: 14px 14px 0 0; display: flex; flex-direction: column; }
+.mt-coupon-list { overflow-y: auto; padding: 10px 14px 20px; }
+.mt-coupon-card {
+  display: flex; margin-bottom: 9px; border-radius: 8px; overflow: hidden; background: #fff8f8;
+  border: 1px solid #ffe0e0; min-height: 74px;
+}
+.mt-coupon-card.disabled { filter: grayscale(1); opacity: .55; }
+.mt-coupon-card.selected { border: 2px solid #ff4d4f; background: #fff2f2; }
+.mt-cc-left {
+  width: 92px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; color: #ff3b30; border-right: 1px dashed #ffc0c0; background: #fff;
+}
+.mt-cc-left .mt-cc-amt { font-size: 25px; font-weight: 800; }
+.mt-cc-left .mt-cc-amt small { font-size: 13px; }
+.mt-cc-left .mt-cc-cond { font-size: 10px; color: #999; margin-top: 2px; }
+.mt-cc-right { flex: 1; padding: 10px 12px; display: flex; flex-direction: column; justify-content: center; }
+.mt-cc-right .mt-cc-title { font-size: 13px; font-weight: 700; }
+.mt-cc-right .mt-cc-scope { font-size: 10px; color: #999; margin-top: 4px; }
+.mt-cc-right .mt-cc-expire { font-size: 10px; color: #bbb; margin-top: 3px; }
+.mt-cc-check { align-self: center; margin-right: 10px; color: #ff4d4f; font-size: 18px; }
+
+/* ---------- 订单追踪 ---------- */
+.mt-tracking-scroll { background: #f5f5f5; }
+.mt-track-hero { background: linear-gradient(180deg, #ffd428, #ffcc00); padding: 18px 16px 22px; color: #3d2b00; }
+.mt-track-status { font-size: 21px; font-weight: 800; }
+.mt-track-eta { font-size: 12px; margin-top: 5px; opacity: .8; }
+.mt-track-steps { display: flex; margin-top: 20px; position: relative; }
+.mt-track-steps::before { content: ''; position: absolute; top: 9px; left: 10%; right: 10%; height: 2px; background: rgba(61,43,0,.2); }
+.mt-track-step { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; z-index: 1; }
+.mt-track-step .mt-dot {
+  width: 20px; height: 20px; border-radius: 50%; background: rgba(255,255,255,.5);
+  display: flex; align-items: center; justify-content: center; font-size: 11px; color: #8a6f00;
+}
+.mt-track-step.done .mt-dot { background: #3d2b00; color: #ffd428; }
+.mt-track-step.current .mt-dot { background: #fff; color: #ff8000; animation: mtpulse 1.2s infinite; }
+@keyframes mtpulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+.mt-track-step .mt-step-label { font-size: 10px; opacity: .85; }
+
+.mt-rider-card { display: flex; align-items: center; gap: 10px; background: #fff; margin: 8px 12px; padding: 12px; border-radius: 9px; }
+.mt-rider-avatar {
+  width: 42px; height: 42px; border-radius: 50%; background: #e8f4ff; display: flex;
+  align-items: center; justify-content: center; font-size: 22px;
+}
+.mt-rider-info { flex: 1; }
+.mt-rider-info .mt-rider-name { font-size: 14px; font-weight: 700; }
+.mt-rider-info .mt-rider-sub { font-size: 11px; color: #999; margin-top: 2px; }
+.mt-rider-call { border: 1px solid #ffcc00; color: #b38600; border-radius: 14px; padding: 5px 10px; font-size: 12px; }
+
+.mt-order-card { background: #fff; margin: 8px 12px; border-radius: 9px; padding: 12px; }
+.mt-order-card .mt-oc-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f5f5f5; padding-bottom: 9px; }
+.mt-order-card .mt-oc-shop { font-size: 15px; font-weight: 700; }
+.mt-order-card .mt-oc-status { font-size: 12px; color: #ff8f00; }
+.mt-order-card .mt-oc-status.done { color: #999; }
+.mt-order-card .mt-oc-goods { padding: 9px 0; font-size: 12px; color: #666; }
+.mt-order-card .mt-oc-foot { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f5f5f5; padding-top: 9px; font-size: 12px; }
+.mt-order-card .mt-oc-total { color: #333; }
+.mt-order-card .mt-oc-total b { color: #ff2d2d; font-size: 16px; }
+.mt-oc-btn { border: 1px solid #ddd; border-radius: 14px; padding: 5px 12px; font-size: 12px; color: #555; margin-left: 6px; }
+.mt-oc-btn.primary { border-color: #ffcc00; background: #ffcc00; color: #3d2b00; font-weight: 700; }
+
+/* ---------- 我的 / 领券中心 ---------- */
+.mt-profile-header { background: linear-gradient(180deg, #ffd428, #ffcc00); padding: 24px 16px 30px; color: #3d2b00; }
+.mt-profile-header .mt-ph-name { font-size: 20px; font-weight: 800; }
+.mt-profile-header .mt-ph-sub { font-size: 12px; margin-top: 4px; opacity: .8; }
+.mt-profile-grid { display: grid; grid-template-columns: repeat(4, 1fr); background: #fff; padding: 16px 8px; margin-bottom: 8px; }
+.mt-profile-grid .mt-pg-item { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; }
+.mt-profile-grid .mt-pg-item .mt-pg-icon { font-size: 24px; }
+.mt-list-section { background: #fff; margin-bottom: 8px; }
+.mt-list-row { display: flex; align-items: center; padding: 13px 16px; font-size: 14px; border-bottom: 1px solid #f7f7f7; }
+.mt-list-row:last-child { border-bottom: none; }
+.mt-list-row .mt-lr-icon { font-size: 18px; margin-right: 10px; }
+.mt-list-row .mt-lr-text { flex: 1; }
+.mt-list-row .mt-lr-extra { color: #999; font-size: 12px; }
+.mt-list-row .mt-lr-arrow { color: #ccc; margin-left: 6px; }
+
+.mt-coupon-tabs { display: flex; background: #fff; padding: 10px 0; flex-shrink: 0; border-bottom: 1px solid #f0f0f0; }
+.mt-coupon-tabs .mt-ctab { flex: 1; text-align: center; font-size: 14px; color: #666; }
+.mt-coupon-tabs .mt-ctab.on { color: #ff8f00; font-weight: 800; }
+.mt-claim-btn { background: #ff4d4f; color: #fff; border-radius: 14px; padding: 5px 12px; font-size: 12px; font-weight: 700; }
+.mt-claim-btn.got { background: #f0f0f0; color: #aaa; }
+.mt-claim-btn.use { background: #ffcc00; color: #3d2b00; }
+
+/* ---------- 通用底部 tab bar ---------- */
+.mt-tabbar {
+  height: 52px; background: #fff; border-top: 1px solid #eee; display: flex;
+  flex-shrink: 0; padding-bottom: env(safe-area-inset-bottom);
+}
+.mt-tabbar .mt-tab {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; font-size: 10px; color: #999;
+}
+.mt-tabbar .mt-tab.on { color: #ff9d00; font-weight: 700; }
+.mt-tabbar .mt-tab .mt-tab-icon { font-size: 22px; line-height: 1; }
+
+/* ---------- toast ---------- */
+.mt-toast {
+  position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%);
+  background: rgba(0,0,0,.78); color: #fff; padding: 9px 16px; border-radius: 18px;
+  font-size: 13px; z-index: 999; opacity: 0; transition: opacity .2s; pointer-events: none;
+  max-width: 80%; text-align: center;
+}
+.mt-toast.show { opacity: 1; }
+
+/* ---------- 评价弹窗 ---------- */
+.mt-rate-sheet { width: 100%; background: #fff; border-radius: 14px 14px 0 0; padding: 18px 16px 22px; text-align: center; }
+.mt-rate-sheet h3 { margin: 0 0 12px; font-size: 16px; }
+.mt-stars { font-size: 32px; letter-spacing: 6px; color: #ddd; margin: 8px 0 16px; }
+.mt-stars .on { color: #ffcc00; }
+.mt-rate-submit { background: #ffcc00; color: #3d2b00; font-weight: 800; padding: 10px 40px; border-radius: 20px; font-size: 15px; }
+
+/* ---------- 空状态 ---------- */
+.mt-empty { text-align: center; color: #bbb; padding: 60px 20px; font-size: 13px; }
+.mt-empty .mt-empty-icon { font-size: 54px; display: block; margin-bottom: 12px; opacity: .6; }

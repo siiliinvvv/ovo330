@@ -1550,7 +1550,33 @@ const fanqie_editStatModal = document.getElementById('editStatModal');
 // [RENAMED] 打开角色选择弹窗
 
 // [已修改] 打开角色选择弹窗 V2
+// v3.0：切换创作模式（基于角色 / AI 自由创作）
+function fanqieSetCreateMode(mode) {
+    fanqie_createMode = (mode === 'free') ? 'free' : 'role';
+    var modal = document.getElementById('charSelectModal');
+    if (modal) {
+        modal.classList.toggle('mode-free', fanqie_createMode === 'free');
+        modal.querySelectorAll('.fq-create-mode-btn').forEach(function (btn) {
+            btn.classList.toggle('active', btn.getAttribute('data-mode') === fanqie_createMode);
+        });
+    }
+    // free 模式：隐藏角色选择区与小说梗区（原创不依赖已有角色/梗）；role 模式恢复
+    var charBox = document.getElementById('char-select-container');
+    var tropeBox = document.getElementById('fq-trope-setting-group');
+    if (fanqie_createMode === 'free') {
+        if (charBox) charBox.classList.add('fq-mode-hidden');
+        if (tropeBox) tropeBox.classList.add('fq-mode-hidden');
+    } else {
+        if (charBox) charBox.classList.remove('fq-mode-hidden');
+        if (tropeBox) tropeBox.classList.remove('fq-mode-hidden');
+        fanqiePopulateCharTags();
+    }
+    if (typeof saveData === 'function') saveData();
+}
+
 function fanqieOpenCharSelectModal() {
+    // 打开时按当前模式同步 UI
+    fanqieSetCreateMode(fanqie_createMode);
     fanqiePopulateCharTags(); // 这行不变
     
     // 新增：初始化滑块UI

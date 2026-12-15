@@ -10,9 +10,11 @@ function fanqieApplyCharacterFilter() {
 
     saveData();
 
-    // 提示信息优化
-    if (fanqie_selectedChars.length === 0) {
-        alert("已清空角色筛选。");
+    // 提示信息优化（v3.0 区分创作模式）
+    if (fanqie_createMode === 'free') {
+        alert(`设置已保存！AI 将自由原创角色，生成 ${fanqie_ficCount} 篇故事（不含已有角色）。`);
+    } else if (fanqie_selectedChars.length === 0) {
+        alert("已清空角色筛选。点顶部刷新按钮时请先选择角色。");
     } else {
         alert(`设置已保存！将为选中的 ${fanqie_selectedChars.length} 个角色，生成 ${fanqie_ficCount} 篇故事。`);
     }
@@ -370,16 +372,20 @@ async function fanqieRefreshContent() {
     }
 
     // --- 下面是原来的逻辑 (其他板块) ---
-    if (fanqie_selectedChars.length === 0) {
-        showAlert("请先点击“搜索”按钮选择你想要看故事的角色。");
+    // v3.0：free 模式无需选择角色；role 模式仍需
+    const isFree = fanqie_createMode === 'free';
+    if (!isFree && fanqie_selectedChars.length === 0) {
+        showAlert("请先点击“搜索”按钮选择你想要看故事的角色，或切换到「AI 自由创作」。");
         return;
     }
     
     btn.classList.add('loading');
-    showAlert(`正在为你和选中的角色创作 ${fanqie_ficCount} 篇【${genre}】题材的故事...`, 3000);
+    showAlert(isFree
+        ? `AI 正在自由原创 ${fanqie_ficCount} 篇【${genre}】题材的故事（不含已有角色）...`
+        : `正在为你和选中的角色创作 ${fanqie_ficCount} 篇【${genre}】题材的故事...`, 3000);
 
     try {
-        const newPosts = await generateFanqieFanfiction(fanqie_selectedChars, genre, fanqie_ficCount, fanqie_selectedTropeId);
+        const newPosts = await generateFanqieFanfiction(fanqie_selectedChars, genre, fanqie_ficCount, fanqie_selectedTropeId, fanqie_createMode);
         
         fanqie_postsByGenre[genre] = newPosts;
         await saveData();
@@ -894,8 +900,9 @@ async function fanqieRefreshRankings() {
     const btnIcon = document.querySelector('#fanqieApp .ranking-refresh-btn i');
     if (btnIcon.classList.contains('fa-spin')) return;
 
-    if (fanqie_selectedChars.length === 0) {
-        alert("请先在首页点击“搜索”按钮选择角色！");
+    // v3.0：free 模式无需选择角色
+    if (fanqie_createMode !== 'free' && fanqie_selectedChars.length === 0) {
+        alert("请先在首页点击“搜索”按钮选择角色，或在创作设置里切换到「AI 自由创作」！");
         return;
     }
 
@@ -915,8 +922,8 @@ async function fanqieRefreshRankings() {
     showToast(`正在刷新【${activeTab.innerText}】...`);
 
     try {
-        // 2. 生成内容
-        const newPosts = await generateFanqieFanfiction(fanqie_selectedChars, genreMap[currentType], count, null);
+        // 2. 生成内容（v3.0 传入创作模式）
+        const newPosts = await generateFanqieFanfiction(fanqie_selectedChars, genreMap[currentType], count, null, fanqie_createMode);
         
         // 3. 【核心修改】只更新当前榜单的数据
         fanqie_rankingData[currentType] = newPosts;
@@ -1116,10 +1123,16 @@ function fanqieShowChapterDetail(bookId, chapterIndex) {
  * @param {string|null} tropeId - 当前选中的小说梗ID
  * @returns {Promise<Array<object>>} - 返回一个包含新帖子数据的数组
  */
-async function generateFanqieFanfiction(selectedCharIds, genre, ficCount, tropeId) {
+async function generateFanqieFanfiction(selectedCharIds, genre, ficCount, tropeId, createMode) {
     const settings = await dbManager.get('apiSettings', 'settings');
     if (!settings.apiUrl || !settings.apiKey) {
         throw new Error("请先在主系统设置中配置API。");
+    }
+
+    // v3.0：AI 自由创作模式 —— 完全不读取已有角色，走独立的干净原创 prompt
+    const mode = createMode || (typeof fanqie_createMode !== 'undefined' ? fanqie_createMode : 'role');
+    if (mode === 'free') {
+        return await generateFanqieOriginalNovel(genre, ficCount, tropeId, settings);
     }
 
     // --- 角色分配逻辑 ---
@@ -1346,6 +1359,92 @@ return postsData.map(post => {
 
     } catch (error) {
         console.error("生成番茄小说文时API出错:", error);
+        throw error;
+    }
+}
+
+/**
+ * v3.0 · AI 自由创作模式
+ * 与「基于角色创作」完全隔离：不读取 friends / 用户人设 / 私密聊天，
+ * 由 AI 从零原创角色与世界观，创作健康、剧情向的短篇小说。
+ * 返回结构与 generateFanqieFanfiction 完全一致，复用现有渲染链路。
+ */
+async function generateFanqieOriginalNovel(genre, ficCount, tropeId, settings) {
+    // 小说梗（可选）
+    let tropeContext = "无特定小说梗，请围绕指定题材自由构思一个新颖的原创故事。";
+    if (tropeId && typeof fanqie_tropes !== 'undefined') {
+        const trope = fanqie_tropes.find(t => t.id === tropeId);
+        if (trope) tropeContext = `【核心故事设定（必须围绕此设定创作）】\n- 名称: ${trope.name}\n- 设定: ${trope.content}`;
+    }
+
+    const count = Math.max(1, Math.min(10, parseInt(ficCount, 10) || 3));
+
+    const prompt = `
+【任务】你是一位广受读者喜爱的原创小说家。请创作 ${count} 篇彼此独立、题材为「${genre}」的原创短篇小说。
+
+【最重要的原创铁律】
+1. 所有人物、姓名、性格、身份、关系、世界观都必须由你**从零原创**。
+2. 严禁使用、影射、引用任何用户已有角色、好友、聊天记录或现实中的真人。
+3. 严禁出现“根据某人设改写”“同人”“基于用户角色”等表述——这是纯粹的原创创作。
+
+【创作要素】
+- 指定题材：${genre}
+- 故事设定：${tropeContext}
+
+【创作要求】
+1. 每篇故事的角色、开局、冲突、结局都要完全不同，杜绝模板化。
+2. 情节完整、有起承转合，人物动机合理，情感真挚，文笔自然。
+3. 内容健康、积极、适合广泛读者，聚焦亲情、友情、爱情、成长、冒险、悬疑、奇幻等正向主题。避免露骨、违法、歧视或令人不适的内容。
+4. 每篇 title 应有文学美感、意境深远，避免“XX和XX的故事”这类平庸命名。
+5. synopsis（简介）包含：① 人物看点；② 故事梗概；③ 一句话亮点。
+6. fulltext（正文）约 1000-1500 字，第三人称叙事，用 \\n 分段。
+7. author_words（作者有话说）写一段自然亲切的创作感想或读者互动。
+8. tags 生成 3-4 个贴切标签。
+
+【输出格式】
+只输出一个纯净、完整、语法正确的 JSON 数组 []，包含 ${count} 个对象，每个对象包含且仅包含以下七个键：
+"author_name"（有网感的作者昵称）, "cp_name"（主角简称，如无CP可写主角名）, "title", "synopsis", "fulltext", "author_words", "tags"（字符串数组）。
+不要输出任何解释文字或代码块标记。
+
+【示例】
+[{"author_name":"晚风执笔","cp_name":"林夏","title":"把春天寄给你","synopsis":"一个关于告别与重逢的温暖故事。\\n她在旧书店与他重逢，终于读懂了那封没有寄出的信。\\n亮点：细腻克制，余味悠长。","fulltext":"（1000字以上正文）","author_words":"写完自己也有点鼻酸，希望你们喜欢这个结局。","tags":["治愈","都市","重逢","成长"]}]
+
+现在请开始创作。`;
+
+    try {
+        const response = await fetch(`${settings.apiUrl}/chat/completions`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${settings.apiKey}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                model: settings.modelName,
+                messages: [{ role: 'user', content: prompt }],
+                temperature: 0.95
+            })
+        });
+        if (!response.ok) throw new Error(`API 请求失败: ${response.status}`);
+        const data = await response.json();
+        const responseText = data.choices[0].message.content;
+        const jsonMatch = responseText.match(/\[[\s\S]*\]/);
+        if (!jsonMatch) {
+            console.error("AI原始返回:", responseText);
+            throw new Error("AI未能返回有效的JSON数组。");
+        }
+        const postsData = JSON.parse(jsonMatch[0]);
+        return postsData.map(post => {
+            const randomAvatar = passerbyAvatarUrls[Math.floor(Math.random() * passerbyAvatarUrls.length)];
+            return {
+                id: `fanqie_${generateUniqueId()}`,
+                author: { name: post.author_name || '原创作者', avatarImage: randomAvatar },
+                cpName: post.cp_name || '',
+                title: post.title || '未命名',
+                synopsis: post.synopsis || '',
+                fulltext: post.fulltext || '',
+                author_words: post.author_words || '',
+                tags: Array.isArray(post.tags) ? post.tags : []
+            };
+        });
+    } catch (error) {
+        console.error("AI 自由创作失败:", error);
         throw error;
     }
 }

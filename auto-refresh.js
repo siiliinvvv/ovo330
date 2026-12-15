@@ -1,35 +1,20 @@
 /* EPhone 自动刷新模块
- * 目标：既避免浏览器 / Service Worker 缓存导致更新后仍显示旧文件，
- *       又不在用户操作到一半时把页面刷掉。
+ * 目标：让新文件在「下一次打开」时自然生效，绝不在页面已经显示后整页 reload。
  *
- * 机制：
- *  1) 每次加载检查 SW 更新（registration.update）；
- *  2) 新 SW 就绪 -> skipWaiting -> controllerchange；
- *  3) 只有在「用户还没开始操作、且刚打开不久」时才自动 reload；
- *     否则在底部浮出一个「有新版本 · 点击刷新」的小药丸，由用户决定；
- *  4) 暴露 window.forceRefreshEPhone()：清缓存 + 注销旧 SW + 重载。
+ * 为什么移除自动 reload（v2.7.8）：
+ *   原来 controllerchange 时若刚打开且未交互就 location.reload()，
+ *   用户会看到「先渲染旧界面 → 闪一下 → 新界面」——这正是"先显示以前界面
+ *   再显示最新界面"的根源。sw.js 已对 index.html / 全部 CSS / JS 走网络优先，
+ *   每次新开页面本身就会拿到最新版本，reload 既多余又是闪屏元凶。
+ *   现在改为：SW 在后台静默更新，不自动刷新；只有用户主动点药丸才刷新。
  */
 (function () {
   'use strict';
 
-  var RELOAD_STAMP_KEY = 'ephone_last_auto_reload';
-  var LOAD_AT = Date.now();
-  var AUTO_RELOAD_WINDOW = 60 * 1000; // 打开后 60 秒内且未交互才自动刷新
   var interacted = false;
-
   ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function (ev) {
     window.addEventListener(ev, function () { interacted = true; }, { once: true, passive: true });
   });
-
-  function canReload() {
-    try {
-      var last = parseInt(sessionStorage.getItem(RELOAD_STAMP_KEY) || '0', 10);
-      // 5 秒内只允许一次自动刷新，防止循环刷新
-      if (Date.now() - last < 5000) return false;
-      sessionStorage.setItem(RELOAD_STAMP_KEY, String(Date.now()));
-      return true;
-    } catch (e) { return true; }
-  }
 
   window.forceRefreshEPhone = function () {
     var jobs = [];
@@ -68,13 +53,29 @@
 
   if (!('serviceWorker' in navigator)) return;
 
+  var bootAt = Date.now();
+  // 页面加载时是否已经被某个 SW 接管：
+  //   true  → 说明是「旧 SW 换成了新 SW」，此时页面里的 HTML 可能是旧版本，值得重载；
+  //   false → 首次访问（原来没有 SW），HTML 本来就是网络拿的新版，重载纯属浪费。
+  var hadController = !!navigator.serviceWorker.controller;
+
   navigator.serviceWorker.addEventListener('controllerchange', function () {
-    var early = (Date.now() - LOAD_AT) < AUTO_RELOAD_WINDOW;
-    if (!interacted && early && canReload()) {
+    // v2.9.0：新 SW 接管时，如果页面还停在开屏阶段（用户还没看到、也没操作），
+    // 立刻静默重载一次 —— 闪屏被开屏挡着，用户看不到，但拿到的一定是最新代码。
+    // 这是「打开后先显示上一版界面、隔一会儿才变成最新版」的根治手段之一：
+    // 老 SW 已经把旧 HTML 交给了页面，只有重载才能换掉它。
+    // 每次标签页最多重载一次（sessionStorage 打标），不可能形成刷新死循环。
+    var early = hadController && !interacted && (Date.now() - bootAt) < 8000;
+    var reloaded = false;
+    try { reloaded = sessionStorage.getItem('ephone_sw_reloaded') === '1'; } catch (e) {}
+    if (early && !reloaded) {
+      try { sessionStorage.setItem('ephone_sw_reloaded', '1'); } catch (e) {}
       location.reload();
-    } else {
-      showUpdatePill();
+      return;
     }
+    // 绝不自动 reload：页面已在显示，整页刷新会造成「旧界面→新界面」闪现。
+    // SW 网络优先保证下次打开即最新；这里只在用户已交互时给一个温和提示。
+    if (interacted) showUpdatePill();
   });
 
   navigator.serviceWorker.register('./sw.js').then(function (reg) {

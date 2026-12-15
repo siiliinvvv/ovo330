@@ -314,6 +314,8 @@ let currentStickerTab = 'local'; // 当前选中的标签页
 let fanqie_tropes = []; // 用于存储所有小说梗
 let fanqie_ficCount = 3; // 默认生成3篇
 let fanqie_selectedTropeId = null; // 当前选中的小说梗ID
+// 创作模式：role = 基于已有角色创作（读取好友人设）/ free = AI 自由创作（原创角色，不含已有角色）
+let fanqie_createMode = 'role';
 let fanqie_currentEditingTropeId = null; // 正在编辑的小说梗ID
 
 let offlineAbortController = null; // 用于控制请求取消

@@ -2,7 +2,7 @@
 // 依赖已全部本地化到 vendor/，这里只缓存同源资源，不再依赖外部 CDN。
 
 // 缓存版本号（每次发布核心文件有更新时 +1，会触发旧缓存清理）
-const CACHE_VERSION = 'v2.5.0';
+const CACHE_VERSION = 'v2.9.29';
 const CACHE_NAME = `ephone-cache-${CACHE_VERSION}`;
 
 // 安装时预缓存：只放体积小、首屏必需的文件
@@ -12,17 +12,41 @@ const PRECACHE = [
   './white-base.css',
   './clarity-fix.css',
   './desktop.css',
+  './desktop.css?v=20261214f',
   './polish.css',
   './splash.css',
   './splash.js',
   './auto-refresh.js',
+  './lazy-apps.js',
   './img-fallback.js',
   './empty-state.js',
+  './avatar-initial.js',
+  // v2.9.1 新增：带 ?v= 的 URL 走缓存优先，这里预缓存版本号 URL 保证离线可用
+  './ui-feedback.js?v=20261212v292',
+  './avatar-upload-fix.js?v=20261212v293',
+  './life-map.js?v=20261212v299',
+  './life-map-view.js?v=20261212v299',
+  './worldmap-data.js?v=20261212v294',
+  './theme-switcher.js?v=20261215d',
+  './cloud-backup.js?v=20261214f',
+  './daon-mobile.css?v=20261215d',
+  './daon-desktop.css?v=20261215d',
+  './gr-cleanup.js',
+  './chat-group.js?v=20261215v2928',
   './fanqie-bridge.css',
   './fanqie-bridge.js',
-  './xhs/xhs-app.css',
+  './xhs/xhs-app.css?v=20261215c',
   './xhs/xhs-bridge.js',
-  './xhs/xhs-core.js',
+  './xhs/xhs-core.js?v=20261215c',
+  './meituan/meituan.css?v=20261215a',
+  './meituan/meituan.js?v=20261215a',
+  './qq-profile.css?v=20261214b',
+  './qq-profile.js?v=20261214b',
+  './qq-social.css?v=20261214c',
+  './qq-social.js?v=20261215a',
+  './notice-interaction-fix.js?v=20261214d',
+  './npc-relations.js?v=20261215e',
+  './role-time-sense.js?v=20261215a',
   './xhs/xhs-icon.svg',
   './vendor/remixicon/remixicon.css',
   './vendor/remixicon/remixicon.woff2',
@@ -32,18 +56,35 @@ const PRECACHE = [
   './assets/apple-touch-icon.png'
 ];
 
-// 需要「网络优先」的同源文件：先取网络最新版本，失败才回退缓存。
-// 这样更新后能立刻拿到新的 index.html / 样式 / 脚本，而不是旧缓存。
+// 哪些请求必须走网络才能保证「拿到最新代码」：
+//   - index.html / manifest.json 没有 ?v=，必须每次取网络；
+//   - 任何没有 ?v= 的 html / js / css / json（代码类资源），也走网络优先，避免漏更新。
+// 其余同源资源（带 ?v= 的，以及图片 / 字体这类不变的内容）走缓存优先：
+//   ?v= 变了 URL 就变了，天然不会取到旧内容；而每次打开都重新下载 11MB 正是
+//   移动端「打开后长时间点不动」的主因之一。
 const NETWORK_FIRST = new Set([
-  'index.html', 'style.css', 'script.js', 'white-base.css', 'clarity-fix.css',
-  'desktop.css', 'polish.css', 'splash.css', 'splash.js', 'auto-refresh.js', 'img-fallback.js',
-  'empty-state.js',
-  'fanqie-bridge.css', 'fanqie-bridge.js', 'manifest.json',
-  'xhs-app.css', 'xhs-bridge.js', 'xhs-core.js', 'xhs-icon.svg'
+  'index.html', 'manifest.json'
 ]);
 
-// 大体积依赖（pp.js / echarts / tone 等）：缓存优先，命中即用，未命中再走网络
-const RUNTIME_CACHE_PREFIXES = ['vendor/', 'assets/', 'fanqie/'];
+const CODE_EXT = /\.(?:js|mjs|css|html|json)$/i;
+
+function hasVersionQuery(requestUrl) {
+  try {
+    return /[?&]v=/.test(new URL(requestUrl).search);
+  } catch (e) {
+    return false;
+  }
+}
+
+// 预缓存用 './index.html' 存，导航请求却是 `.../ovo330/`。
+// 统一成 `.../ovo330/index.html` 才能互相命中缓存。
+function indexCacheKey() {
+  try {
+    return new URL('index.html', self.registration.scope).href;
+  } catch (e) {
+    return null;
+  }
+}
 
 function isNetworkFirst(requestUrl) {
   try {
@@ -51,22 +92,15 @@ function isNetworkFirst(requestUrl) {
     if (u.origin !== self.location.origin) return false;
     let name = u.pathname.split('/').pop();
     if (!name) name = 'index.html';
-    return NETWORK_FIRST.has(decodeURIComponent(name));
+    if (NETWORK_FIRST.has(decodeURIComponent(name))) return true;
+    if (hasVersionQuery(requestUrl)) return false;
+    // 没版本号的图片 / 字体（含 CSS 里的 url(...)）：缓存优先即可，不必每次回源
+    return CODE_EXT.test(u.pathname) || u.pathname.endsWith('/');
   } catch (e) {
     return false;
   }
 }
 
-function isRuntimeCacheable(requestUrl) {
-  try {
-    const u = new URL(requestUrl);
-    if (u.origin !== self.location.origin) return false;
-    const path = u.pathname.replace(/^\//, '');
-    return RUNTIME_CACHE_PREFIXES.some(p => path.startsWith(p));
-  } catch (e) {
-    return false;
-  }
-}
 
 // 1. 安装：预缓存首屏资源
 self.addEventListener('install', event => {
@@ -83,11 +117,21 @@ self.addEventListener('install', event => {
   );
 });
 
-// 2. 激活：清理旧版本缓存并接管页面
+// 2. 激活：清理「自己这个前缀」的旧版本缓存并接管页面
+//    注意：CacheStorage 是整个源共享的，番茄小说（fanqie/sw.js）用的是同一份。
+//    以前这里写的是「删掉所有不等于 CACHE_NAME 的缓存」，结果每次主应用升级
+//    SW 都会把番茄的缓存一并删掉，反过来番茄 SW 激活时又把主应用缓存删掉。
+//    后果：① 每次打开都要重新下载几 MB（慢、卡）；② 番茄的 15 个 CSS 只要
+//    有一个没下完，弹窗就裸露成没有样式的白块（就是「界面错乱」）。
+//    现在只删自己前缀的缓存，两边互不干扰。
+const CACHE_PREFIX = 'ephone-cache-';
+
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(names => Promise.all(names.map(name => (name !== CACHE_NAME ? caches.delete(name) : null))))
+      .then(names => Promise.all(names.map(name => (
+        name.indexOf(CACHE_PREFIX) === 0 && name !== CACHE_NAME ? caches.delete(name) : null
+      ))))
       .then(() => self.clients.claim())
   );
 });
@@ -108,35 +152,58 @@ self.addEventListener('fetch', event => {
   try { sameOrigin = new URL(req.url).origin === self.location.origin; } catch (e) { sameOrigin = false; }
   if (!sameOrigin) return;
 
-  // 核心文件：网络优先
+  // 核心文件：网络优先，网络失联时回退缓存
+  // v2.9.0：v2.8.7 给 index.html 加过「0.5 秒没回来就先用缓存」，结果手机网络上
+  // 307KB 的 HTML 基本永远超过 0.5 秒 —— 于是**每次打开都在画上一版**，用户看到
+  // 的就是「先出现旧版界面，隔一阵才变成最新版」。现在不再抢跑缓存：HTML 拿到
+  // 网络结果才渲染（开屏遮罩覆盖这段等待），只有网络真的失败才用缓存兜底。
   if (isNetworkFirst(req.url)) {
-    event.respondWith(
-      fetch(req).then(res => {
+    const isDoc = req.mode === 'navigate' || req.destination === 'document';
+    // 导航请求的 URL 可能是 `.../ovo330/`，而预缓存里的 key 是 `.../ovo330/index.html`，
+    // 两者不相等，这里统一成同一个 key，否则永远命不中。
+    const keyUrl = isDoc ? indexCacheKey() : null;
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cacheKey = keyUrl || req.url;
+      try {
+        // 文档绕开 HTTP 缓存，确保拿到的是最新那份 HTML
+        const res = await fetch(req, isDoc ? { cache: 'no-store' } : undefined);
         if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});
+          cache.put(cacheKey, res.clone()).catch(() => {});
         }
         return res;
-      }).catch(() => caches.match(req).then(hit => hit || Response.error()))
-    );
+      } catch (e) {
+        const cached = await cache.match(cacheKey);
+        if (cached) return cached;
+        const loose = await cache.match(cacheKey, { ignoreSearch: true });
+        return loose || Response.error();
+      }
+    })());
     return;
   }
 
-  // 依赖与静态资源：缓存优先
-  if (isRuntimeCacheable(req.url)) {
-    event.respondWith(
-      caches.match(req).then(hit => {
-        if (hit) return hit;
-        return fetch(req).then(res => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});
-          }
-          return res;
-        });
-      })
-    );
+  // 其余同源资源：缓存优先。
+  //  · 带 ?v= 的（代码 / 样式）：发版时 index.html 换了版本号 → URL 变 → 必然 miss
+  //    → 重新下载，所以不会拿到旧内容；而日常重复打开完全不产生网络请求。
+  //  · 不带版本号的（图片 / 字体）：命中即用，未命中再回源并缓存。
+  // 注意：带版本号时绝不能用 ignoreSearch 兜底去捞旧版本的缓存，否则发版后会
+  //       拿上一版 CSS/JS 顶上，表现就是“新版本里混进了旧样子”。
+  const versioned = hasVersionQuery(req.url);
+  function store(res) {
+    if (res && res.ok) {
+      const copy = res.clone();
+      caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});
+    }
+    return res;
   }
+  event.respondWith(
+    caches.match(req).then(hit => {
+      if (hit) return hit;
+      if (versioned) return fetch(req).then(store);
+      return caches.match(req, { ignoreSearch: true })
+        .then(loose => loose || fetch(req).then(store));
+    })
+  );
 });
 
 // 4. 消息：跳过等待 / 清缓存
@@ -145,7 +212,10 @@ self.addEventListener('message', event => {
   if (data && data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   } else if (data && data.type === 'CLEAR_CACHE') {
-    event.waitUntil(caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))));
+    // 只清自己的缓存，别把番茄小说的缓存一起清掉（同一份 CacheStorage）
+    event.waitUntil(caches.keys().then(keys => Promise.all(
+      keys.filter(k => k.indexOf(CACHE_PREFIX) === 0).map(k => caches.delete(k))
+    )));
   }
 });
 
