@@ -480,3 +480,9 @@ assets/               图标与演示图
   - **美团 App 高保真重建（`meituan/meituan.js` v3.0）**：新增底部 4 tab（首页 / 外卖 / 订单 / 我的）；首页加 Banner 自动轮播（3 张）+ 10 项金刚区 + 附近好店筛选流；独立搜索页（热搜 / 搜索历史 / 实时结果）；商家详情新增「评价 / 商家信息」tab（评分、评价卡、商家资质与公告）；结算加入店铺满减（满 N 减 M）+ 餐具份数 + 配送时间选择 + 备注 + 支付方式，与优惠券叠加计算；新增地址管理（新增 / 编辑 / 设默认）、智能客服（常见问题快捷问 + 自动回复）、会员卡、收藏、订单记录支付方式与满减明细。数据层升到 `localStorage['mt_waimai_state_v3']`。
   - 验证：无头 Chrome 端到端 31/31 通过（首页 / Banner / 金刚区 / 搜索 / 商家 / 加购 / 评价 / 商家信息 / 满减结算 / 地址增删改 / 下单追踪 / 订单列表 / 领券 / 我的 / 客服）；集成检查 8/8（无黑市 DOM、公告不拦截、图标入口、无 JS 报错）；主题注入 1 条 link 无重复；`node --check` 全通过。
   - 资源：`index.html`、`meituan/meituan.js?v=20261215g`、`meituan/meituan.css?v=20261215g`、`theme-switcher.js?v=20261215e`、`notice-interaction-fix.js?v=20261215f`、`sw.js`（SW 升 v2.9.31）。**发布方式改为直接推 GitHub Pages（`siiliinvvv/ovo330` main），不再询问。**
+- **2026-12-15（美团关联 QQ 主页人设 + 内置美化适配 + 全界面 review，v2.9.32）**：
+  - **关联 QQ 主页人设**：美团「我的」头像/昵称/人设文案改读 QQ 主页单一数据源 `ovo330_qq_profile_v1`（`qq-profile.js` 新增 `window.qqProfileData()` / `qqProfileSetActive()`）；点头像或「关联QQ主页人设」进入人设选择页，可切换任一套人设并全端同步（`qq-profile-change` 事件实时刷新美团）；客服头像跟随当前人设；可一键跳转 QQ 主页编辑/新增人设。
+  - **底栏图标与对齐**：底部 4 tab 的 emoji（🏠🛵📋👤）全部换成线性 SVG（与聊天/小红书同一视觉语言），选中态改圆键；次级页面顶栏统一为白色 `mt-page-nav`（返回键也是 SVG），不再复用黄色商家 hero。
+  - **内置美化覆盖美团**：`daon-mobile.css` / `daon-desktop.css` 新增美团适配：手机端去亮黄改雾灰、金刚区内凹圆键、卡片描边、底栏 28px 圆角与深色圆键选中（对齐小红书）；桌面端底栏转左侧 76px 竖 rail、内容让位并限宽 900px、顶栏白纸化；含深色模式。
+  - 验证：无头 Chrome 端到端 38/38（人设读取/切换/事件联动/客服头像/SVG 底栏/12 个视图/顶栏）、Daon 计算样式 8/8、桌面 rail 6/6；4 屏截图 review 通过；`node --check` 全通过。
+  - 资源：`meituan/meituan.js?v=20261215i`、`meituan/meituan.css?v=20261215i`、`qq-profile.js?v=20261215i`、`daon-mobile.css`/`daon-desktop.css`、theme-switcher.js、`index.html`、`sw.js`（SW 升 v2.9.32）。

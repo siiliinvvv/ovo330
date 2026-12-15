@@ -2781,6 +2781,197 @@
     background-color: #26272c !important;
   }
 
+
+  /* ================================================================== */
+  /* == 美团外卖 · Daon 雾灰美化适配 (v2.9.32)                          == */
+  /* 原生美团是亮黄 + 白卡，开启美化后同一套雾灰拟物语言接管：           */
+  /* 底栏圆键对齐小红书；顶栏去黄改雾灰；卡片保留信息层级但换材质。       */
+  /* ================================================================== */
+  #phone-screen #mt-screen { background-color: var(--daon-bg) !important; }
+  #phone-screen #mt-screen .mt-view { background-color: var(--daon-bg); }
+
+  /* --- 顶栏：去亮黄，改雾灰内凹；标题用可读墨色 --- */
+  #phone-screen #mt-screen .mt-header,
+  #phone-screen #mt-screen .mt-shop-hero,
+  #phone-screen #mt-screen .mt-track-hero,
+  #phone-screen #mt-screen .mt-profile-header {
+    background-color: var(--daon-bg) !important;
+    background-image: none !important;
+    color: var(--daon-ink-2);
+    border-bottom: 1px solid rgba(255,255,255,.7);
+    box-shadow: inset 0 -3px 6px -4px rgba(180,190,210,.5);
+  }
+  #phone-screen #mt-screen .mt-header-loc,
+  #phone-screen #mt-screen .mt-navbar,
+  #phone-screen #mt-screen .mt-shop-card-top .mt-info,
+  #phone-screen #mt-screen .mt-shop-card-top .mt-info h2,
+  #phone-screen #mt-screen .mt-track-status,
+  #phone-screen #mt-screen .mt-profile-header .mt-ph-name,
+  #phone-screen #mt-screen .mt-profile-header .mt-ph-sub {
+    color: var(--daon-ink-2);
+  }
+  #phone-screen #mt-screen .mt-profile-header .mt-ph-name { color: var(--daon-accent-ink); }
+  #phone-screen #mt-screen .mt-navbar .mt-title { color: var(--text-main); }
+  #phone-screen #mt-screen .mt-shop-tabs .on { color: var(--daon-accent-ink); border-bottom-color: var(--daon-accent-ink); }
+  #phone-screen #mt-screen .mt-search,
+  #phone-screen #mt-screen .mt-search-page-input {
+    background-color: var(--daon-bg) !important;
+    color: var(--daon-ink-2);
+    box-shadow: var(--inset-2);
+    border: 1px solid rgba(255,255,255,.6);
+  }
+  #phone-screen #mt-screen .mt-search .mt-search-btn { color: var(--daon-accent-ink); }
+  #phone-screen #mt-screen .mt-page-nav {
+    background-color: var(--daon-bg) !important;
+    border-bottom-color: rgba(255,255,255,.7);
+  }
+  #phone-screen #mt-screen .mt-page-nav .mt-navbar { color: var(--text-main); }
+
+  /* --- 金刚区：圆形内凹图标，色块去饱和 --- */
+  #phone-screen #mt-screen .mt-kingkong { background-color: var(--daon-bg); }
+  #phone-screen #mt-screen .mt-kk-item { color: var(--daon-ink-2); }
+  #phone-screen #mt-screen .mt-kk-icon,
+  #phone-screen #mt-screen .mt-kk-item:nth-child(n) .mt-kk-icon {
+    background-color: var(--daon-violet) !important;
+    border-radius: 50%;
+    box-shadow: var(--inset-2);
+    color: var(--daon-accent-ink);
+  }
+
+  /* --- 卡片：白卡保留层级，加发丝描边与极浅投影 --- */
+  #phone-screen #mt-screen .mt-shop-card,
+  #phone-screen #mt-screen .mt-order-card,
+  #phone-screen #mt-screen .mt-rider-card,
+  #phone-screen #mt-screen .mt-reviews-head,
+  #phone-screen #mt-screen .mt-review,
+  #phone-screen #mt-screen .mt-info-card,
+  #phone-screen #mt-screen .mt-coupon-card,
+  #phone-screen #mt-screen .mt-persona-item,
+  #phone-screen #mt-screen .mt-ck-section,
+  #phone-screen #mt-screen .mt-member-card {
+    border: 1px solid rgba(255,255,255,.8);
+    box-shadow: 0 2px 8px rgba(180,190,210,.18);
+  }
+  #phone-screen #mt-screen .mt-persona-tip {
+    background-color: var(--daon-cream) !important;
+    border-color: rgba(255,255,255,.8);
+    color: var(--daon-ink-2);
+  }
+  #phone-screen #mt-screen .mt-persona-item.on { border-color: var(--daon-accent-ink); background-color: var(--daon-violet); }
+  #phone-screen #mt-screen .mt-pi-current { background-color: var(--daon-violet); color: var(--daon-accent-ink); }
+  #phone-screen #mt-screen .mt-pi-avatar { background-color: var(--daon-violet); color: var(--daon-accent-ink); }
+  #phone-screen #mt-screen .mt-member-card {
+    background: linear-gradient(100deg,#6b6272,#8f6472) !important;
+    color: #fff !important;
+    border: 1px solid rgba(255,255,255,.12);
+  }
+  #phone-screen #mt-screen .mt-member-card b,
+  #phone-screen #mt-screen .mt-member-card span { color: #fff !important; }
+
+  /* --- 筛选 / 分类 / 菜单：材质跟随底栏 --- */
+  #phone-screen #mt-screen .mt-filter,
+  #phone-screen #mt-screen .mt-coupon-strip,
+  #phone-screen #mt-screen .mt-coupon-tabs,
+  #phone-screen #mt-screen .mt-service-quick {
+    background-color: var(--daon-bg) !important;
+    border-bottom-color: rgba(255,255,255,.7);
+  }
+  #phone-screen #mt-screen .mt-filter .mt-filter-item.on,
+  #phone-screen #mt-screen .mt-coupon-tabs .mt-ctab.on { color: var(--daon-accent-ink); }
+  #phone-screen #mt-screen .mt-cat-list { background-color: var(--daon-violet); }
+  #phone-screen #mt-screen .mt-cat-item.on { background-color: var(--daon-bg); color: var(--daon-accent-ink); }
+  #phone-screen #mt-screen .mt-menu-wrap { background-color: var(--daon-bg); }
+  #phone-screen #mt-screen .mt-section-title b { color: var(--text-main); }
+  #phone-screen #mt-screen .mt-section-title span { color: var(--daon-ink-2); }
+
+  /* --- 底栏：与聊天/小红书同一套圆键 + 雾灰上圆角 --- */
+  #phone-screen #mt-screen .mt-tabbar {
+    height: calc(56px + env(safe-area-inset-bottom, 0px));
+    padding: 4px 12px env(safe-area-inset-bottom, 0px) !important;
+    background-color: var(--daon-bg) !important;
+    border-top: 1px solid rgba(255,255,255,.75) !important;
+    border-radius: 28px 28px 0 0 !important;
+    box-shadow: inset 0 5px 10px -5px rgba(180,190,210,.7);
+    align-items: center;
+    justify-content: space-between !important;
+    gap: 0 !important;
+  }
+  #phone-screen #mt-screen .mt-tabbar .mt-tab {
+    flex: 0 0 46px; width: 46px; height: 44px; padding: 0;
+    border-radius: 22px; gap: 0; color: #8d95a2;
+    transition: color .2s ease, background-color .2s ease, box-shadow .2s ease;
+  }
+  #phone-screen #mt-screen .mt-tabbar .mt-tab .mt-tab-icon {
+    width: 26px; height: 24px; border-radius: 12px;
+  }
+  #phone-screen #mt-screen .mt-tabbar .mt-tab .mt-tab-icon svg { width: 20px; height: 20px; }
+  #phone-screen #mt-screen .mt-tabbar .mt-tab .mt-tab-label { font-size: 10px; line-height: 1.1; }
+  #phone-screen #mt-screen .mt-tabbar .mt-tab.on {
+    background-color: #50525e; color: #fff !important;
+    box-shadow: 0 3px 8px rgba(72,76,94,.28), var(--inset-1);
+  }
+  #phone-screen #mt-screen .mt-tabbar .mt-tab:active { transform: scale(.94); }
+
+  /* --- 结算/追踪强调色统一到主题墨色 --- */
+  #phone-screen #mt-screen .mt-discount,
+  #phone-screen #mt-screen .mt-ck-total b,
+  #phone-screen #mt-screen .mt-dish-price,
+  #phone-screen #mt-screen .mt-price { color: var(--daon-accent-ink) !important; }
+  #phone-screen #mt-screen .mt-ck-submit,
+  #phone-screen #mt-screen .mt-cart-checkout:not(.empty),
+  #phone-screen #mt-screen .mt-add-addr,
+  #phone-screen #mt-screen .mt-rate-submit {
+    background-color: var(--daon-accent-ink) !important;
+    color: #fff !important;
+    box-shadow: 0 3px 8px rgba(143,100,114,.3);
+  }
+  #phone-screen #mt-screen .mt-track-step.done .mt-dot { background-color: var(--daon-accent-ink); color: #fff; }
+  #phone-screen #mt-screen .mt-track-step.current .mt-dot { background-color: #fff; color: var(--daon-accent-ink); }
+  #phone-screen #mt-screen .mt-toast { background-color: rgba(80,82,94,.92); }
+
+  /* --- 深色模式 --- */
+  #phone-screen.dark-mode #mt-screen { background-color: #1c1c1e !important; }
+  #phone-screen.dark-mode #mt-screen .mt-view,
+  #phone-screen.dark-mode #mt-screen .mt-header,
+  #phone-screen.dark-mode #mt-screen .mt-shop-hero,
+  #phone-screen.dark-mode #mt-screen .mt-track-hero,
+  #phone-screen.dark-mode #mt-screen .mt-profile-header,
+  #phone-screen.dark-mode #mt-screen .mt-page-nav,
+  #phone-screen.dark-mode #mt-screen .mt-filter,
+  #phone-screen.dark-mode #mt-screen .mt-coupon-strip,
+  #phone-screen.dark-mode #mt-screen .mt-coupon-tabs,
+  #phone-screen.dark-mode #mt-screen .mt-cat-list,
+  #phone-screen.dark-mode #mt-screen .mt-menu-wrap,
+  #phone-screen.dark-mode #mt-screen .mt-kingkong,
+  #phone-screen.dark-mode #mt-screen .mt-tabbar {
+    background-color: #1c1c1e !important;
+    border-color: rgba(255,255,255,.08) !important;
+    box-shadow: none !important;
+  }
+  #phone-screen.dark-mode #mt-screen .mt-shop-card,
+  #phone-screen.dark-mode #mt-screen .mt-order-card,
+  #phone-screen.dark-mode #mt-screen .mt-rider-card,
+  #phone-screen.dark-mode #mt-screen .mt-reviews-head,
+  #phone-screen.dark-mode #mt-screen .mt-review,
+  #phone-screen.dark-mode #mt-screen .mt-info-card,
+  #phone-screen.dark-mode #mt-screen .mt-coupon-card,
+  #phone-screen.dark-mode #mt-screen .mt-persona-item,
+  #phone-screen.dark-mode #mt-screen .mt-ck-section,
+  #phone-screen.dark-mode #mt-screen .mt-kk-icon,
+  #phone-screen.dark-mode #mt-screen .mt-search,
+  #phone-screen.dark-mode #mt-screen .mt-search-page-input {
+    background-color: #26272c !important;
+    border-color: rgba(255,255,255,.06) !important;
+  }
+  #phone-screen.dark-mode #mt-screen .mt-shop-name,
+  #phone-screen.dark-mode #mt-screen .mt-dish-name,
+  #phone-screen.dark-mode #mt-screen .mt-section-title b,
+  #phone-screen.dark-mode #mt-screen .mt-ph-name,
+  #phone-screen.dark-mode #mt-screen .mt-navbar,
+  #phone-screen.dark-mode #mt-screen .mt-header-loc,
+  #phone-screen.dark-mode #mt-screen .mt-page-nav .mt-navbar { color: #e8e9ec !important; }
+  #phone-screen.dark-mode #mt-screen .mt-tabbar .mt-tab.on { background-color: #e4e5e9; color: #1b1c20 !important; }
+
 }
 
 /* ================================================================== */

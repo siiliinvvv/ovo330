@@ -426,6 +426,18 @@
 
   window.qqProfileOpen = function () { openModal(state && state.activeId, false); };
   window.qqProfileRender = render;
+  // 供其它模块（如美团）读取/关联 QQ 主页人设：单一数据源，切换仍走 syncOut 全端同步
+  window.qqProfileData = function () { return JSON.parse(JSON.stringify(load())); };
+  window.qqProfileSetActive = function (id) {
+    state = load();
+    if (!state.personas.some(function (p) { return p.id === id; })) return false;
+    state.activeId = id;
+    save(state);
+    syncOut();
+    render();
+    toast('已切换人设：' + ((current() && current().label) || '我'));
+    return true;
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

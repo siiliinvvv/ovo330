@@ -239,6 +239,41 @@
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { }
   }
 
+  /* ---------------- QQ 主页人设关联 ---------------- */
+  // 单一数据源：QQ 主页（qq-profile.js）的 ovo330_qq_profile_v1；
+  // 这里只读 + 通过 window.qqProfileSetActive 切换，避免人设分叉。
+  function qqProfileData() {
+    if (typeof window.qqProfileData === 'function') {
+      try { var d = window.qqProfileData(); if (d && Array.isArray(d.personas)) return d; } catch (e) { }
+    }
+    try {
+      var raw = localStorage.getItem('ovo330_qq_profile_v1');
+      if (raw) {
+        var s = JSON.parse(raw);
+        if (s && Array.isArray(s.personas)) return s;
+      }
+    } catch (e) { }
+    var nm = '', av = '';
+    try { nm = localStorage.getItem('myNickname') || ''; av = localStorage.getItem('myAvatar') || ''; } catch (e) { }
+    return { avatar: av, activeId: '', personas: [{ id: '', label: '日常的我', name: nm || '我', persona: '' }] };
+  }
+  function linkedPersona() {
+    var s = qqProfileData();
+    var list = s.personas || [];
+    var cur = list.filter(function (p) { return p.id === s.activeId; })[0] || list[0] || { name: '我' };
+    return { name: cur.name || '我', avatar: s.avatar || '', persona: cur.persona || '',
+      label: cur.label || cur.name || '我', gender: cur.gender || '', age: cur.age || '', job: cur.job || '',
+      id: cur.id || '' };
+  }
+  function avatarHtml(p, cls) {
+    cls = cls || 'mt-ph-avatar';
+    if (p.avatar) {
+      return '<div class="' + cls + '" style="background-image:url(&quot;' + esc(p.avatar).replace(/&quot;/g, '%22') + '&quot;);background-size:cover;background-position:center;color:transparent"></div>';
+    }
+    return '<div class="' + cls + '">' + esc((p.name || '我').charAt(0)) + '</div>';
+  }
+  window.mtLinkedPersona = linkedPersona;
+
   /* ---------------- 工具 ---------------- */
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -457,7 +492,7 @@
     var fav = state.favorites[s.id];
     var html =
       '<div class="mt-shop-hero">' +
-      '<div class="mt-navbar"><span class="mt-back" onclick="mtBack()">‹</span>' +
+      '<div class="mt-navbar"><span class="mt-back" onclick="mtBack()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></span>' +
       '<span class="mt-title">' + esc(s.name) + '</span>' +
       '<span class="mt-nav-act" onclick="mtToggleFav(\'' + s.id + '\')">' + (fav ? '★' : '☆') + '</span></div>' +
       '<div class="mt-shop-card-top">' +
@@ -721,7 +756,7 @@
     var st = STAGES[o.stage];
     var labels = ['已接单', '制作中', '已取餐', '配送中', '已送达'];
     var html = '<div class="mt-track-hero">' +
-      '<div class="mt-navbar"><span class="mt-back" onclick="mtBack()">‹</span><span class="mt-title">订单详情</span></div>' +
+      '<div class="mt-navbar"><span class="mt-back" onclick="mtBack()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></span><span class="mt-title">订单详情</span></div>' +
       '<div class="mt-track-status">' + st.t + '</div><div class="mt-track-eta">' + st.sub + ' · 订单号 ' + o.id + '</div>' +
       '<div class="mt-track-steps">';
     labels.forEach(function (lb, i) {
@@ -790,8 +825,12 @@
       if (!state.used[id] && state.claimed[id] > Date.now()) usable++;
     });
     var saved = state.orders.reduce(function (a, o) { return a + o.discount + (o.manjian || 0); }, 0);
+    var me = linkedPersona();
     $('mtProfileScroll').innerHTML =
-      '<div class="mt-profile-header"><div class="mt-ph-avatar">😀</div><div><div class="mt-ph-name">李小明</div><div class="mt-ph-sub">美团会员 · 已省 ¥' + saved + '</div></div></div>' +
+      '<div class="mt-profile-header" onclick="mtOpenPersonas()" title="关联QQ主页人设">' + avatarHtml(me) +
+      '<div class="mt-ph-main"><div class="mt-ph-name">' + esc(me.name) + '<span class="mt-ph-link">关联QQ主页人设 ›</span></div>' +
+      '<div class="mt-ph-sub">美团会员 · 已省 ¥' + saved + '</div>' +
+      (me.persona ? '<div class="mt-ph-persona">' + esc(me.persona) + '</div>' : '') + '</div></div>' +
       '<div class="mt-member-card" onclick="mtToast(\'会员中心：黑卡会员享专属折扣\')"><div><b>👑 美团会员</b><span>开通黑卡，每月领大额红包</span></div><span class="mt-member-btn">立即查看 ›</span></div>' +
       '<div class="mt-profile-grid">' +
       '<div class="mt-pg-item" onclick="mtGoCoupons()"><span class="mt-pg-icon">🎫</span>优惠券<span class="mt-pg-num">' + usable + '</span></div>' +
@@ -805,8 +844,27 @@
       '<div class="mt-list-row" onclick="mtToast(\'会员中心：黑卡会员享专属折扣\')"><span class="mt-lr-icon">👑</span><span class="mt-lr-text">美团会员</span><span class="mt-lr-extra">普通会员</span><span class="mt-lr-arrow">›</span></div>' +
       '</div>' +
       '<div class="mt-list-section">' +
-      '<div class="mt-list-row" onclick="mtToast(\'美团外卖 · 高保真复刻版 v3.0\')"><span class="mt-lr-icon">⚙️</span><span class="mt-lr-text">关于美团外卖</span><span class="mt-lr-arrow">›</span></div>' +
+      '<div class="mt-list-row" onclick="mtOpenPersonas()"><span class="mt-lr-icon">👤</span><span class="mt-lr-text">关联QQ主页人设</span><span class="mt-lr-extra">' + esc(me.label) + '</span><span class="mt-lr-arrow">›</span></div>' +
+      '<div class="mt-list-row" onclick="mtToast(\'美团外卖 · 高保真复刻版 v3.1\')"><span class="mt-lr-icon">⚙️</span><span class="mt-lr-text">关于美团外卖</span><span class="mt-lr-arrow">›</span></div>' +
       '</div>';
+  }
+  function renderPersonas() {
+    var s = qqProfileData();
+    var cur = linkedPersona();
+    var html = '<div class="mt-persona-tip">选择一套 QQ 主页人设关联到美团外卖，昵称、头像与人设会同步显示在这里；切换不会修改人设本身。</div>';
+    html += '<div class="mt-persona-list">';
+    (s.personas || []).forEach(function (p) {
+      var on = p.id === s.activeId || (!s.activeId && (p.name === cur.name));
+      html += '<div class="mt-persona-item' + (on ? ' on' : '') + '" onclick="mtUsePersona(\'' + esc(p.id || '') + '\')">' +
+        avatarHtml({ name: p.name || '我', avatar: s.avatar || '' }, 'mt-pi-avatar') +
+        '<div class="mt-pi-main"><div class="mt-pi-name">' + esc(p.label || p.name || '未命名') + (on ? '<span class="mt-pi-current">使用中</span>' : '') + '</div>' +
+        '<div class="mt-pi-sub">' + esc(p.name || '') + (p.job ? ' · ' + esc(p.job) : '') + '</div>' +
+        (p.persona ? '<div class="mt-pi-desc">' + esc(p.persona) + '</div>' : '') + '</div>' +
+        '<span class="mt-pi-check">' + (on ? '✓' : '') + '</span></div>';
+    });
+    html += '</div>';
+    html += '<div class="mt-persona-foot"><button class="mt-add-addr" onclick="mtGoQQHome()">去 QQ 主页编辑 / 新增人设</button></div>';
+    $('mtPersonasScroll').innerHTML = html;
   }
   function renderCouponCenter() {
     var center = ui.couponTab === 'center';
@@ -870,8 +928,12 @@
       { who: 'bot', text: '您好，我是美团外卖智能客服小美～有什么可以帮您？' }
     ];
     var html = '<div class="mt-service-chat">';
+    var me = linkedPersona();
     msgs.forEach(function (m) {
-      html += '<div class="mt-chat-msg ' + (m.who === 'me' ? 'me' : '') + '"><div class="mt-cm-avatar">' + (m.who === 'me' ? '😀' : '🎧') + '</div><div class="mt-cm-bubble">' + esc(m.text) + '</div></div>';
+      var av = m.who === 'me'
+        ? (me.avatar ? '<img class="mt-cm-avatar-img" src="' + esc(me.avatar) + '" alt="">' : esc(me.name.charAt(0)))
+        : '🎧';
+      html += '<div class="mt-chat-msg ' + (m.who === 'me' ? 'me' : '') + '"><div class="mt-cm-avatar">' + av + '</div><div class="mt-cm-bubble">' + esc(m.text) + '</div></div>';
     });
     html += '</div>';
     $('mtServiceScroll').innerHTML = html;
@@ -883,16 +945,24 @@
   }
 
   /* ---------------- 构建屏幕 DOM ---------------- */
+  // 统一线性图标（与小红书/聊天底栏同一套视觉语言），替代原来的 emoji
+  var NT_ICONS = {
+    home: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.7 12 3l9 7.7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-6h5v6"/></svg>',
+    waimai: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h13v10H3z"/><path d="M16 10h2.5l2.5 3v4h-5z"/><circle cx="7" cy="19" r="2"/><circle cx="17.5" cy="19" r="2"/></svg>',
+    orders: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
+    profile: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/></svg>'
+  };
   function tabbarHtml(active) {
-    var tabs = [['home', '🏠', '首页'], ['waimai', '🛵', '外卖'], ['orders', '📋', '订单'], ['profile', '👤', '我的']];
+    var tabs = [['home', '首页'], ['waimai', '外卖'], ['orders', '订单'], ['profile', '我的']];
     return '<div class="mt-tabbar">' + tabs.map(function (t) {
       return '<div class="mt-tab' + (t[0] === active ? ' on' : '') + '" data-tab="' + t[0] + '" onclick="mtGoTab(\'' + t[0] + '\')">' +
-        '<span class="mt-tab-icon">' + t[1] + '</span>' + t[2] + '</div>';
+        '<span class="mt-tab-icon">' + NT_ICONS[t[0]] + '</span><span class="mt-tab-label">' + t[1] + '</span></div>';
     }).join('') + '</div>';
   }
   function navBar(title) {
-    return '<div class="mt-shop-hero" style="padding:10px 14px"><div class="mt-navbar">' +
-      '<span class="mt-back" onclick="mtBack()">‹</span><span class="mt-title">' + title + '</span>' +
+    return '<div class="mt-page-nav"><div class="mt-navbar">' +
+      '<span class="mt-back" onclick="mtBack()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></span>' +
+      '<span class="mt-title">' + title + '</span>' +
       '<span class="mt-nav-act"></span></div></div>';
   }
 
@@ -948,6 +1018,9 @@
       '<div class="mt-view" data-view="service">' + navBar('联系客服') +
       '<div class="mt-scroll" id="mtServiceScroll"></div>' +
       '<div class="mt-service-quick" id="mtServiceQuick"></div></div>' +
+      // QQ 主页人设关联
+      '<div class="mt-view" data-view="personas">' + navBar('关联QQ主页人设') +
+      '<div class="mt-scroll" id="mtPersonasScroll"></div></div>' +
       // 弹窗
       '<div class="mt-modal-mask" id="mtCartMask" onclick="if(event.target===this)mtToggleCart()"><div class="mt-cart-sheet" id="mtCartSheet"></div></div>' +
       '<div class="mt-modal-mask" id="mtCouponMask" onclick="if(event.target===this)mtCloseCouponSheet()"><div class="mt-coupon-sheet" id="mtCouponSheet"></div></div>' +
@@ -1123,6 +1196,34 @@
   window.mtOrderTab = function (t) { ui.orderTab = t; renderOrders(); };
   window.mtTrackOrder = function (id) { ui.trackOrderId = id; renderTracking(); showView('tracking'); };
   window.mtGoProfile = function () { renderProfile(); showView('profile'); };
+  window.mtOpenPersonas = function () { renderPersonas(); showView('personas'); };
+  window.mtUsePersona = function (id) {
+    var ok = false;
+    if (typeof window.qqProfileSetActive === 'function') ok = window.qqProfileSetActive(id);
+    if (!ok) {
+      try {
+        var s = qqProfileData();
+        s.activeId = id;
+        localStorage.setItem('ovo330_qq_profile_v1', JSON.stringify(s));
+        var p = (s.personas || []).filter(function (x) { return x.id === id; })[0];
+        if (p) {
+          localStorage.setItem('myNickname', p.name || '我');
+          localStorage.setItem('myPersona', p.persona || '');
+        }
+        ok = true;
+      } catch (e) { ok = false; }
+    }
+    renderPersonas();
+    toast(ok ? '已关联 QQ 主页人设：' + linkedPersona().label : '关联失败，请稍后重试');
+  };
+  window.mtGoQQHome = function () {
+    if (typeof window.showScreen === 'function') window.showScreen('chat-list-screen');
+    setTimeout(function () {
+      var nav = document.querySelector('#chat-list-bottom-nav .nav-item[data-view="npc-list-view"]');
+      if (nav) nav.click();
+      if (window.qqProfileRender) window.qqProfileRender();
+    }, 60);
+  };
   window.mtGoCoupons = function () { renderCouponCenter(); showView('coupons'); };
   window.mtCouponTab = function (t) { ui.couponTab = t; renderCouponCenter(); };
   window.mtClaimCoupon = function (id) {
@@ -1198,6 +1299,12 @@
     applyStageAdvance();
     setInterval(applyStageAdvance, 1500);
     setInterval(function () { if (currentView === 'home') window.mtCycleBanner(); }, 3500);
+    // QQ 主页人设切换后，美团页面实时跟随（单一数据源）
+    window.addEventListener('qq-profile-change', function () {
+      if (currentView === 'profile') renderProfile();
+      else if (currentView === 'personas') renderPersonas();
+      else if (currentView === 'service') renderService();
+    });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
