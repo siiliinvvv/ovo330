@@ -1,0 +1,15 @@
+/* EPhone QQ频道独立界面 */
+#qqchannel-board-overlay { position:absolute; inset:0; z-index:20003; display:none; background:#fff; }
+#qqchannel-board-overlay.show { display:flex; }
+.qc-board-shell { width:100%; height:100%; display:flex; flex-direction:column; overflow:hidden; background:#f5f6f8; transform:translateZ(0); isolation:isolate; will-change:transform; }
+.qc-board-bar { flex:0 0 93px; box-sizing:border-box; display:flex; align-items:flex-end; justify-content:space-between; padding:0 20px 14px; background:#fff; border-bottom:1px solid #ece9e6; font-size:16px; color:#333; }
+.qc-board-title { font-weight:600; font-size:17px; color:#3b6cff; }
+.qc-board-back { cursor:pointer; font-size:15px; color:#576b95; min-width:70px; }
+.qc-board-bar-end { min-width:70px; }
+.qc-board-body { position:relative; flex:1 1 auto; min-height:0; }
+.qc-board-frame { position:absolute; inset:0; width:100%; height:100%; border:0; }
+.qc-board-veil { position:absolute; inset:0; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; color:#999; font-size:13px; transition:opacity .3s; }
+.qc-board-veil.is-hidden { opacity:0; pointer-events:none; }
+.qc-board-spinner { width:28px; height:28px; border:3px solid #dde5ff; border-top-color:#3b6cff; border-radius:50%; animation:qcspin .8s linear infinite; }
+@keyframes qcspin { to { transform:rotate(360deg); } }
+@media (min-width:700px){ .qc-board-bar { flex-basis:62px; align-items:center; padding:0 20px; } }

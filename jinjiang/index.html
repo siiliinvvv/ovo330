@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>晋江文学城</title>
+<style>
+:root{
+  --jj-primary:#ff5b45; --jj-primary-d:#f04a34; --jj-warm:#fff3ef;
+  --jj-ink:#2b2b2b; --jj-sub:#8b8b8b; --jj-line:#f0e9e6; --jj-bg:#f7f6f5; --jj-card:#fff;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--jj-bg);color:var(--jj-ink);overflow:hidden;}
+#app{position:relative;width:100%;height:100%;display:flex;flex-direction:column;max-width:520px;margin:0 auto;background:var(--jj-bg);}
+.jj-page{display:none;flex:1;min-height:0;flex-direction:column;}
+.jj-page.active{display:flex;}
+.jj-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;}
+.jj-scroll::-webkit-scrollbar{width:0;height:0;}
+
+/* 顶部搜索条 */
+.jj-top{background:linear-gradient(180deg,#ff7a5e,#ff5b45);padding:calc(10px + env(safe-area-inset-top,0px)) 14px 12px;flex-shrink:0;}
+.jj-top-row{display:flex;align-items:center;gap:10px;}
+.jj-logo{font-size:19px;font-weight:800;color:#fff;letter-spacing:1px;white-space:nowrap;display:flex;align-items:center;gap:5px;}
+.jj-logo .seal{display:inline-flex;width:22px;height:22px;border-radius:5px;background:#fff;color:var(--jj-primary);align-items:center;justify-content:center;font-size:12px;font-weight:900;}
+.jj-search{flex:1;height:34px;background:rgba(255,255,255,.95);border-radius:17px;display:flex;align-items:center;gap:6px;padding:0 12px;color:#aaa;font-size:13px;}
+.jj-search svg{width:15px;height:15px;}
+.jj-top-ico{color:#fff;font-size:19px;position:relative;flex-shrink:0;cursor:pointer;}
+.jj-badge{position:absolute;top:-4px;right:-5px;background:#fff;color:var(--jj-primary);font-size:9px;font-weight:700;min-width:15px;height:15px;line-height:15px;text-align:center;border-radius:8px;padding:0 3px;}
+
+/* Banner */
+.jj-banner{position:relative;height:130px;margin:12px;border-radius:12px;overflow:hidden;flex-shrink:0;}
+.jj-banner-track{display:flex;height:100%;transition:transform .4s ease;}
+.jj-banner-item{flex:0 0 100%;height:100%;display:flex;align-items:center;justify-content:space-between;padding:18px 20px;color:#fff;}
+.jj-banner-item:nth-child(1){background:linear-gradient(120deg,#ff8a6b,#ff5b45);}
+.jj-banner-item:nth-child(2){background:linear-gradient(120deg,#7a8cff,#4b5fd0);}
+.jj-banner-item:nth-child(3){background:linear-gradient(120deg,#ffb057,#f0803c);}
+.jj-banner-txt b{font-size:19px;display:block;margin-bottom:6px;}
+.jj-banner-txt span{font-size:12px;opacity:.9;}
+.jj-banner-emoji{font-size:56px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.15));}
+.jj-banner-dots{position:absolute;bottom:9px;left:0;right:0;display:flex;justify-content:center;gap:5px;}
+.jj-banner-dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.55);}
+.jj-banner-dots i.on{width:14px;background:#fff;}
+
+/* 金刚区 */
+.jj-king{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 6px;background:var(--jj-card);margin:0 12px 12px;border-radius:12px;padding:16px 8px;}
+.jj-king-item{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#555;cursor:pointer;}
+.jj-king-ico{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:21px;background:var(--jj-warm);}
+
+/* 分区标题 */
+.jj-sec{display:flex;align-items:center;justify-content:space-between;padding:4px 16px 10px;}
+.jj-sec b{font-size:16px;}
+.jj-sec b::before{content:"";display:inline-block;width:4px;height:15px;background:var(--jj-primary);border-radius:2px;margin-right:7px;vertical-align:-2px;}
+.jj-sec span{font-size:12px;color:var(--jj-sub);cursor:pointer;}
+
+/* 书籍横滑 */
+.jj-hscroll{display:flex;gap:12px;overflow-x:auto;padding:0 16px 14px;}
+.jj-hscroll::-webkit-scrollbar{height:0;}
+.jj-book{flex:0 0 96px;cursor:pointer;}
+.jj-cover{width:96px;height:128px;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:8px;box-shadow:0 3px 10px rgba(0,0,0,.12);position:relative;overflow:hidden;}
+.jj-cover::after{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:rgba(0,0,0,.16);}
+.jj-cover span{font-size:15px;font-weight:800;line-height:1.35;text-shadow:0 1px 3px rgba(0,0,0,.25);}
+.jj-cover small{font-size:9px;opacity:.85;margin-top:8px;}
+.jj-book-name{font-size:12px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.jj-book-meta{font-size:10px;color:var(--jj-sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+/* 榜单列表 */
+.jj-rank{background:var(--jj-card);margin:0 12px 12px;border-radius:12px;overflow:hidden;}
+.jj-rank-row{display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid var(--jj-line);cursor:pointer;}
+.jj-rank-row:last-child{border-bottom:0;}
+.jj-rank-no{width:20px;font-size:15px;font-weight:800;color:#c9c9c9;font-style:italic;flex-shrink:0;}
+.jj-rank-row:nth-child(1) .jj-rank-no{color:#ff4d3a;}.jj-rank-row:nth-child(2) .jj-rank-no{color:#ff8a3d;}.jj-rank-row:nth-child(3) .jj-rank-no{color:#ffb400;}
+.jj-rank-cover{width:42px;height:56px;border-radius:4px;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;text-align:center;padding:3px;box-shadow:0 2px 5px rgba(0,0,0,.12);}
+.jj-rank-main{flex:1;min-width:0;}
+.jj-rank-main b{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.jj-rank-main small{font-size:11px;color:var(--jj-sub);display:block;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.jj-tag{display:inline-block;font-size:10px;color:var(--jj-primary);background:var(--jj-warm);border-radius:3px;padding:1px 5px;margin-right:4px;}
+.jj-rank-score{font-size:11px;color:#ff8a3d;flex-shrink:0;}
+
+/* 底栏 */
+.jj-tabbar{flex-shrink:0;height:calc(56px + env(safe-area-inset-bottom,0px));display:flex;background:var(--jj-card);border-top:1px solid var(--jj-line);padding-bottom:env(safe-area-inset-bottom,0px);}
+.jj-tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:#999;cursor:pointer;}
+.jj-tab svg{width:22px;height:22px;}
+.jj-tab.on{color:var(--jj-primary);font-weight:700;}
+
+/* 通用页头 */
+.jj-nav{flex-shrink:0;height:50px;display:flex;align-items:center;gap:8px;padding:0 14px;background:var(--jj-card);border-bottom:1px solid var(--jj-line);}
+.jj-back{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#555;}
+.jj-back svg{width:22px;height:22px;}
+.jj-nav b{flex:1;font-size:16px;}
+.jj-nav .act{font-size:13px;color:var(--jj-primary);cursor:pointer;}
+
+/* 分类页 */
+.jj-cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px;}
+.jj-cat-card{background:var(--jj-card);border-radius:11px;padding:15px 10px;text-align:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.03);}
+.jj-cat-card .e{font-size:26px;}
+.jj-cat-card b{display:block;font-size:13px;margin-top:6px;}
+.jj-cat-card small{font-size:10px;color:var(--jj-sub);}
+
+/* 书架 */
+.jj-shelf-head{display:flex;align-items:center;gap:12px;padding:16px;background:var(--jj-card);}
+.jj-avatar{width:52px;height:52px;border-radius:50%;background:var(--jj-warm);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;overflow:hidden;color:var(--jj-primary);font-weight:700;}
+.jj-avatar img{width:100%;height:100%;object-fit:cover;}
+.jj-shelf-stat{display:flex;flex:1;gap:24px;}
+.jj-shelf-stat div{text-align:center;}
+.jj-shelf-stat b{display:block;font-size:18px;}
+.jj-shelf-stat small{font-size:11px;color:var(--jj-sub);}
+.jj-shelf-list{padding:12px;}
+.jj-shelf-item{display:flex;gap:12px;background:var(--jj-card);border-radius:10px;padding:12px;margin-bottom:10px;cursor:pointer;}
+.jj-shelf-item .jj-rank-cover{width:52px;height:70px;font-size:12px;}
+.jj-shelf-main{flex:1;min-width:0;}
+.jj-shelf-main b{font-size:14px;}
+.jj-shelf-main small{font-size:11px;color:var(--jj-sub);display:block;margin-top:4px;}
+.jj-progress{height:4px;background:#f0f0f0;border-radius:2px;margin-top:10px;overflow:hidden;}
+.jj-progress i{display:block;height:100%;background:var(--jj-primary);border-radius:2px;}
+.jj-shelf-main .pct{font-size:10px;color:var(--jj-sub);margin-top:4px;display:block;}
+
+/* 我的 */
+.jj-me-hero{background:linear-gradient(160deg,#ff8a6b,#ff5b45);padding:calc(20px + env(safe-area-inset-top,0px)) 18px 30px;color:#fff;flex-shrink:0;}
+.jj-me-row{display:flex;align-items:center;gap:14px;}
+.jj-me-row .jj-avatar{width:60px;height:60px;background:rgba(255,255,255,.35);color:#fff;font-size:26px;}
+.jj-me-name b{font-size:19px;display:block;}
+.jj-me-name small{font-size:12px;opacity:.85;display:block;margin-top:5px;}
+.jj-vip{margin:14px 12px 0;background:linear-gradient(100deg,#3a2a24,#5c4036);color:#ffd9a0;border-radius:10px;padding:13px 15px;display:flex;align-items:center;justify-content:space-between;}
+.jj-vip b{font-size:14px;}.jj-vip span{font-size:11px;opacity:.8;display:block;margin-top:3px;}
+.jj-vip .btn{font-size:11px;border:1px solid #ffd9a0;border-radius:12px;padding:3px 10px;cursor:pointer;}
+.jj-me-grid{display:grid;grid-template-columns:repeat(4,1fr);background:var(--jj-card);margin:12px;border-radius:12px;padding:16px 8px;}
+.jj-me-grid div{text-align:center;font-size:11px;color:#666;cursor:pointer;}
+.jj-me-grid .e{font-size:22px;display:block;margin-bottom:5px;}
+.jj-list{background:var(--jj-card);margin:0 12px 12px;border-radius:12px;overflow:hidden;}
+.jj-list-row{display:flex;align-items:center;gap:10px;padding:14px 15px;border-bottom:1px solid var(--jj-line);font-size:14px;cursor:pointer;}
+.jj-list-row:last-child{border-bottom:0;}
+.jj-list-row .e{font-size:18px;width:24px;}
+.jj-list-row .extra{margin-left:auto;color:var(--jj-sub);font-size:12px;}
+.jj-list-row .arr{color:#ccc;}
+
+/* 详情 */
+.jj-detail-hero{display:flex;gap:14px;padding:18px;background:var(--jj-card);}
+.jj-detail-hero .jj-rank-cover{width:96px;height:128px;font-size:16px;}
+.jj-detail-info{flex:1;min-width:0;}
+.jj-detail-info h2{font-size:18px;margin:0 0 6px;}
+.jj-detail-info .author{font-size:12px;color:var(--jj-sub);margin-bottom:8px;}
+.jj-detail-info .score{font-size:13px;color:#ff8a3d;font-weight:700;}
+.jj-detail-info .meta{font-size:11px;color:var(--jj-sub);margin-top:6px;line-height:1.7;}
+.jj-detail-section{background:var(--jj-card);margin:12px;border-radius:12px;padding:15px;}
+.jj-detail-section h3{font-size:14px;margin:0 0 10px;}
+.jj-detail-section p{font-size:13px;color:#666;line-height:1.8;margin:0;}
+.jj-chapter-row{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--jj-line);font-size:13px;cursor:pointer;}
+.jj-chapter-row:last-child{border-bottom:0;}
+.jj-chapter-row small{color:var(--jj-sub);}
+.jj-detail-actions{display:flex;gap:10px;padding:12px;background:var(--jj-card);border-top:1px solid var(--jj-line);flex-shrink:0;}
+.jj-detail-actions button{flex:1;height:42px;border-radius:21px;border:0;font-size:14px;font-weight:700;cursor:pointer;}
+.jj-btn-ghost{background:var(--jj-warm);color:var(--jj-primary);}
+.jj-btn-main{background:var(--jj-primary);color:#fff;}
+
+/* 评论 */
+.jj-comment{display:flex;gap:10px;padding:12px;border-bottom:1px solid var(--jj-line);}
+.jj-comment .jj-avatar{width:34px;height:34px;font-size:14px;}
+.jj-comment-body{flex:1;min-width:0;}
+.jj-comment-body b{font-size:12px;}
+.jj-comment-body p{font-size:13px;color:#555;margin:4px 0 0;line-height:1.6;}
+
+/* 搜索 */
+.jj-search-page-input{display:flex;align-items:center;gap:8px;margin:12px;height:38px;background:#fff;border-radius:19px;padding:0 14px;color:#999;}
+.jj-search-page-input input{flex:1;border:0;background:transparent;font-size:14px;outline:none;}
+.jj-search-page-input span{color:var(--jj-primary);font-weight:700;font-size:13px;cursor:pointer;}
+.jj-chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 14px;}
+.jj-chips span{font-size:12px;color:#666;background:#fff;border-radius:14px;padding:6px 12px;cursor:pointer;}
+.jj-chips span.hot{color:var(--jj-primary);background:var(--jj-warm);}
+
+/* 阅读器 */
+.jj-reader{position:absolute;inset:0;background:#f4efe7;display:none;flex-direction:column;z-index:50;}
+.jj-reader.show{display:flex;}
+.jj-reader.day{background:#fbf9f5;color:#333;}
+.jj-reader.night{background:#1d1d1f;color:#b8b8b8;}
+.jj-reader-bar{height:50px;display:flex;align-items:center;gap:8px;padding:0 14px;flex-shrink:0;border-bottom:1px solid rgba(0,0,0,.06);}
+.jj-reader-bar b{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.jj-reader-body{flex:1;min-height:0;overflow-y:auto;padding:20px 22px 40px;font-size:18px;line-height:2;}
+.jj-reader-body h2{font-size:20px;margin:0 0 20px;}
+.jj-reader-body p{margin:0 0 4px;text-indent:2em;}
+.jj-reader-foot{display:flex;align-items:center;justify-content:space-around;padding:12px;background:rgba(0,0,0,.03);flex-shrink:0;}
+.jj-reader-foot span{font-size:13px;cursor:pointer;padding:6px 14px;}
+.jj-catalog{position:absolute;inset:50px 0 0;background:#fff;display:none;overflow-y:auto;z-index:2;}
+.jj-catalog.show{display:block;}
+.jj-catalog .jj-chapter-row{padding:14px 18px;}
+.jj-catalog.dark{background:#262628;color:#ccc;}
+.jj-catalog.dark .jj-chapter-row{border-color:#3a3a3a;}
+
+/* Toast */
+.jj-toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;font-size:13px;padding:9px 16px;border-radius:18px;z-index:200;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;}
+.jj-toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 书城 -->
+  <section class="jj-page active" data-page="store">
+    <div class="jj-top">
+      <div class="jj-top-row">
+        <div class="jj-logo"><span class="seal">晋</span>晋江文学城</div>
+        <div class="jj-search" onclick="JJ.go('search')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span>搜索书名 / 作者</span>
+        </div>
+        <div class="jj-top-ico" onclick="JJ.toast('消息中心')">✉️<i class="jj-badge">2</i></div>
+      </div>
+    </div>
+    <div class="jj-scroll">
+      <div class="jj-banner">
+        <div class="jj-banner-track" id="jjBannerTrack"></div>
+        <div class="jj-banner-dots" id="jjBannerDots"></div>
+      </div>
+      <div class="jj-king" id="jjKing"></div>
+      <div class="jj-sec"><b>编辑推荐</b><span onclick="JJ.go('rank')">换一批 ↻</span></div>
+      <div class="jj-hscroll" id="jjRecBooks"></div>
+      <div class="jj-sec"><b>人气榜单</b><span onclick="JJ.go('rank')">查看全部 ›</span></div>
+      <div class="jj-rank" id="jjRankList"></div>
+      <div class="jj-sec"><b>新书速递</b><span onclick="JJ.toast('已展示全部新书')">更多 ›</span></div>
+      <div class="jj-hscroll" id="jjNewBooks"></div>
+    </div>
+  </section>
+
+  <!-- 分类 -->
+  <section class="jj-page" data-page="category">
+    <div class="jj-top"><div class="jj-top-row"><div class="jj-logo"><span class="seal">晋</span>分类</div><div class="jj-search" onclick="JJ.go('search')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>搜索书名 / 作者</span></div></div></div>
+    <div class="jj-scroll"><div class="jj-cat-grid" id="jjCatGrid"></div></div>
+  </section>
+
+  <!-- 书架 -->
+  <section class="jj-page" data-page="shelf">
+    <div class="jj-top"><div class="jj-top-row"><div class="jj-logo"><span class="seal">晋</span>我的书架</div><div class="jj-top-ico" onclick="JJ.toast('已同步云端书架')">☁️</div></div></div>
+    <div class="jj-scroll">
+      <div class="jj-shelf-head">
+        <div class="jj-avatar" id="jjShelfAvatar">晋</div>
+        <div class="jj-shelf-stat"><div><b id="jjShelfCount">0</b><small>收藏</small></div><div><b id="jjReadCount">0</b><small>在读</small></div><div><b id="jjFinishedCount">0</b><small>读完</small></div></div>
+      </div>
+      <div class="jj-shelf-list" id="jjShelfList"></div>
+    </div>
+  </section>
+
+  <!-- 我的 -->
+  <section class="jj-page" data-page="mine">
+    <div class="jj-scroll">
+      <div class="jj-me-hero">
+        <div class="jj-me-row"><div class="jj-avatar" id="jjMeAvatar">晋</div><div class="jj-me-name"><b id="jjMeName">晋江书友</b><small id="jjMePersona">点击关联 QQ 主页人设</small></div></div>
+      </div>
+      <div class="jj-vip" onclick="JJ.toast('VIP 会员：畅读全站作品')"><div><b>👑 晋江 VIP 会员</b><span>开通会员，海量作品免费读</span></div><span class="btn">立即开通</span></div>
+      <div class="jj-me-grid">
+        <div onclick="JJ.toast('本周阅读 12 小时')"><span class="e">⏱️</span>阅读时长</div>
+        <div onclick="JJ.toast('连续签到 7 天')"><span class="e">📅</span>签到</div>
+        <div onclick="JJ.go('shelf')"><span class="e">📚</span>我的书架</div>
+        <div onclick="JJ.toast('暂无消息')"><span class="e">💬</span>消息</div>
+      </div>
+      <div class="jj-list">
+        <div class="jj-list-row" onclick="JJ.toast('账户设置')"><span class="e">⚙️</span>账户设置<span class="arr">›</span></div>
+        <div class="jj-list-row" onclick="JJ.toast('阅读设置：字号 / 夜间模式')"><span class="e">📖</span>阅读设置<span class="arr">›</span></div>
+        <div class="jj-list-row" onclick="JJ.toast('晋江文学城 · 高保真复刻版')"><span class="e">ℹ️</span>关于晋江<span class="arr">›</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 详情页 -->
+  <section class="jj-page" data-page="detail">
+    <div class="jj-nav"><span class="jj-back" onclick="JJ.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></span><b>作品详情</b><span class="act" onclick="JJ.toast('已分享')">分享</span></div>
+    <div class="jj-scroll" id="jjDetailBody"></div>
+    <div class="jj-detail-actions">
+      <button class="jj-btn-ghost" id="jjShelfBtn" onclick="JJ.toggleShelf()">加入书架</button>
+      <button class="jj-btn-main" onclick="JJ.startRead()">开始阅读</button>
+    </div>
+  </section>
+
+  <!-- 榜单 -->
+  <section class="jj-page" data-page="rank">
+    <div class="jj-nav"><span class="jj-back" onclick="JJ.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></span><b>排行榜</b></div>
+    <div class="jj-scroll"><div class="jj-rank" id="jjRankFull" style="margin-top:12px"></div></div>
+  </section>
+
+  <!-- 搜索 -->
+  <section class="jj-page" data-page="search">
+    <div class="jj-nav"><span class="jj-back" onclick="JJ.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></span><div class="jj-search-page-input"><input id="jjSearchInput" placeholder="搜索书名 / 作者" onkeydown="if(event.key==='Enter')JJ.doSearch()"><span onclick="JJ.doSearch()">搜索</span></div></div>
+    <div class="jj-scroll" id="jjSearchBody"></div>
+  </section>
+
+  <!-- 底栏 -->
+  <nav class="jj-tabbar" id="jjTabbar">
+    <div class="jj-tab on" data-tab="store" onclick="JJ.tab('store')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>书城</div>
+    <div class="jj-tab" data-tab="category" onclick="JJ.tab('category')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>分类</div>
+    <div class="jj-tab" data-tab="shelf" onclick="JJ.tab('shelf')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>书架</div>
+    <div class="jj-tab" data-tab="mine" onclick="JJ.tab('mine')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>我的</div>
+  </nav>
+
+  <!-- 阅读器 -->
+  <div class="jj-reader" id="jjReader">
+    <div class="jj-reader-bar"><span class="jj-back" onclick="JJ.closeReader()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></span><b id="jjReaderTitle">章节</b><span class="act" style="cursor:pointer;font-size:13px" onclick="JJ.toggleNight()">🌙</span></div>
+    <div class="jj-reader-body" id="jjReaderBody"></div>
+    <div class="jj-reader-foot"><span onclick="JJ.prevChapter()">← 上一章</span><span onclick="JJ.toggleCatalog()">目录</span><span onclick="JJ.nextChapter()">下一章 →</span><span onclick="JJ.readSetting()">Aa 字号</span></div>
+    <div class="jj-catalog" id="jjCatalog"></div>
+  </div>
+
+  <div class="jj-toast" id="jjToast"></div>
+</div>
+<script src="app.js?v=20261215a"></script>
+</body>
+</html>

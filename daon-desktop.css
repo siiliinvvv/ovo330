@@ -1874,6 +1874,12 @@
     border: 1px solid var(--dao-line);
     box-shadow: var(--dao-hairline);
   }
+  #phone-screen #mt-screen .mt-home-search-row .mt-home-back {
+    color: var(--dao-ink) !important;
+    background: var(--dao-paper) !important;
+    border: 1px solid var(--dao-line);
+    box-shadow: var(--dao-hairline);
+  }
   #phone-screen #mt-screen .mt-shop-card,
   #phone-screen #mt-screen .mt-order-card,
   #phone-screen #mt-screen .mt-rider-card,

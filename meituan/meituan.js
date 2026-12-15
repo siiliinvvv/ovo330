@@ -976,7 +976,8 @@
       '<div class="mt-view active" data-view="home">' +
       '<div class="mt-header"><div class="mt-header-loc" onclick="mtToast(\'当前定位：望京SOHO T1 · 点击可切换\')"><span>📍 望京SOHO T1</span><span class="mt-loc-arrow">▾</span>' +
       '<span class="mt-loc-right"><span onclick="mtGoCoupons()">🎫<i class="mt-badge">3</i></span><span onclick="mtGoService()">✉️</span></span></div>' +
-      '<div class="mt-search" onclick="mtGoSearch()"><span>🔍</span><span class="mt-search-ph">搜索商家、商品</span><span class="mt-search-btn">搜索</span></div></div>' +
+      '<div class="mt-home-search-row"><span class="mt-home-back" onclick="mtHomeBack()" title="返回桌面"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></span>' +
+      '<div class="mt-search" onclick="mtGoSearch()"><span>🔍</span><span class="mt-search-ph">搜索商家、商品</span><span class="mt-search-btn">搜索</span></div></div></div>' +
       '<div class="mt-scroll" id="mtHomeScroll"></div>' + tabbarHtml('home') +
       '</div>' +
       // 搜索页
@@ -1288,6 +1289,12 @@
     if (screen) screen.classList.add('active');
     viewHistory = []; ui.keyword = ''; ui.filter = 'default'; ui.activeTab = 'home';
     showView('home', false); renderHome();
+  };
+  // 首页返回桌面：与搜索框同行的返回键
+  window.mtHomeBack = function () {
+    var screen = $('mt-screen');
+    if (screen) screen.classList.remove('active');
+    if (typeof window.showScreen === 'function') window.showScreen('home-screen');
   };
   window.openAuctionScreen = window.mtOpen; // 兼容旧引用，实际已无黑市入口
 

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>QQ邮箱</title>
+<style>
+:root{
+  --qm-blue:#1478ff; --qm-blue-d:#0064e6; --qm-bg:#f4f5f7; --qm-card:#fff;
+  --qm-ink:#1e2329; --qm-sub:#8a9099; --qm-line:#eef0f2; --qm-unread:#ff3b30;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--qm-bg);color:var(--qm-ink);overflow:hidden;}
+#app{position:relative;width:100%;height:100%;display:flex;flex-direction:column;max-width:520px;margin:0 auto;background:var(--qm-bg);}
+.qm-page{display:none;flex:1;min-height:0;flex-direction:column;}
+.qm-page.active{display:flex;}
+.qm-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.qm-scroll::-webkit-scrollbar{width:0;height:0;}
+
+/* 顶部 */
+.qm-top{background:var(--qm-blue);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 12px;flex-shrink:0;}
+.qm-top-row{display:flex;align-items:center;gap:12px;}
+.qm-top-title{font-size:19px;font-weight:700;flex:1;display:flex;align-items:center;gap:7px;}
+.qm-top-title .env{font-size:12px;opacity:.8;font-weight:400;}
+.qm-ico{width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;position:relative;}
+.qm-ico svg{width:22px;height:22px;}
+.qm-badge{position:absolute;top:-2px;right:-2px;background:#ff3b30;color:#fff;font-size:9px;min-width:15px;height:15px;line-height:15px;text-align:center;border-radius:8px;padding:0 3px;}
+.qm-searchbar{display:flex;align-items:center;gap:7px;margin-top:11px;height:33px;background:rgba(255,255,255,.95);border-radius:17px;padding:0 12px;color:#9aa0a6;font-size:13px;cursor:pointer;}
+.qm-searchbar svg{width:15px;height:15px;}
+
+/* 文件夹条 */
+.qm-folders{display:flex;gap:8px;overflow-x:auto;padding:10px 14px;background:var(--qm-card);flex-shrink:0;border-bottom:1px solid var(--qm-line);}
+.qm-folders::-webkit-scrollbar{height:0;}
+.qm-folder{flex:0 0 auto;display:flex;align-items:center;gap:5px;font-size:13px;color:#606670;padding:6px 12px;border-radius:16px;background:var(--qm-bg);cursor:pointer;}
+.qm-folder.on{background:var(--qm-blue);color:#fff;}
+.qm-folder .n{font-size:11px;opacity:.85;}
+
+/* 邮件列表 */
+.qm-mail-item{display:flex;gap:11px;align-items:flex-start;padding:13px 15px;background:var(--qm-card);border-bottom:1px solid var(--qm-line);cursor:pointer;}
+.qm-avatar{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;font-weight:700;flex-shrink:0;overflow:hidden;}
+.qm-avatar img{width:100%;height:100%;object-fit:cover;}
+.qm-mail-main{flex:1;min-width:0;}
+.qm-mail-top{display:flex;align-items:center;}
+.qm-mail-from{font-size:14px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.qm-mail-time{font-size:11px;color:var(--qm-sub);margin-left:8px;flex-shrink:0;}
+.qm-mail-subj{font-size:13px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.qm-mail-prev{font-size:12px;color:var(--qm-sub);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.qm-mail-item.unread .qm-mail-from,.qm-mail-item.unread .qm-mail-subj{font-weight:700;}
+.qm-unread-dot{width:8px;height:8px;border-radius:50%;background:var(--qm-unread);flex-shrink:0;align-self:center;}
+.qm-star{color:#ffb400;font-size:14px;flex-shrink:0;align-self:center;}
+.qm-attach{font-size:11px;color:var(--qm-sub);margin-left:6px;}
+.qm-empty{text-align:center;color:var(--qm-sub);padding:70px 0;font-size:13px;}
+.qm-empty .e{font-size:44px;display:block;margin-bottom:12px;opacity:.5;}
+
+/* 写邮件悬浮按钮 */
+.qm-fab{position:absolute;right:20px;bottom:26px;width:56px;height:56px;border-radius:28px;background:var(--qm-blue);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(20,120,255,.4);cursor:pointer;z-index:20;}
+.qm-fab svg{width:26px;height:26px;}
+
+/* 通用页头 */
+.qm-nav{flex-shrink:0;height:52px;display:flex;align-items:center;gap:8px;padding:0 14px;background:var(--qm-card);border-bottom:1px solid var(--qm-line);}
+.qm-back{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
+.qm-back svg{width:22px;height:22px;}
+.qm-nav b{flex:1;font-size:16px;}
+.qm-nav .act{font-size:13px;color:var(--qm-blue);cursor:pointer;margin-left:8px;}
+
+/* 邮件详情 */
+.qm-detail-subj{font-size:21px;font-weight:700;padding:18px 16px 12px;background:var(--qm-card);line-height:1.4;}
+.qm-detail-meta{display:flex;gap:11px;align-items:center;padding:0 16px 14px;background:var(--qm-card);}
+.qm-detail-meta .qm-info{flex:1;min-width:0;}
+.qm-detail-meta .nm{font-size:14px;font-weight:600;}
+.qm-detail-meta .mail{font-size:11px;color:var(--qm-sub);margin-top:2px;}
+.qm-detail-meta .tm{font-size:11px;color:var(--qm-sub);}
+.qm-detail-body{background:var(--qm-card);margin-top:10px;padding:20px 16px 40px;font-size:15px;line-height:1.9;color:#333;min-height:240px;}
+.qm-detail-actions{display:flex;justify-content:space-around;padding:14px 0;background:var(--qm-card);border-top:1px solid var(--qm-line);flex-shrink:0;}
+.qm-detail-actions div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#666;cursor:pointer;min-width:56px;}
+.qm-detail-actions .e{font-size:20px;}
+
+/* 写邮件 */
+.qm-compose-field{display:flex;align-items:center;padding:13px 16px;background:var(--qm-card);border-bottom:1px solid var(--qm-line);font-size:14px;}
+.qm-compose-field label{width:52px;color:var(--qm-sub);flex-shrink:0;}
+.qm-compose-field input{flex:1;border:0;outline:none;font-size:14px;background:transparent;}
+.qm-compose-body{flex:1;min-height:0;background:var(--qm-card);padding:16px;border:0;outline:none;resize:none;font-size:15px;line-height:1.8;font-family:inherit;}
+
+/* 设置 */
+.qm-set-group{background:var(--qm-card);margin:12px;border-radius:12px;overflow:hidden;}
+.qm-set-row{display:flex;align-items:center;gap:11px;padding:14px 15px;border-bottom:1px solid var(--qm-line);font-size:14px;cursor:pointer;}
+.qm-set-row:last-child{border-bottom:0;}
+.qm-set-row .e{font-size:18px;width:24px;}
+.qm-set-row .extra{margin-left:auto;color:var(--qm-sub);font-size:12px;}
+
+/* 通讯录 */
+.qm-contact{display:flex;align-items:center;gap:11px;padding:12px 16px;background:var(--qm-card);border-bottom:1px solid var(--qm-line);cursor:pointer;}
+.qm-contact .qm-info b{font-size:14px;display:block;}
+.qm-contact .qm-info small{font-size:12px;color:var(--qm-sub);}
+
+/* Toast */
+.qm-toast{position:absolute;left:50%;bottom:100px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;font-size:13px;padding:9px 16px;border-radius:18px;z-index:200;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;}
+.qm-toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 主列表 -->
+  <section class="qm-page active" data-page="list">
+    <div class="qm-top">
+      <div class="qm-top-row">
+        <div class="qm-top-title">QQ邮箱 <span class="env" id="qmAccount">1224551598@qq.com</span></div>
+        <div class="qm-ico" onclick="QM.go('settings')" title="设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.01a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg></div>
+        <div class="qm-ico" onclick="QM.go('contacts')" title="通讯录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+      </div>
+      <div class="qm-searchbar" onclick="QM.go('search')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>搜索邮件</span></div>
+    </div>
+    <div class="qm-folders" id="qmFolders"></div>
+    <div class="qm-scroll" id="qmMailList"></div>
+    <div class="qm-fab" onclick="QM.go('compose')" title="写邮件"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></div>
+  </section>
+
+  <!-- 详情 -->
+  <section class="qm-page" data-page="detail">
+    <div class="qm-nav"><span class="qm-back" onclick="QM.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></span><b>邮件详情</b><span class="act" onclick="QM.toast('已分享')">分享</span></div>
+    <div class="qm-scroll" id="qmDetailBody"></div>
+    <div class="qm-detail-actions">
+      <div onclick="QM.reply()"><span class="e">↩️</span>回复</div>
+      <div onclick="QM.forward()"><span class="e">➡️</span>转发</div>
+      <div onclick="QM.toggleStar()"><span class="e" id="qmStarIco">⭐</span>星标</div>
+      <div onclick="QM.deleteCurrent()"><span class="e">🗑️</span>删除</div>
+    </div>
+  </section>
+
+  <!-- 写邮件 -->
+  <section class="qm-page" data-page="compose">
+    <div class="qm-nav"><span class="qm-back" onclick="QM.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></span><b>写邮件</b><span class="act" onclick="QM.send()">发送</span></div>
+    <div class="qm-compose-field"><label>收件人</label><input id="qmTo" placeholder="输入邮箱地址"></div>
+    <div class="qm-compose-field"><label>主题</label><input id="qmSubject" placeholder="邮件主题"></div>
+    <textarea class="qm-compose-body" id="qmBody" placeholder="请输入正文…"></textarea>
+  </section>
+
+  <!-- 搜索 -->
+  <section class="qm-page" data-page="search">
+    <div class="qm-nav"><span class="qm-back" onclick="QM.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></span><div class="qm-searchbar" style="flex:1;margin:0;background:var(--qm-bg)"><input id="qmSearchInput" placeholder="搜索邮件" onkeydown="if(event.key==='Enter')QM.doSearch()" style="flex:1;border:0;background:transparent;outline:none;font-size:13px"><span onclick="QM.doSearch()" style="color:var(--qm-blue);font-weight:700">搜索</span></div></div>
+    <div class="qm-scroll" id="qmSearchBody"></div>
+  </section>
+
+  <!-- 通讯录 -->
+  <section class="qm-page" data-page="contacts">
+    <div class="qm-nav"><span class="qm-back" onclick="QM.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></span><b>通讯录</b></div>
+    <div class="qm-scroll" id="qmContactList"></div>
+  </section>
+
+  <!-- 设置 -->
+  <section class="qm-page" data-page="settings">
+    <div class="qm-nav"><span class="qm-back" onclick="QM.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></span><b>设置</b></div>
+    <div class="qm-scroll">
+      <div class="qm-set-group">
+        <div class="qm-set-row" onclick="QM.toast('账号：1224551598@qq.com')"><span class="e">👤</span>账号信息<span class="extra">1224551598@qq.com ›</span></div>
+        <div class="qm-set-row" onclick="QM.toast('签名： sent from QQ Mail')"><span class="e">✍️</span>邮件签名<span class="extra">sent from QQ Mail ›</span></div>
+      </div>
+      <div class="qm-set-group">
+        <div class="qm-set-row" onclick="QM.toast('新邮件提醒：已开启')"><span class="e">🔔</span>新邮件提醒<span class="extra">已开启 ›</span></div>
+        <div class="qm-set-row" onclick="QM.toast('自动接收：已开启')"><span class="e">📥</span>自动接收<span class="extra">已开启 ›</span></div>
+      </div>
+      <div class="qm-set-group">
+        <div class="qm-set-row" onclick="QM.toast('QQ邮箱 · 高保真复刻版')"><span class="e">ℹ️</span>关于QQ邮箱<span class="extra">v1.0 ›</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="qm-toast" id="qmToast"></div>
+</div>
+<script src="app.js?v=20261215a"></script>
+</body>
+</html>

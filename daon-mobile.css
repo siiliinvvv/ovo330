@@ -2821,6 +2821,12 @@
     border: 1px solid rgba(255,255,255,.6);
   }
   #phone-screen #mt-screen .mt-search .mt-search-btn { color: var(--daon-accent-ink); }
+  #phone-screen #mt-screen .mt-home-search-row .mt-home-back {
+    color: var(--daon-accent-ink);
+    background: var(--daon-bg);
+    box-shadow: var(--inset-2);
+    border: 1px solid rgba(255,255,255,.6);
+  }
   #phone-screen #mt-screen .mt-page-nav {
     background-color: var(--daon-bg) !important;
     border-bottom-color: rgba(255,255,255,.7);

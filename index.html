@@ -37,6 +37,8 @@
   <link rel="stylesheet" href="polish.css?v=20261210f">
   <link rel="stylesheet" href="qq-profile.css?v=20261214b">
   <link rel="stylesheet" href="qq-social.css?v=20261214c">
+  <link rel="stylesheet" href="qqmail-bridge.css?v=20261215k">
+  <link rel="stylesheet" href="qqchannel-bridge.css?v=20261215k">
   <style id="ephone-critical">
     /* v2.9.0：样式兜底。style.css 有 498KB，一旦它没加载完（弱网、SW 缓存被清、
        代理抽风），39 个 .screen 和所有 .modal 会按浏览器默认样式全部竖着排开，
@@ -144,7 +146,9 @@
   <script src="splash.js?v=20261211v286" defer="defer"></script>
   <!-- 番茄小说独立界面 -->
   <link rel="stylesheet" href="fanqie-bridge.css?v=20261211b">
+  <link rel="stylesheet" href="jinjiang-bridge.css?v=20261215j">
   <script src="fanqie-bridge.js?v=20261211b" defer="defer"></script>
+  <script src="jinjiang-bridge.js?v=20261215j" defer="defer"></script>
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261130">
   <link rel="manifest" href="manifest.json?v=20261130">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -200,8 +204,11 @@
   <script src="qq-profile.js?v=20261215i" defer="defer"></script>
   <!-- v2.9.13：GitHub 云备份增强版（支持后台上传/下载） -->
   <script src="cloud-backup.js?v=20261214f" defer="defer"></script>
-  <!-- v2.9.13：QQ 动态门户 + 社区（AI 按角色生活环境生成小圈子） -->
+  <!-- v2.9.13：QQ 动态门户 + 频道（原社区入口已改为 QQ频道） -->
   <script src="qq-social.js?v=20261215a" defer="defer"></script>
+  <!-- v2.9.33：QQ邮箱 / QQ频道 内嵌 App（覆盖旧邮箱函数） -->
+  <script src="qqmail-bridge.js?v=20261215k" defer="defer"></script>
+  <script src="qqchannel-bridge.js?v=20261215k" defer="defer"></script>
   <!-- v2.9.16：公告弹窗交互修复（透明遮罩不再拦截点击/滑动，倒计时后自动关闭） -->
   <script src="notice-interaction-fix.js?v=20261215f" defer="defer"></script>
   <!-- v2.9.22：NPC 管理「以角色为主」的人物关联视图（角色分组 / 关系图） -->
@@ -370,7 +377,13 @@
     </div>
     <span class="label">番茄小说</span>
 </div>
-<!-- 邮箱入口已移至 QQ 动态 → 社区下方的邮箱按钮；此处不再放置 App -->
+<div class="desktop-app-icon" onclick="openJinjiangBoard()">
+    <div class="icon-bg-desktop" style="display:flex; align-items:center; justify-content:center; background:#fff2ee;">
+        <span style="font-size:23px; font-weight:900; color:#ff5b45; font-family:serif;">晋</span>
+    </div>
+    <span class="label">晋江文学</span>
+</div>
+<!-- 邮箱入口已移至 QQ 动态 → 邮箱入口；此处不再放置 App -->
             <!-- 未来可以在这里加更多 App -->
         </div>
     </div>
@@ -1359,19 +1372,19 @@
               <div class="qq-soc-entry-arrow">›</div>
             </div>
             <div class="qq-soc-entry qq-soc-entry-community" id="qq-social-to-community">
-              <div class="qq-soc-entry-icon">🏘️</div>
+              <div class="qq-soc-entry-icon" style="background:#eef4ff;">📢</div>
               <div class="qq-soc-entry-main">
-                <div class="qq-soc-entry-title">社区</div>
-                <div class="qq-soc-entry-desc">校园墙 / 表白墙 / 二手群等小圈子，按角色生活环境生成</div>
+                <div class="qq-soc-entry-title">频道</div>
+                <div class="qq-soc-entry-desc">游戏 / 动漫 / 学习 / 影视，发现同好一起聊</div>
               </div>
               <div class="qq-soc-entry-arrow">›</div>
             </div>
-            <!-- 主屏邮箱入口已收纳到这里（社区按钮下方），原邮箱界面与逻辑不变 -->
+            <!-- QQ邮箱入口：点击打开 QQ邮箱 App -->
             <div class="qq-soc-entry qq-soc-entry-mail" id="qq-social-to-mail">
-              <div class="qq-soc-entry-icon"><img src="assets/app-icons/mail.png?v=20261130b" alt="" style="width:30px;height:30px;filter:grayscale(1);opacity:.78;"></div>
+              <div class="qq-soc-entry-icon" style="background:#eaf3ff;"><img src="assets/app-icons/mail.png?v=20261130b" alt="" style="width:30px;height:30px;opacity:.95;"></div>
               <div class="qq-soc-entry-main">
-                <div class="qq-soc-entry-title">邮箱</div>
-                <div class="qq-soc-entry-desc">收件箱、写信与邮件生成</div>
+                <div class="qq-soc-entry-title">QQ邮箱</div>
+                <div class="qq-soc-entry-desc">收件箱、写信与通讯录</div>
               </div>
               <div class="qq-soc-entry-arrow">›</div>
             </div>
@@ -3566,151 +3579,7 @@
     <div id="todo-list-container" class="list-container" style="padding: 15px;">
         </div>
 </div>
-<!-- 邮箱主界面 -->
-<div id="email-screen" class="screen mail-theme">
-    <div class="mail-header">
-    <button class="mail-icon-btn" onclick="typeof backFromEmail==='function'?backFromEmail():showScreen('home-screen')">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-        <span style="font-size: 16px; margin-left: -2px;">返回</span>
-    </button>
-    
-    <div class="mail-header-actions">
-        <button class="mail-icon-btn" onclick="openEmailSettings()" title="邮箱配置">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.47a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
-                <circle cx="12" cy="12" r="3"></circle>
-            </svg>
-        </button>
-
-        <button class="mail-icon-btn" onclick="handleQuickReceiveMail()" title="一键接收新邮件">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="4" width="20" height="16" rx="2"></rect>
-                <path d="M22 7l-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
-                <line x1="12" y1="19" x2="12" y2="15"></line>
-                <line x1="10" y1="17" x2="14" y2="17"></line>
-            </svg>
-        </button>
-
-        <button id="mail-edit-btn" class="mail-icon-btn" onclick="toggleEmailEditMode()" title="编辑列表">
-        编辑
-    </button>
-    </div>
-</div>
-
-    <div class="mail-large-title-wrap" style="flex-shrink: 0;">
-        <h1 class="mail-large-title">收件箱</h1>
-        <div class="mail-search-bar">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E8E93" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input type="text" placeholder="搜索" id="mail-search-input">
-        </div>
-    </div>
-
-    <div id="email-list" class="mail-list-container">
-        </div>
-     <div id="mail-action-bar" style="display: none;">
-        <div class="select-all-btn" id="mail-select-all-btn">全选</div>
-        <button id="mail-delete-selected-btn" class="mail-delete-action-btn">删除 (0)</button>
-    </div>
-</div>
-
-<div id="email-detail-screen" class="screen mail-theme" style="background-color: #fff; display: flex; flex-direction: column;">
-    <div class="mail-detail-header">
-        <button class="mail-icon-btn" onclick="closeEmailDetail()">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#007AFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-            <span style="color: #007AFF; font-size: 16px; margin-left: -2px;">收件箱</span>
-        </button>
-        
-        <div class="mail-header-actions">
-            <button class="mail-icon-btn" id="forward-email-btn" title="转发到聊天">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#007AFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-            </button>
-            <button class="mail-icon-btn" id="delete-email-btn" title="删除邮件" style="color: #ff3b30;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-            </button>
-        </div>
-    </div>
-    
-    <div class="mail-detail-content">
-        <div class="mail-meta-header">
-            <div class="mail-subject-line" id="mail-detail-subject">Subject</div>
-            <div class="mail-meta-row">
-                <div class="mail-sender-avatar" id="mail-detail-avatar"></div>
-                <div class="mail-meta-info">
-                    <div class="mail-from-row">
-                        <span class="mail-from-name" id="mail-detail-from">Sender Name</span>
-                        <span class="mail-time" id="mail-detail-time">Today</span>
-                    </div>
-                    <div class="mail-to-row">To: <span id="mail-detail-to">Me</span></div>
-                </div>
-            </div>
-        </div>
-        <div class="mail-body-text" id="mail-detail-body">
-            </div>
-    </div>
-    </div>
-    
-</div>
-
-<!-- 邮件生成器配置弹窗 -->
-<div id="email-generator-modal" class="modal">
-    <div class="modal-content" style="height: 85%; background-color: #FAFAF9; border-radius: 20px;">
-        <div class="mail-modal-header">
-            <span>收件箱配置</span>
-        </div>
-        <div class="modal-body" style="padding: 20px;">
-            
-            <!-- 1. 身份设定 -->
-            <div class="gr-form-group">
-                <label>收件人身份 (User Persona)</label>
-                
-                <select id="mail-user-persona-select" class="gr-input" style="margin-bottom: 8px; padding: 8px; border:1px solid #ddd;">
-                    <option value="">-- 仅使用下方关键词 --</option>
-                </select>
-
-                <input type="text" id="mail-user-mask" class="gr-input" placeholder="例如：侦探、公司高管、神秘人..." value="普通用户">
-                <p style="font-size:11px; color:#999; margin-top:5px;">选择预设可提供详细背景，下方输入框用于定义当前具体的社会身份。</p>
-            </div>
-
-            <!-- 2. 世界观设定 -->
-            <div class="gr-form-group">
-                <label>邮件系统背景 (World Context)</label>
-                <textarea id="mail-world-context" class="gr-input" rows="3" placeholder="例如：赛博朋克黑客论坛通知、维多利亚时期的信件、现代职场垃圾邮件..."></textarea>
-            </div>
-
-            <!-- 3. 发件人来源 -->
-            <div class="gr-form-group">
-                <label>发件人来源 (多选)</label>
-                <div class="gr-checkbox-list" id="mail-sender-list">
-                    <!-- JS 动态填充角色和 NPC -->
-                </div>
-                <label style="margin-top:10px; display:flex; align-items:center;">
-                    <input type="checkbox" id="mail-allow-random-npc" checked> 允许生成随机陌生人/垃圾邮件
-                </label>
-            </div>
-
-            <!-- 4. 关联上下文 -->
-            <div class="gr-form-group">
-                <label>关联记忆与世界书</label>
-                <div class="gr-checkbox-list" id="mail-context-list">
-                    <!-- JS 动态填充世界书 -->
-                </div>
-            </div>
-          <div class="gr-form-group">
-                <label>生成数量</label>
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <input type="number" id="mail-gen-count" class="gr-input" value="3" min="1" max="10" style="flex:1;">
-                    <span style="font-size: 13px; color: #888;">封</span>
-                </div>
-            </div>
-        </div>
-        <div class="modal-footer" style="border-top: 1px solid #E5E5E5; display:flex; gap:15px;">
-            <button class="cancel" style="background:#F5F5F7; color:#000; border:none;" onclick="document.getElementById('email-generator-modal').classList.remove('visible')">取消</button>
-            <button class="save" style="background:#007AFF; color:#fff; border:none;" id="start-generate-email-btn">接收邮件</button>
-        </div>
-    </div>
-</div>
-
-    <div id="shopping-screen" class="screen">
+<div id="shopping-screen" class="screen">
       <div class="header">
         <div class="header-left-actions"> <span class="back-btn" id="shopping-back-btn">‹</span> <span class="action-btn" id="generate-shopping-items-btn" title="AI生成商品"> <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor"
               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

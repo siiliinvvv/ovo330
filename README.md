@@ -486,3 +486,10 @@ assets/               图标与演示图
   - **内置美化覆盖美团**：`daon-mobile.css` / `daon-desktop.css` 新增美团适配：手机端去亮黄改雾灰、金刚区内凹圆键、卡片描边、底栏 28px 圆角与深色圆键选中（对齐小红书）；桌面端底栏转左侧 76px 竖 rail、内容让位并限宽 900px、顶栏白纸化；含深色模式。
   - 验证：无头 Chrome 端到端 38/38（人设读取/切换/事件联动/客服头像/SVG 底栏/12 个视图/顶栏）、Daon 计算样式 8/8、桌面 rail 6/6；4 屏截图 review 通过；`node --check` 全通过。
   - 资源：`meituan/meituan.js?v=20261215i`、`meituan/meituan.css?v=20261215i`、`qq-profile.js?v=20261215i`、`daon-mobile.css`/`daon-desktop.css`、theme-switcher.js、`index.html`、`sw.js`（SW 升 v2.9.32）。
+- **2026-12-15（美团首页返回键 + 晋江文学城 + QQ邮箱重建 + QQ频道重建，v2.9.33）**：
+  - **美团首页返回键**：首页搜索框同一行左侧新增 SVG 返回键（`mtHomeBack()`，点此回桌面），与搜索框垂直居中对齐，Daon 移动/桌面均适配。
+  - **晋江文学城 App**：番茄小说图标右侧新增「晋江文学」入口，新建 `jinjiang/` 独立 App（`index.html`+`app.js`，仿 `fanqie-bridge` 的 `jinjiang-bridge.js/css` iframe 壳）。1:1 复刻：书城/分类/书架/我的 4 tab、Banner 轮播、金刚区、编辑推荐、人气榜单、新书速递、书籍详情（文案/目录/书评/加书架）、阅读器（章节/目录/夜间/字号）、搜索、QQ 人设关联。12 部作品数据，localStorage `ovo330_jinjiang_v1`。
+  - **QQ邮箱重建**：彻底删除旧 `email-screen`/`email-detail-screen`/`email-generator-modal` DOM 与旧逻辑（混淆脚本函数不再可达），在 QQ动态→邮箱原位置新建 `qqmail/` 独立 App（`qqmail-bridge.js` 覆盖 `window.openEmailApp`/`backFromEmail`）。1:1 复刻：蓝色主题、5 文件夹（收件箱/星标/已发送/草稿/垃圾箱）、邮件列表（未读红点/附件/星标）、详情（回复/转发/星标/删除）、写邮件、搜索、通讯录、设置，10 封种子邮件，localStorage `ovo330_qqmail_v1`。
+  - **QQ频道重建**：删除 QQ动态→社区入口文案与旧社区面板，在原位置新建 `qqchannel/` 独立 App（`qqchannel-bridge.js` 捕获阶段拦截社区入口 click）。1:1 复刻：频道/发现/消息/我的 4 tab、8 大分类、热门频道、频道详情（子频道/帖子流）、发帖、加入/退出频道、创建频道、QQ 人设关联，8 个频道数据，localStorage `ovo330_qqchannel_v1`。
+  - 验证：晋江 15/15、QQ邮箱+频道 24/24、主页面集成 15/15、入口点击拦截 3/3；4 张截图人工 review 通过；`node --check` 全通过。
+  - 资源：`index.html`、`meituan/meituan.js`、`daon-mobile.css`/`daon-desktop.css`、`jinjiang/*`、`jinjiang-bridge.js/css`、`qqmail/*`、`qqmail-bridge.js/css`、`qqchannel/*`、`qqchannel-bridge.js/css`、`sw.js`（SW 升 v2.9.33）。

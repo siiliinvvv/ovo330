@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>QQ频道</title>
+<style>
+:root{
+  --qc-blue:#3b6cff; --qc-blue-d:#2a55e6; --qc-bg:#f5f6f8; --qc-card:#fff;
+  --qc-ink:#1e2329; --qc-sub:#8a9099; --qc-line:#eef0f2;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--qc-bg);color:var(--qc-ink);overflow:hidden;}
+#app{position:relative;width:100%;height:100%;display:flex;flex-direction:column;max-width:520px;margin:0 auto;background:var(--qc-bg);}
+.qc-page{display:none;flex:1;min-height:0;flex-direction:column;}
+.qc-page.active{display:flex;}
+.qc-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.qc-scroll::-webkit-scrollbar{width:0;height:0;}
+
+/* 顶部 */
+.qc-top{background:var(--qc-blue);color:#fff;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 13px;flex-shrink:0;display:flex;align-items:center;gap:12px;}
+.qc-top-title{font-size:20px;font-weight:700;flex:1;}
+.qc-top-ico{width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
+.qc-top-ico svg{width:22px;height:22px;}
+
+/* 通用页头 */
+.qc-nav{flex-shrink:0;height:52px;display:flex;align-items:center;gap:8px;padding:0 14px;background:var(--qc-card);border-bottom:1px solid var(--qc-line);}
+.qc-back{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
+.qc-back svg{width:22px;height:22px;}
+.qc-nav b{flex:1;font-size:16px;}
+.qc-nav .act{font-size:13px;color:var(--qc-blue);cursor:pointer;margin-left:6px;}
+
+/* 搜索 */
+.qc-search{display:flex;align-items:center;gap:7px;margin:0 0 12px;height:34px;background:var(--qc-card);border-radius:17px;padding:0 12px;color:#9aa0a6;font-size:13px;cursor:pointer;max-width:520px;}
+.qc-search svg{width:15px;height:15px;}
+
+/* 分类chips */
+.qc-chips{display:flex;gap:8px;overflow-x:auto;padding:10px 14px;background:var(--qc-card);flex-shrink:0;border-bottom:1px solid var(--qc-line);}
+.qc-chips::-webkit-scrollbar{height:0;}
+.qc-chip{flex:0 0 auto;font-size:13px;padding:5px 14px;border-radius:15px;background:var(--qc-bg);color:#606670;cursor:pointer;}
+.qc-chip.on{background:var(--qc-blue);color:#fff;}
+
+/* 分区标题 */
+.qc-sec{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px;}
+.qc-sec b{font-size:15px;}
+.qc-sec span{font-size:12px;color:var(--qc-sub);cursor:pointer;}
+
+/* 频道卡片 */
+.qc-channel-item{display:flex;gap:11px;align-items:center;padding:12px 15px;background:var(--qc-card);border-bottom:1px solid var(--qc-line);cursor:pointer;}
+.qc-logo{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;flex-shrink:0;overflow:hidden;}
+.qc-channel-main{flex:1;min-width:0;}
+.qc-channel-main b{font-size:14px;display:block;}
+.qc-channel-main small{font-size:11px;color:var(--qc-sub);display:block;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.qc-member{font-size:11px;color:var(--qc-sub);flex-shrink:0;}
+.qc-join{font-size:11px;color:var(--qc-blue);border:1px solid var(--qc-blue);border-radius:12px;padding:3px 10px;flex-shrink:0;cursor:pointer;}
+.qc-join.joined{color:#999;border-color:#ccc;}
+.qc-unread{background:var(--qc-blue);color:#fff;font-size:10px;min-width:17px;height:17px;line-height:17px;text-align:center;border-radius:9px;padding:0 4px;flex-shrink:0;}
+
+/* 发现网格 */
+.qc-discover-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:12px;}
+.qc-disc-card{background:var(--qc-card);border-radius:12px;padding:14px;cursor:pointer;}
+.qc-disc-card .qc-logo{width:38px;height:38px;font-size:18px;margin-bottom:9px;}
+.qc-disc-card b{font-size:13px;display:block;}
+.qc-disc-card small{font-size:11px;color:var(--qc-sub);display:block;margin-top:4px;}
+
+/* 频道详情 */
+.qc-hero{background:linear-gradient(135deg,var(--qc-blue),#6a8bff);color:#fff;padding:18px 16px;flex-shrink:0;}
+.qc-hero-row{display:flex;gap:12px;align-items:center;}
+.qc-hero .qc-logo{width:56px;height:56px;font-size:27px;background:rgba(255,255,255,.2);}
+.qc-hero-info{flex:1;min-width:0;}
+.qc-hero-info b{font-size:18px;display:block;}
+.qc-hero-info small{font-size:12px;opacity:.85;display:block;margin-top:5px;}
+.qc-hero-btn{background:#fff;color:var(--qc-blue);font-size:12px;font-weight:700;padding:7px 14px;border-radius:16px;cursor:pointer;}
+.qc-subchannels{display:flex;gap:8px;overflow-x:auto;padding:12px 14px;background:var(--qc-card);border-bottom:1px solid var(--qc-line);flex-shrink:0;}
+.qc-subchannels::-webkit-scrollbar{height:0;}
+.qc-sub{padding:6px 12px;border-radius:14px;background:var(--qc-bg);font-size:12px;color:#666;cursor:pointer;white-space:nowrap;}
+.qc-sub.on{background:#eaf0ff;color:var(--qc-blue);font-weight:700;}
+
+/* 帖子 */
+.qc-post{background:var(--qc-card);padding:14px 16px;border-bottom:1px solid var(--qc-line);cursor:pointer;}
+.qc-post-head{display:flex;gap:10px;align-items:center;}
+.qc-post-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700;flex-shrink:0;}
+.qc-post-user b{font-size:13px;display:block;}
+.qc-post-user small{font-size:10px;color:var(--qc-sub);}
+.qc-post-title{font-size:15px;font-weight:700;margin:10px 0 6px;line-height:1.4;}
+.qc-post-text{font-size:13px;color:#555;line-height:1.65;}
+.qc-post-foot{display:flex;gap:22px;margin-top:11px;font-size:12px;color:var(--qc-sub);}
+.qc-post-foot span{cursor:pointer;}
+
+/* 发帖 */
+.qc-compose-field{padding:12px 16px;background:var(--qc-card);border-bottom:1px solid var(--qc-line);}
+.qc-compose-field input{width:100%;border:0;outline:none;font-size:16px;font-weight:700;}
+.qc-compose-body{flex:1;min-height:0;background:var(--qc-card);padding:16px;border:0;outline:none;resize:none;font-size:14px;line-height:1.8;font-family:inherit;}
+
+/* 我的 */
+.qc-me-hero{background:linear-gradient(160deg,var(--qc-blue),#2a55e6);padding:calc(20px + env(safe-area-inset-top,0px)) 18px 28px;color:#fff;flex-shrink:0;display:flex;align-items:center;gap:14px;}
+.qc-me-avatar{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.3);display:flex;align-items:center;justify-content:center;font-size:24px;overflow:hidden;color:#fff;font-weight:700;}
+.qc-me-avatar img{width:100%;height:100%;object-fit:cover;}
+.qc-me-name b{font-size:19px;display:block;}
+.qc-me-name small{font-size:12px;opacity:.85;display:block;margin-top:5px;}
+.qc-me-stat{display:flex;gap:22px;margin-top:16px;}
+.qc-me-stat div{text-align:center;}
+.qc-me-stat b{font-size:18px;display:block;}
+.qc-me-stat small{font-size:11px;opacity:.8;}
+.qc-list{background:var(--qc-card);margin:12px;border-radius:12px;overflow:hidden;}
+.qc-list-row{display:flex;align-items:center;gap:11px;padding:14px 15px;border-bottom:1px solid var(--qc-line);font-size:14px;cursor:pointer;}
+.qc-list-row:last-child{border-bottom:0;}
+.qc-list-row .e{font-size:18px;width:24px;}
+.qc-list-row .extra{margin-left:auto;color:var(--qc-sub);font-size:12px;}
+
+/* 底栏 */
+.qc-tabbar{flex-shrink:0;height:calc(56px + env(safe-area-inset-bottom,0px));display:flex;background:var(--qc-card);border-top:1px solid var(--qc-line);padding-bottom:env(safe-area-inset-bottom,0px);}
+.qc-tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:#999;cursor:pointer;}
+.qc-tab svg{width:22px;height:22px;}
+.qc-tab.on{color:var(--qc-blue);font-weight:700;}
+
+.qc-toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;font-size:13px;padding:9px 16px;border-radius:18px;z-index:200;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;}
+.qc-toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 我的频道 -->
+  <section class="qc-page active" data-page="mine-channels">
+    <div class="qc-top"><div class="qc-top-title">QQ频道</div><div class="qc-top-ico" onclick="QC.go('discover')" title="发现"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div><div class="qc-top-ico" onclick="QC.go('create')" title="创建频道"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></div></div>
+    <div class="qc-scroll">
+      <div class="qc-search" onclick="QC.go('discover')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>搜索频道</span></div>
+      <div class="qc-sec"><b>我加入的频道</b><span onclick="QC.go('discover')">发现更多 ›</span></div>
+      <div id="qcMyChannels"></div>
+    </div>
+  </section>
+
+  <!-- 发现 -->
+  <section class="qc-page" data-page="discover">
+    <div class="qc-nav"><span class="qc-back" onclick="QC.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></span><b>发现频道</b></div>
+    <div class="qc-chips" id="qcCats"></div>
+    <div class="qc-scroll">
+      <div class="qc-sec"><b>热门推荐</b></div>
+      <div id="qcDiscoverList"></div>
+    </div>
+  </section>
+
+  <!-- 频道详情 -->
+  <section class="qc-page" data-page="channel">
+    <div class="qc-hero" id="qcHero"></div>
+    <div class="qc-subchannels" id="qcSubWrap"></div>
+    <div class="qc-scroll" id="qcPosts"></div>
+    <div class="qc-nav" style="border-top:1px solid var(--qc-line);margin-top:0"><span class="qc-back" onclick="QC.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></span><span style="flex:1;color:#999;font-size:13px" onclick="QC.toast('发布新帖子')">说点什么…</span><span class="act" onclick="QC.go('post')">发帖</span></div>
+  </section>
+
+  <!-- 发帖 -->
+  <section class="qc-page" data-page="post">
+    <div class="qc-nav"><span class="qc-back" onclick="QC.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></span><b>发表帖子</b><span class="act" onclick="QC.publish()">发布</span></div>
+    <div class="qc-compose-field"><input id="qcPostTitle" placeholder="标题（选填）"></div>
+    <textarea class="qc-compose-body" id="qcPostBody" placeholder="分享你的想法…"></textarea>
+  </section>
+
+  <!-- 创建频道 -->
+  <section class="qc-page" data-page="create">
+    <div class="qc-nav"><span class="qc-back" onclick="QC.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></span><b>创建频道</b><span class="act" onclick="QC.createChannel()">创建</span></div>
+    <div class="qc-compose-field"><input id="qcNewChannelName" placeholder="频道名称"></div>
+    <textarea class="qc-compose-body" id="qcNewChannelDesc" placeholder="频道简介（选填）"></textarea>
+  </section>
+
+  <!-- 消息 -->
+  <section class="qc-page" data-page="messages">
+    <div class="qc-top"><div class="qc-top-title">消息</div></div>
+    <div class="qc-scroll" id="qcMessages"></div>
+  </section>
+
+  <!-- 我的 -->
+  <section class="qc-page" data-page="profile">
+    <div class="qc-scroll">
+      <div class="qc-me-hero">
+        <div style="display:flex;align-items:center;gap:14px"><div class="qc-me-avatar" id="qcMeAvatar">频</div><div class="qc-me-name"><b id="qcMeName">QQ用户</b><small id="qcMePersona">点击关联 QQ 主页人设</small></div></div>
+        <div class="qc-me-stat"><div><b id="qcJoinedCount">0</b><small>我的频道</small></div><div><b id="qcPostCount">0</b><small>我的帖子</small></div><div><b>12</b><small>获赞</small></div></div>
+      </div>
+      <div class="qc-list">
+        <div class="qc-list-row" onclick="QC.go('mine-channels')"><span class="e">📢</span>我的频道<span class="extra" id="qcMyCountExtra">0 个 ›</span></div>
+        <div class="qc-list-row" onclick="QC.toast('消息通知')"><span class="e">🔔</span>消息通知<span class="extra">2 条未读 ›</span></div>
+      </div>
+      <div class="qc-list">
+        <div class="qc-list-row" onclick="QC.toast('频道设置')"><span class="e">⚙️</span>频道设置<span class="extra">›</span></div>
+        <div class="qc-list-row" onclick="QC.toast('QQ频道 · 高保真复刻版')"><span class="e">ℹ️</span>关于QQ频道<span class="extra">v1.0 ›</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 底栏 -->
+  <nav class="qc-tabbar" id="qcTabbar">
+    <div class="qc-tab on" data-tab="mine-channels" onclick="QC.tab('mine-channels')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>频道</div>
+    <div class="qc-tab" data-tab="discover" onclick="QC.tab('discover')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>发现</div>
+    <div class="qc-tab" data-tab="messages" onclick="QC.tab('messages')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>消息</div>
+    <div class="qc-tab" data-tab="profile" onclick="QC.tab('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>我的</div>
+  </nav>
+
+  <div class="qc-toast" id="qcToast"></div>
+</div>
+<script src="app.js?v=20261215a"></script>
+</body>
+</html>

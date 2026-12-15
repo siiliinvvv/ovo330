@@ -493,6 +493,16 @@
   width: 30px; height: 30px; margin-left: -6px; border-radius: 15px; cursor: pointer;
 }
 
+/* ---------- 首页返回键：与搜索框同一行、垂直居中对齐 ---------- */
+.mt-home-search-row { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+.mt-home-search-row .mt-search { flex: 1; margin-top: 0; min-width: 0; }
+.mt-home-back {
+  flex: 0 0 auto; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;
+  color: #3d2b00; border-radius: 17px; cursor: pointer; background: rgba(255,255,255,.35);
+  transition: background .18s;
+}
+.mt-home-back:active { background: rgba(255,255,255,.7); }
+
 /* ---------- 统一底栏：SVG 线性图标 + 圆键选中态 ---------- */
 .mt-tabbar .mt-tab .mt-tab-icon {
   display: inline-flex; align-items: center; justify-content: center;
