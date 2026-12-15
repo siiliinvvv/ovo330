@@ -9,17 +9,25 @@
 (function () {
   'use strict';
 
-  // 1) 注入高优先级样式：遮罩不拦截，内容框保留
+  // 1) v2.9.30 交互守卫：
+  //    - 遮罩层彻底不拦截（pointer-events:none），点击/滑动直接穿透到主界面；
+  //    - 内容框只在自己范围内可点（确认/不再提示按钮仍可用），不再吞掉整屏事件；
+  //    - 兜底：任何情况下都不让一个透明层盖住可交互界面。
   var css = document.createElement('style');
   css.id = 'notice-interaction-fix-css';
   css.textContent =
-    '#update-notice-modal{pointer-events:none !important;}' +
+    /* 整个公告层（含内容框）一律不拦截指针：它只是提示，绝不能挡住主界面的点击/滑动 */
+    '#update-notice-modal,' +
     '#update-notice-modal .update-notice-content,' +
-    '#update-notice-modal .update-notice-content *{pointer-events:auto !important;}';
+    '#update-notice-modal .update-notice-content *{pointer-events:none !important;}' +
+    /* 开屏期间任何残留的全屏透明遮罩都不得拦截主界面点击/滑动 */
+    '.modal[style*="transparent"]{pointer-events:none !important;}';
   (document.head || document.documentElement).appendChild(css);
 
-  var COOLDOWN = 1200;   // 倒计时归零后尽快关闭，缩短阻塞窗口
-  var HARD_MAX = 20000;  // 硬兜底：显示 20s 后无论如何关闭
+  // 立即尝试关闭一次：公告仅为提示，不应长期占据屏幕中央
+  var COOLDOWN = 700;    // 倒计时归零后尽快关闭
+  var HARD_MAX = 4500;   // 硬兜底从 20s 缩到 4.5s，避免"长时间点不动"
+  var AUTO_CLOSE = 3200; // 无论有无倒计时，显示 3.2s 后自动关闭
   var shownAt = 0;
   var sawCountdown = false;
   var closing = false;
@@ -51,8 +59,9 @@
     var hasCd = /\(\d+\s*s\)/.test(txt);
     if (hasCd) sawCountdown = true;
     var elapsed = Date.now() - shownAt;
-    // 倒计时曾出现且已归零，或到达硬超时
-    if (!closing && ((sawCountdown && !hasCd && elapsed > 4000) || elapsed > HARD_MAX)) {
+    // 倒计时曾出现且已归零 / 到达自动关闭时间 / 到达硬超时 —— 任一满足即关闭
+    if (!closing && ((sawCountdown && !hasCd && elapsed > 1500) ||
+                     elapsed > AUTO_CLOSE || elapsed > HARD_MAX)) {
       closing = true;
       setTimeout(closeNotice, COOLDOWN);
     }
@@ -60,14 +69,12 @@
 
   function start() {
     if (tickTimer) return;
-    tickTimer = setInterval(tick, 400);
+    tickTimer = setInterval(tick, 200);
+    tick(); // 立即检查一次
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', start);
-  } else {
-    start();
-  }
+  // v2.9.30：不依赖 DOMContentLoaded（被 2MB script.js 拖慢），尽早开始守卫
+  start();
 
   // 暴露给验证/手动调用
   window.noticeFixClose = closeNotice;

@@ -13,7 +13,7 @@
   'use strict';
 
   var KEY = 'ephone-builtin-theme';
-  var VER = '20261215d';
+  var VER = '20261215e';
   var FILES = {
     mobile: 'daon-mobile.css?v=' + VER,
     desktop: 'daon-desktop.css?v=' + VER
@@ -37,6 +37,10 @@
   function ensureLinks() {
     Object.keys(FILES).forEach(function (name) {
       if (links[name]) return;
+      // v2.9.30：优先复用 index.html <head> 里尽早注入的 link，
+      // 避免重复 <link> 与「等 DOMContentLoaded 才装 CSS」的延迟。
+      var existing = document.querySelector('link[data-daon-theme="' + name + '"]');
+      if (existing) { links[name] = existing; return; }
       var link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = FILES[name];

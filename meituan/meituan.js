@@ -1,12 +1,14 @@
 /* ==========================================================================
- * meituan.js —— 美团外卖模块（330小手机）
- * 覆盖黑市入口 openAuctionScreen()，一比一复刻外卖 / 优惠券 / 订单机制
- * 依赖：全局 showScreen()（EPHONE 主程序）；数据存 localStorage
+ * meituan.js —— 美团 App（330小手机）· 高保真复刻版
+ * 一比一复刻：首页 / 外卖商家 / 点菜购物车 / 结算(满减+券+配送) / 订单追踪
+ *             / 订单列表 / 领券中心 / 地址管理 / 评价 / 客服 / 会员
+ * 所有样式以 .mt- 前缀隔离；数据存 localStorage。
+ * 入口：window.mtOpen()（桌面图标）/ 覆盖旧 openAuctionScreen()（兼容）
  * ========================================================================== */
 (function () {
   'use strict';
 
-  /* ---------------- 数据 ---------------- */
+  /* ---------------- 数据构造 ---------------- */
   function D(id, name, emoji, desc, price, sales) {
     return { id: id, name: name, emoji: emoji, desc: desc, price: price, sales: sales };
   }
@@ -16,7 +18,7 @@
     {
       id: 's1', name: '蜜雪冰城（望京店）', emoji: '🧋',
       bg: 'linear-gradient(135deg,#ff8fb1,#ff4d6d)', score: '4.8', sales: '月售3000+',
-      time: '25分钟', dist: '0.8km', fee: 2, min: 15,
+      time: '25分钟', dist: '0.8km', fee: 2, min: 15, brand: true,
       promos: [{ t: '满20减5' }, { t: '满35减10' }, { t: '新客立减4', n: 1 }],
       notice: '欢迎光临！下单即赠小料一份，好评返现2元～',
       cats: [
@@ -27,7 +29,7 @@
         ]),
         C('🥤 奶茶专区', [
           D('s1d', '杨枝甘露', '🥭', '芒果+西柚+椰浆 招牌', 12, '月售540+'),
-          D('s1e', ' black糖珍珠鲜奶', '🥛', '黑糖挂壁 鲜奶现煮', 11, '月售430+'),
+          D('s1e', '黑糖珍珠鲜奶', '🥛', '黑糖挂壁 鲜奶现煮', 11, '月售430+'),
           D('s1f', '茉莉奶绿', '🍵', '茉莉花香 清爽不腻', 9, '月售380+')
         ]),
         C('🍧 冰品甜点', [
@@ -39,7 +41,7 @@
     {
       id: 's2', name: '麦当劳麦乐送（望京店）', emoji: '🍔',
       bg: 'linear-gradient(135deg,#ffcf33,#ff8a00)', score: '4.9', sales: '月售5000+',
-      time: '30分钟', dist: '1.2km', fee: 3, min: 20,
+      time: '30分钟', dist: '1.2km', fee: 3, min: 20, brand: true,
       promos: [{ t: '满50减12' }, { t: '满80减20' }, { t: '免配送费', n: 1 }],
       notice: '麦乐送专送，热乎乎送到家。会员下单再享9折！',
       cats: [
@@ -100,7 +102,7 @@
     {
       id: 's5', name: '瑞幸咖啡（望京SOHO店）', emoji: '☕',
       bg: 'linear-gradient(135deg,#7aa5ff,#3457d5)', score: '4.8', sales: '月售2600+',
-      time: '18分钟', dist: '0.3km', fee: 0, min: 18,
+      time: '18分钟', dist: '0.3km', fee: 0, min: 18, brand: true,
       promos: [{ t: '满30减10' }, { t: '免配送费' }, { t: '新客9.9', n: 1 }],
       notice: '专业咖啡新鲜式，下单现磨，最快18分钟送达。',
       cats: [
@@ -153,7 +155,7 @@
     {
       id: 's8', name: '便利蜂（望京SOHO店）', emoji: '🏪',
       bg: 'linear-gradient(135deg,#7ed6b0,#2fa06e)', score: '4.9', sales: '月售4000+',
-      time: '15分钟', dist: '0.2km', fee: 0, min: 10,
+      time: '15分钟', dist: '0.2km', fee: 0, min: 10, brand: true,
       promos: [{ t: '满20减4' }, { t: '满50减12' }, { t: '免配送费' }],
       notice: '24小时便利店，应急好物最快15分钟送达。',
       cats: [
@@ -181,9 +183,9 @@
     { id: 'k8', title: '面食专享券', amt: 4, min: 18, scope: '兰州牛肉面', type: 'shop', shopId: 's3', days: 20 }
   ];
 
-  var ADDRESSES = [
-    { name: '李小明', phone: '138****6688', detail: '望京SOHO T1 1808室', tag: '公司' },
-    { name: '李小明', phone: '138****6688', detail: '阜通东大街6号院 3号楼 502', tag: '家' }
+  var DEFAULT_ADDRESSES = [
+    { id: 'a1', name: '李小明', phone: '138****6688', detail: '望京SOHO T1 1808室', tag: '公司' },
+    { id: 'a2', name: '李小明', phone: '138****6688', detail: '阜通东大街6号院 3号楼 502', tag: '家' }
   ];
 
   var STAGES = [
@@ -193,30 +195,45 @@
     { t: '配送中', sub: '骑手正在飞奔，马上就到' },
     { t: '已送达', sub: '祝你用餐愉快，记得评价哦' }
   ];
-  var STAGE_MS = 8000; // 每 8 秒推进一步（模拟真实配送节奏）
+  var STAGE_MS = 8000;
+
+  var BANNERS = [
+    { title: '新人专享 · 满30减15', sub: '限时领券 外卖更划算', btn: '立即领取', bg: 'linear-gradient(110deg,#ff7a3d,#ff3d57)', act: 'coupon' },
+    { title: '品质外卖节', sub: '大牌美食 低至5折起', btn: '去逛逛', bg: 'linear-gradient(110deg,#ffb300,#ff7a00)', act: 'shop' },
+    { title: '咖啡奶茶 第二杯半价', sub: '夏季清凉特惠', btn: '马上抢', bg: 'linear-gradient(110deg,#7b5cff,#4a7bff)', act: 'category1' }
+  ];
+
+  var REVIEWS = [
+    { u: '小*鱼', av: '🐱', star: 5, text: '味道很棒，配送也快，包装得很好没有洒！下次还点～', time: '2天前', tags: ['味道赞', '送达快'] },
+    { u: '吃货*本', av: '🐻', star: 5, text: '分量足，性价比高，商家还送了小零食，感动！', time: '4天前', tags: ['分量足'] },
+    { u: '路过的*', av: '🦊', star: 4, text: '整体不错，就是等了稍微久了一点点，能接受。', time: '1周前', tags: ['味道赞'] }
+  ];
 
   /* ---------------- 状态存储 ---------------- */
-  var KEY = 'mt_waimai_state_v2';
-  var state = { claimed: {}, used: {}, cartShop: null, cart: {}, orders: [], addrIdx: 0, ratings: {} };
+  var KEY = 'mt_waimai_state_v3';
+  var state = {
+    claimed: {}, used: {}, cartShop: null, cart: {}, orders: [],
+    addrIdx: 0, addresses: null, ratings: {}, favorites: {}, searchHistory: []
+  };
 
   function loadState() {
     try {
       var raw = localStorage.getItem(KEY);
       if (raw) {
         var parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          state = Object.assign(state, parsed);
-        }
+        if (parsed && typeof parsed === 'object') state = Object.assign(state, parsed);
       }
-    } catch (e) { /* 首次使用或数据损坏，用默认 */ }
+    } catch (e) { /* 首次使用 */ }
     if (!state.claimed || !Object.keys(state.claimed).length) {
-      // 新用户默认送两张券，方便体验优惠机制
       state.claimed = { k1: Date.now() + 30 * 864e5, k3: Date.now() + 14 * 864e5 };
     }
     state.cart = state.cart || {};
     state.used = state.used || {};
     state.orders = state.orders || [];
     state.ratings = state.ratings || {};
+    state.favorites = state.favorites || {};
+    state.searchHistory = state.searchHistory || [];
+    state.addresses = state.addresses || JSON.parse(JSON.stringify(DEFAULT_ADDRESSES));
   }
   function saveState() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { }
@@ -271,6 +288,11 @@
     clearTimeout(toast._t);
     toast._t = setTimeout(function () { t.classList.remove('show'); }, 1800);
   }
+  function starStr(n) {
+    var s = '';
+    for (var i = 1; i <= 5; i++) s += (i <= n ? '★' : '☆');
+    return s;
+  }
 
   /* ---------------- 视图切换 ---------------- */
   var currentView = 'home';
@@ -283,46 +305,76 @@
     });
     var scroll = document.querySelector('.mt-view.active .mt-scroll');
     if (scroll) scroll.scrollTop = 0;
+    updateTabBar();
+  }
+  function updateTabBar() {
+    var map = {
+      home: ui.activeTab || 'home', waimai: 'waimai', orders: 'orders', profile: 'profile',
+      shop: 'waimai', checkout: 'waimai', tracking: 'orders'
+    };
+    var activeTab = map[currentView];
+    document.querySelectorAll('.mt-tabbar .mt-tab').forEach(function (t) {
+      t.classList.toggle('on', t.getAttribute('data-tab') === activeTab);
+    });
   }
   function mtBack() {
     var prev = viewHistory.pop();
     if (prev) showView(prev, false);
-    else if (typeof window.showScreen === 'function') window.showScreen('home-screen');
+    else window.mtGoHome();
   }
+  window.mtBack = mtBack;
 
-  /* ---------------- 内部状态（UI 用） ---------------- */
+  /* ---------------- 内部 UI 状态 ---------------- */
   var ui = {
-    keyword: '', filter: 'default',
-    shopId: null, catIdx: 0,
-    checkoutCoupon: 'auto', payMethod: 'wechat',
-    couponTab: 'center', orderTab: 'ongoing', rateOrder: null, rateScore: 5
+    keyword: '', filter: 'default', shopId: null, catIdx: 0, shopTab: 'menu',
+    checkoutCoupon: 'auto', payMethod: 'wechat', tableware: 1,
+    couponTab: 'center', orderTab: 'ongoing', rateOrder: null, rateScore: 5,
+    bannerIdx: 0, addrEditId: null, serviceMsgs: []
   };
 
   /* ---------------- 首页 ---------------- */
   function renderHome() {
     var html = '';
+    // Banner 轮播
+    html += '<div class="mt-banner-wrap"><div class="mt-banner-track" id="mtBannerTrack">';
+    BANNERS.forEach(function (b) {
+      html += '<div class="mt-banner" style="background:' + b.bg + '">' +
+        '<div><div class="mt-banner-title">' + b.title + '</div>' +
+        '<div class="mt-banner-sub">' + b.sub + '</div></div>' +
+        '<div class="mt-banner-btn" onclick="mtBannerAct(\'' + b.act + '\')">' + b.btn + '</div></div>';
+    });
+    html += '</div><div class="mt-banner-dots" id="mtBannerDots">';
+    BANNERS.forEach(function (_, i) {
+      html += '<span class="' + (i === ui.bannerIdx ? 'on' : '') + '"></span>';
+    });
+    html += '</div></div>';
     // 金刚区
     var kk = [
-      ['🍔', '美食'], ['🧁', '甜点饮品'], ['🛒', '超市便利'], ['🥬', '生鲜果蔬'],
-      ['💐', '鲜花蛋糕'], ['🛵', '跑腿代购'], ['💊', '药品健康'], ['📦', '全部品类']
+      ['🍔', '美食'], ['🧋', '甜点饮品'], ['🛒', '超市便利'], ['🥬', '生鲜果蔬'],
+      ['💐', '鲜花蛋糕'], ['🛵', '跑腿代购'], ['💊', '药品健康'], ['🎬', '电影演出'],
+      ['🏨', '酒店住宿'], ['🎫', '全部品类']
     ];
     html += '<div class="mt-kingkong">';
     kk.forEach(function (x, i) {
       html += '<div class="mt-kk-item" onclick="mtCategory(' + i + ')"><div class="mt-kk-icon">' + x[0] + '</div><div>' + x[1] + '</div></div>';
     });
     html += '</div>';
-    // 活动横幅
-    html += '<div class="mt-banner"><div><div class="mt-banner-title">新人专享 · 满30减15</div>' +
-      '<div class="mt-banner-sub">限时领券，外卖更划算</div></div>' +
-      '<div class="mt-banner-btn" onclick="mtGoCoupons()">领券中心 ›</div></div>';
-    // 筛选栏
-    html += '<div class="mt-filter">' +
+    // 猜你喜欢 / 附近商家
+    html += '<div class="mt-section-title"><b>附近好店</b><span>品质商家 · 快速送达</span></div>';
+    html += renderFilterBar();
+    html += '<div class="mt-shop-list" id="mtShopList"></div>';
+    $('mtHomeScroll').innerHTML = html;
+    renderShopList();
+  }
+  function renderFilterBar() {
+    return '<div class="mt-filter">' +
       '<span class="mt-filter-item ' + (ui.filter === 'default' ? 'on' : '') + '" onclick="mtSetFilter(\'default\')">综合排序</span>' +
       '<span class="mt-filter-item ' + (ui.filter === 'sales' ? 'on' : '') + '" onclick="mtSetFilter(\'sales\')">销量优先</span>' +
       '<span class="mt-filter-item ' + (ui.filter === 'distance' ? 'on' : '') + '" onclick="mtSetFilter(\'distance\')">距离最近</span>' +
       '<span class="mt-filter-item ' + (ui.filter === 'free' ? 'on' : '') + '" onclick="mtSetFilter(\'free\')">免配送费<span class="mt-caret">▾</span></span>' +
       '</div>';
-    // 商家列表
+  }
+  function renderShopList() {
     var shops = SHOPS.slice();
     if (ui.keyword) {
       var kw = ui.keyword.toLowerCase();
@@ -340,50 +392,91 @@
     } else if (ui.filter === 'free') {
       shops = shops.filter(function (s) { return s.fee === 0; });
     }
-    html += '<div class="mt-shop-list">';
+    var html = '';
     if (!shops.length) {
-      html += '<div class="mt-empty"><span class="mt-empty-icon">🔍</span>没有找到相关商家<br>换个关键词试试吧</div>';
+      html = '<div class="mt-empty"><span class="mt-empty-icon">🔍</span>没有找到相关商家<br>换个关键词试试吧</div>';
     }
     shops.forEach(function (s) {
+      var fav = state.favorites[s.id];
       html += '<div class="mt-shop-card" onclick="mtOpenShop(\'' + s.id + '\')">' +
         '<div class="mt-shop-logo" style="background:' + s.bg + '">' + s.emoji + '</div>' +
         '<div class="mt-shop-info">' +
         '<div class="mt-shop-name">' + esc(s.name) + (s.score >= 4.8 ? '<span class="mt-brand">品牌</span>' : '') + '</div>' +
         '<div class="mt-shop-meta"><span class="mt-score">⭐ ' + s.score + '</span><span>' + s.sales + '</span><span>' + s.time + '</span><span>' + s.dist + '</span></div>' +
-        '<div class="mt-shop-delivery">起送 ¥' + s.min + ' · 配送 ' + (s.fee === 0 ? '<span style="color:#2fa06e">免配送费</span>' : '¥' + s.fee) + '</div>' +
+        '<div class="mt-shop-delivery">起送 ¥' + s.min + ' · 配送 ' + (s.fee === 0 ? '<span style="color:#2fa06e">免配送费</span>' : '¥' + s.fee) + ' · ' + s.promos.length + '个优惠</div>' +
         '<div class="mt-shop-promos">' + s.promos.map(function (p) {
           return '<span class="mt-promo' + (p.n ? ' mt-new' : '') + '">' + p.t + '</span>';
         }).join('') + '</div>' +
         '</div><div class="mt-shop-arrow">›</div></div>';
     });
-    html += '</div>';
-    $('mtHomeScroll').innerHTML = html;
+    var host = $('mtShopList');
+    if (host) host.innerHTML = html;
+  }
+
+  /* ---------------- 搜索页 ---------------- */
+  var HOT_WORDS = ['奶茶', '汉堡', '咖啡', '牛肉面', '炸鸡', '云吞'];
+  function renderSearch() {
+    var hist = state.searchHistory.length
+      ? '<div class="mt-section-title"><b>搜索历史</b><span onclick="mtClearHistory()">清空</span></div><div class="mt-history-chips">' +
+        state.searchHistory.map(function (w) { return '<span onclick="mtDoSearch(\'' + esc(w) + '\')">' + esc(w) + '</span>'; }).join('') + '</div>'
+      : '';
+    $('mtSearchScroll').innerHTML =
+      '<div class="mt-search-page-input"><span>🔍</span><input id="mtSearchPageInput" placeholder="搜索商家、商品" oninput="mtSearchInputChange(this.value)" onkeydown="if(event.key===\'Enter\')mtDoSearch(this.value)"><span onclick="mtDoSearch(document.getElementById(\'mtSearchPageInput\').value)">搜索</span></div>' +
+      '<div class="mt-section-title"><b>热门搜索</b></div><div class="mt-history-chips">' +
+      HOT_WORDS.map(function (w) { return '<span class="hot" onclick="mtDoSearch(\'' + w + '\')">' + w + '</span>'; }).join('') + '</div>' + hist +
+      '<div id="mtSearchResults"></div>';
+  }
+  function mtSearchInputChange(v) {
+    // 输入即实时过滤（轻量）
+    ui.keyword = String(v || '').trim();
+    if (ui.keyword) renderSearchResults(ui.keyword);
+    else { var r = $('mtSearchResults'); if (r) r.innerHTML = ''; }
+  }
+  function renderSearchResults(kw) {
+    var lower = kw.toLowerCase();
+    var shops = SHOPS.filter(function (s) {
+      if (s.name.toLowerCase().indexOf(lower) >= 0) return true;
+      return s.cats.some(function (c) { return c.dishes.some(function (d) { return d.name.toLowerCase().indexOf(lower) >= 0; }); });
+    });
+    var html = '<div class="mt-section-title"><b>“' + esc(kw) + '” 的搜索结果</b></div>';
+    if (!shops.length) html += '<div class="mt-empty"><span class="mt-empty-icon">🔍</span>没有找到相关结果</div>';
+    shops.forEach(function (s) {
+      html += '<div class="mt-shop-card" onclick="mtOpenShop(\'' + s.id + '\')">' +
+        '<div class="mt-shop-logo" style="background:' + s.bg + '">' + s.emoji + '</div>' +
+        '<div class="mt-shop-info"><div class="mt-shop-name">' + esc(s.name) + '</div>' +
+        '<div class="mt-shop-meta"><span class="mt-score">⭐ ' + s.score + '</span><span>' + s.sales + '</span><span>' + s.time + '</span></div></div>' +
+        '<div class="mt-shop-arrow">›</div></div>';
+    });
+    var r = $('mtSearchResults'); if (r) r.innerHTML = html;
   }
 
   /* ---------------- 商家详情 ---------------- */
   function renderShopHero() {
     var s = shopById(ui.shopId);
     if (!s) return;
+    var fav = state.favorites[s.id];
     var html =
       '<div class="mt-shop-hero">' +
       '<div class="mt-navbar"><span class="mt-back" onclick="mtBack()">‹</span>' +
       '<span class="mt-title">' + esc(s.name) + '</span>' +
-      '<span class="mt-nav-act" onclick="mtToast(\'已收藏该店铺\')">☆</span></div>' +
+      '<span class="mt-nav-act" onclick="mtToggleFav(\'' + s.id + '\')">' + (fav ? '★' : '☆') + '</span></div>' +
       '<div class="mt-shop-card-top">' +
       '<div class="mt-shop-logo" style="background:' + s.bg + '">' + s.emoji + '</div>' +
       '<div class="mt-info"><h2>' + esc(s.name) + '</h2>' +
       '<div class="mt-line">⭐ ' + s.score + ' · ' + s.sales + ' · ' + s.time + '送达</div>' +
       '<div class="mt-line">公告：' + esc(s.notice) + '</div></div></div>' +
-      '<div class="mt-shop-tabs"><span class="on">点菜</span><span onclick="mtToast(\'商家评价功能敬请期待\')">评价</span><span onclick="mtToast(\'商家信息：' + esc(s.name) + '\')">商家</span></div>' +
-      '</div>';
+      '<div class="mt-shop-tabs">' +
+      '<span class="' + (ui.shopTab === 'menu' ? 'on' : '') + '" onclick="mtShopTab(\'menu\')">点菜</span>' +
+      '<span class="' + (ui.shopTab === 'reviews' ? 'on' : '') + '" onclick="mtShopTab(\'reviews\')">评价</span>' +
+      '<span class="' + (ui.shopTab === 'info' ? 'on' : '') + '" onclick="mtShopTab(\'info\')">商家</span>' +
+      '</div></div>';
     $('mtShopHero').innerHTML = html;
-    renderCouponStrip();
+    if (ui.shopTab === 'menu') renderCouponStrip();
   }
   function renderCouponStrip() {
     var s = shopById(ui.shopId);
     if (!s) return;
     var html = '<div class="mt-cs-label">优惠</div><div class="mt-cs-list">';
-    // 平台券 + 本店券，展示前几张可领/已领
     COUPON_POOL.filter(function (c) {
       return c.type === 'platform' || c.shopId === s.id;
     }).slice(0, 4).forEach(function (c) {
@@ -420,9 +513,47 @@
     $('mtDishList').innerHTML = dishHtml;
     renderCartBar();
   }
+  function renderReviews() {
+    var s = shopById(ui.shopId);
+    if (!s) return;
+    var html = '<div class="mt-reviews-head"><div class="mt-rh-score">' + s.score + '</div>' +
+      '<div><div class="mt-rh-stars">' + starStr(5) + '</div><div class="mt-rh-sub">口味很棒 · 环境不错 · 服务周到</div></div></div>';
+    REVIEWS.forEach(function (r) {
+      html += '<div class="mt-review"><div class="mt-r-avatar">' + r.av + '</div><div class="mt-r-body">' +
+        '<div class="mt-r-top"><span>' + r.u + '</span><span class="mt-r-time">' + r.time + '</span></div>' +
+        '<div class="mt-r-stars">' + starStr(r.star) + '</div>' +
+        '<div class="mt-r-text">' + r.text + '</div>' +
+        '<div class="mt-r-tags">' + r.tags.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</div>' +
+        '</div></div>';
+    });
+    $('mtDishList').innerHTML = html;
+    $('mtCatList').innerHTML = '';
+    $('mtCartBar').classList.add('mt-hidden');
+  }
+  function renderShopInfo() {
+    var s = shopById(ui.shopId);
+    if (!s) return;
+    var html = '<div class="mt-info-card">' +
+      '<div class="mt-info-logo" style="background:' + s.bg + '">' + s.emoji + '</div>' +
+      '<h3>' + esc(s.name) + '</h3>' +
+      '<div class="mt-info-line"><span>评分</span><b>' + s.score + ' 分</b></div>' +
+      '<div class="mt-info-line"><span>月售</span><b>' + s.sales + '</b></div>' +
+      '<div class="mt-info-line"><span>配送</span><b>' + s.time + ' · ' + s.dist + '</b></div>' +
+      '<div class="mt-info-line"><span>起送价</span><b>¥' + s.min + '</b></div>' +
+      '<div class="mt-info-line"><span>配送费</span><b>' + (s.fee === 0 ? '免配送费' : '¥' + s.fee) + '</b></div>' +
+      '<div class="mt-info-notice"><b>商家公告</b><p>' + esc(s.notice) + '</p></div>' +
+      '<div class="mt-info-notice"><b>优惠活动</b>' + s.promos.map(function (p) {
+        return '<p>' + p.t + '</p>';
+      }).join('') + '</div>' +
+      '</div>';
+    $('mtDishList').innerHTML = html;
+    $('mtCatList').innerHTML = '';
+    $('mtCartBar').classList.add('mt-hidden');
+  }
   function renderCartBar() {
     var s = shopById(ui.shopId);
     if (!s) return;
+    $('mtCartBar').classList.remove('mt-hidden');
     var count = cartCount(s.id), sub = cartSubtotal(s.id);
     var icon = $('mtCartIcon'), badge = $('mtCartCount'), total = $('mtCartTotalPrice');
     var fee = $('mtCartFee'), btn = $('mtCartCheckout');
@@ -453,7 +584,17 @@
     $('mtCartSheet').innerHTML = html;
   }
 
-  /* ---------------- 优惠券计算 ---------------- */
+  /* ---------------- 优惠计算（满减 + 券） ---------------- */
+  function shopManjian(shopId, subtotal) {
+    var s = shopById(shopId);
+    if (!s) return 0;
+    var best = 0;
+    s.promos.forEach(function (p) {
+      var m = /满(\d+)减(\d+)/.exec(p.t);
+      if (m && subtotal >= Number(m[1])) best = Math.max(best, Number(m[2]));
+    });
+    return best;
+  }
   function availableCoupons(shopId, subtotal) {
     return COUPON_POOL.filter(function (c) {
       if (!state.claimed[c.id] || state.used[c.id]) return false;
@@ -474,29 +615,34 @@
     var c = couponById(ui.checkoutCoupon);
     return c && availableCoupons(shopId, subtotal).some(function (x) { return x.id === c.id; }) ? c : null;
   }
+  function calcTotal(s, coupon, manjian) {
+    var sub = cartSubtotal(s.id);
+    return { sub: sub, manjian: manjian, coupon: coupon, discount: (coupon ? coupon.amt : 0),
+      fee: s.fee, total: Math.max(0, sub + s.fee - manjian - (coupon ? coupon.amt : 0)) };
+  }
 
   /* ---------------- 结算页 ---------------- */
   function renderCheckout() {
     var s = shopById(state.cartShop);
-    if (!s) { toast('购物车是空的'); showView('shop', false); return; }
+    if (!s) { toast('购物车是空的'); mtGoHome(); return; }
     var sub = cartSubtotal(s.id);
-    var coupon = selectedCoupon(s.id, sub);
-    var discount = coupon ? coupon.amt : 0;
-    var total = Math.max(0, sub + s.fee - discount);
-    var addr = ADDRESSES[state.addrIdx];
+    var mj = shopManjian(s.id, sub);
+    var coupon = selectedCoupon(s.id, sub - mj);
+    var c = calcTotal(s, coupon, mj);
+    var addr = state.addresses[state.addrIdx] || state.addresses[0];
     var html = '';
-    // 地址
-    html += '<div class="mt-ck-section"><div class="mt-ck-addr" onclick="mtSwitchAddr()">' +
+    html += '<div class="mt-ck-section"><div class="mt-ck-addr" onclick="mtGoAddresses()">' +
       '<span class="mt-addr-icon">📍</span><div class="mt-addr-main">' +
       '<div class="mt-addr-name">' + esc(addr.name) + ' ' + esc(addr.phone) + ' <span style="font-size:10px;color:#ff8f00;border:1px solid #ffcc80;border-radius:2px;padding:0 3px">' + esc(addr.tag) + '</span></div>' +
       '<div class="mt-addr-detail">' + esc(addr.detail) + '</div></div><span class="mt-arrow">›</span></div></div>';
-    // 配送时间 + 备注
     html += '<div class="mt-ck-section">' +
-      '<div class="mt-ck-row"><span class="mt-ck-label">送达时间</span><span class="mt-ck-value">立即送出 · 约' + s.time + ' ›</span></div>' +
+      '<div class="mt-ck-row"><span class="mt-ck-label">送达时间</span><span class="mt-ck-value">' + ui.deliveryTime + ' · 约' + s.time + ' ›</span></div>' +
+      '<div class="mt-ck-row" onclick="mtSetDeliveryTime()"><span class="mt-ck-label">配送方式</span><span class="mt-ck-value mt-orange">立即送出 ›</span></div>' +
+      '<div class="mt-ck-row"><span class="mt-ck-label">餐具数量</span><span class="mt-ck-value">' +
+      '<span class="mt-mini-btn" onclick="mtTableware(-1)">−</span> ' + ui.tableware + ' 份 <span class="mt-mini-btn" onclick="mtTableware(1)">+</span></span></div>' +
       '<div class="mt-ck-row"><span class="mt-ck-label">订单备注</span><input id="mtRemark" placeholder="口味、餐具等要求" maxlength="50"></div>' +
       '</div>';
-    // 商品
-    html += '<div class="mt-ck-section"><div style="font-size:14px;font-weight:700;margin-bottom:6px">' + esc(s.name) + '</div>';
+    html += '<div class="mt-ck-section"><div style="font-size:14px;font-weight:700;margin-bottom:6px">' + esc(s.name) + ' ›</div>';
     Object.keys(state.cart[s.id]).forEach(function (dishId) {
       var d = dishById(s, dishId), n = state.cart[s.id][dishId];
       if (!d) return;
@@ -506,17 +652,16 @@
         '<span class="mt-goods-price">¥' + money(d.price * n) + '</span></div>';
     });
     html += '</div>';
-    // 优惠 + 费用
     html += '<div class="mt-ck-section">' +
       '<div class="mt-ck-row" onclick="mtOpenCouponSheet()"><span class="mt-ck-label">优惠券</span>' +
       '<span class="mt-ck-value ' + (coupon ? 'mt-orange' : '') + '">' +
-      (coupon ? '-¥' + money(discount) + ' · ' + esc(coupon.title) : (availableCoupons(s.id, sub).length ? '有可用券 ›' : '暂无可用券')) + '</span></div>' +
+      (coupon ? '-¥' + money(coupon.amt) + ' · ' + esc(coupon.title) : (availableCoupons(s.id, sub - mj).length ? '有可用券 ›' : '暂无可用券')) + '</span></div>' +
       '<div class="mt-ck-fee"><span>商品小计</span><span>¥' + money(sub) + '</span></div>' +
       '<div class="mt-ck-fee"><span>配送费</span><span>¥' + money(s.fee) + '</span></div>' +
-      (coupon ? '<div class="mt-ck-fee"><span>优惠券减免</span><span class="mt-discount">-¥' + money(discount) + '</span></div>' : '') +
-      '<div class="mt-ck-total">共 ' + cartCount(s.id) + ' 件 · 实付 <b>¥' + money(total) + '</b></div>' +
+      (mj ? '<div class="mt-ck-fee"><span class="mt-discount">店铺满减</span><span class="mt-discount">-¥' + money(mj) + '</span></div>' : '') +
+      (coupon ? '<div class="mt-ck-fee"><span>优惠券减免</span><span class="mt-discount">-¥' + money(coupon.amt) + '</span></div>' : '') +
+      '<div class="mt-ck-total">共 ' + cartCount(s.id) + ' 件 · 实付 <b>¥' + money(c.total) + '</b></div>' +
       '</div>';
-    // 支付方式
     html += '<div class="mt-ck-section"><div style="font-size:14px;font-weight:700;margin-bottom:4px">支付方式</div><div class="mt-pay-methods">';
     [['wechat', '💬', '微信支付'], ['alipay', '🅰️', '支付宝'], ['balance', '💰', '余额支付']].forEach(function (p) {
       html += '<div class="mt-pay-row" onclick="mtSetPay(\'' + p[0] + '\')"><span class="mt-radio ' + (ui.payMethod === p[0] ? 'on' : '') + '">✓</span>' +
@@ -524,20 +669,19 @@
     });
     html += '</div></div>';
     $('mtCheckoutScroll').innerHTML = html;
-    $('mtCheckoutTotal').innerHTML = '<small>¥</small>' + money(total);
+    $('mtCheckoutTotal').innerHTML = '<small>¥</small>' + money(c.total);
   }
   function renderCouponSheet() {
     var s = shopById(state.cartShop), sub = s ? cartSubtotal(s.id) : 0;
-    var list = availableCoupons(s ? s.id : null, sub);
-    var cur = selectedCoupon(s ? s.id : null, sub);
+    var mj = s ? shopManjian(s.id, sub) : 0;
+    var list = availableCoupons(s ? s.id : null, sub - mj);
+    var cur = selectedCoupon(s ? s.id : null, sub - mj);
     var html = '<div class="mt-sheet-head"><b>选择优惠券</b><span class="mt-clear" onclick="mtCloseCouponSheet()">关闭</span></div><div class="mt-coupon-list">';
     html += '<div class="mt-coupon-card' + (!cur ? ' selected' : '') + '" onclick="mtSelectCoupon(\'none\')">' +
       '<div class="mt-cc-left" style="color:#999"><div class="mt-cc-amt">不使用</div></div>' +
-      '<div class="mt-cc-right"><div class="mt-cc-title">不使用优惠券</div><div class="mt-cc-scope">实付 ¥' + money(sub + (s ? s.fee : 0)) + '</div></div>' +
+      '<div class="mt-cc-right"><div class="mt-cc-title">不使用优惠券</div><div class="mt-cc-scope">实付 ¥' + money(sub + (s ? s.fee : 0) - mj) + '</div></div>' +
       (cur ? '' : '<span class="mt-cc-check">✓</span>') + '</div>';
-    if (!list.length) {
-      html += '<div class="mt-empty">暂无可用优惠券<br><span style="font-size:11px">去领券中心看看～</span></div>';
-    }
+    if (!list.length) html += '<div class="mt-empty">暂无可用优惠券<br><span style="font-size:11px">去领券中心看看～</span></div>';
     list.forEach(function (c) {
       var on = cur && cur.id === c.id;
       html += '<div class="mt-coupon-card' + (on ? ' selected' : '') + '" onclick="mtSelectCoupon(\'' + c.id + '\')">' +
@@ -573,7 +717,7 @@
   }
   function renderTracking() {
     var o = orderById(ui.trackOrderId);
-    if (!o) { toast('订单不存在'); showView('orders'); return; }
+    if (!o) { toast('订单不存在'); mtGoOrders(); return; }
     var st = STAGES[o.stage];
     var labels = ['已接单', '制作中', '已取餐', '配送中', '已送达'];
     var html = '<div class="mt-track-hero">' +
@@ -598,7 +742,9 @@
       '<span class="mt-oc-total">实付 <b>¥' + money(o.total) + '</b></span></div></div>';
     html += '<div class="mt-order-card"><div style="font-size:12px;color:#888;line-height:1.9">' +
       '配送地址：' + esc(o.addr) + '<br>商品小计：¥' + money(o.subtotal) + '<br>配送费：¥' + money(o.fee) +
-      (o.discount ? '<br>优惠券减免：-¥' + money(o.discount) : '') + '</div></div>';
+      (o.manjian ? '<br>店铺满减：-¥' + money(o.manjian) : '') +
+      (o.discount ? '<br>优惠券减免：-¥' + money(o.discount) : '') +
+      '<br>支付方式：' + (o.payLabel || '微信支付') + '</div></div>';
     if (o.stage >= 4 && !state.ratings[o.id]) {
       html += '<div style="padding:4px 12px 24px"><button class="mt-oc-btn primary" style="width:100%;padding:11px" onclick="mtRate(\'' + o.id + '\')">⭐ 评价这份订单</button></div>';
     } else if (state.ratings[o.id]) {
@@ -637,27 +783,29 @@
     $('mtOrdersScroll').innerHTML = html;
   }
 
-  /* ---------------- 我的 / 领券中心 ---------------- */
+  /* ---------------- 我的 / 领券 / 地址 / 客服 / 会员 ---------------- */
   function renderProfile() {
     var usable = 0;
     Object.keys(state.claimed).forEach(function (id) {
       if (!state.used[id] && state.claimed[id] > Date.now()) usable++;
     });
+    var saved = state.orders.reduce(function (a, o) { return a + o.discount + (o.manjian || 0); }, 0);
     $('mtProfileScroll').innerHTML =
-      '<div class="mt-profile-header"><div class="mt-ph-name">李小明</div><div class="mt-ph-sub">美团会员 · 已省 ¥' + (state.orders.reduce(function (a, o) { return a + o.discount; }, 0)) + '</div></div>' +
+      '<div class="mt-profile-header"><div class="mt-ph-avatar">😀</div><div><div class="mt-ph-name">李小明</div><div class="mt-ph-sub">美团会员 · 已省 ¥' + saved + '</div></div></div>' +
+      '<div class="mt-member-card" onclick="mtToast(\'会员中心：黑卡会员享专属折扣\')"><div><b>👑 美团会员</b><span>开通黑卡，每月领大额红包</span></div><span class="mt-member-btn">立即查看 ›</span></div>' +
       '<div class="mt-profile-grid">' +
-      '<div class="mt-pg-item" onclick="mtGoCoupons()"><span class="mt-pg-icon">🎫</span>优惠券</div>' +
+      '<div class="mt-pg-item" onclick="mtGoCoupons()"><span class="mt-pg-icon">🎫</span>优惠券<span class="mt-pg-num">' + usable + '</span></div>' +
       '<div class="mt-pg-item" onclick="mtGoOrders()"><span class="mt-pg-icon">📋</span>我的订单</div>' +
-      '<div class="mt-pg-item" onclick="mtToast(\'收藏的商家：' + Object.keys(state.cart).filter(function (k) { return cartCount(k); }).length + ' 家\')"><span class="mt-pg-icon">⭐</span>我的收藏</div>' +
-      '<div class="mt-pg-item" onclick="mtToast(\'客服小美：您好，有什么可以帮您？\')"><span class="mt-pg-icon">🎧</span>联系客服</div>' +
+      '<div class="mt-pg-item" onclick="mtToast(\'我的收藏：' + Object.keys(state.favorites).filter(function (k) { return state.favorites[k]; }).length + ' 家店铺\')"><span class="mt-pg-icon">⭐</span>我的收藏</div>' +
+      '<div class="mt-pg-item" onclick="mtGoService()"><span class="mt-pg-icon">🎧</span>联系客服</div>' +
       '</div>' +
       '<div class="mt-list-section">' +
-      '<div class="mt-list-row" onclick="mtSwitchAddr()"><span class="mt-lr-icon">📍</span><span class="mt-lr-text">我的收货地址</span><span class="mt-lr-extra">' + ADDRESSES.length + ' 个</span><span class="mt-lr-arrow">›</span></div>' +
-      '<div class="mt-list-row" onclick="mtGoCoupons()"><span class="mt-lr-icon">🎫</span><span class="mt-lr-text">红包 / 优惠券</span><span class="mt-lr-extra">' + usable + ' 张可用</span><span class="mt-lr-arrow">›</span></div>' +
-      '<div class="mt-list-row" onclick="mtToast(\'会员中心敬请期待\')"><span class="mt-lr-icon">👑</span><span class="mt-lr-text">美团会员</span><span class="mt-lr-extra">普通会员</span><span class="mt-lr-arrow">›</span></div>' +
+      '<div class="mt-list-row" onclick="mtGoAddresses()"><span class="mt-lr-icon">📍</span><span class="mt-lr-text">我的收货地址</span><span class="mt-lr-extra">' + state.addresses.length + ' 个</span><span class="mt-lr-arrow">›</span></div>' +
+      '<div class="mt-list-row" onclick="mtGoCoupons()"><span class="mt-lr-icon">🧧</span><span class="mt-lr-text">红包 / 优惠券</span><span class="mt-lr-extra">' + usable + ' 张可用</span><span class="mt-lr-arrow">›</span></div>' +
+      '<div class="mt-list-row" onclick="mtToast(\'会员中心：黑卡会员享专属折扣\')"><span class="mt-lr-icon">👑</span><span class="mt-lr-text">美团会员</span><span class="mt-lr-extra">普通会员</span><span class="mt-lr-arrow">›</span></div>' +
       '</div>' +
       '<div class="mt-list-section">' +
-      '<div class="mt-list-row" onclick="mtToast(\'外卖小助手 · 版本 1.0\')"><span class="mt-lr-icon">⚙️</span><span class="mt-lr-text">设置</span><span class="mt-lr-arrow">›</span></div>' +
+      '<div class="mt-list-row" onclick="mtToast(\'美团外卖 · 高保真复刻版 v3.0\')"><span class="mt-lr-icon">⚙️</span><span class="mt-lr-text">关于美团外卖</span><span class="mt-lr-arrow">›</span></div>' +
       '</div>';
   }
   function renderCouponCenter() {
@@ -683,15 +831,71 @@
           '<div class="mt-cc-right"><div class="mt-cc-title">' + esc(c.title) + '</div>' +
           '<div class="mt-cc-scope">' + esc(c.scope) + '</div>' +
           '<div class="mt-cc-expire">' + (state.used[c.id] ? '已使用' : (state.claimed[c.id] < Date.now() ? '已过期' : new Date(state.claimed[c.id]).toLocaleDateString() + ' 前有效')) + '</div></div>' +
-          (over ? '' : '<button class="mt-claim-btn use" onclick="mtToast(\'下单时自动为你选最优优惠券\');mtGoOrders()">去使用</button>') +
+          (over ? '' : '<button class="mt-claim-btn use" onclick="mtGoHome()">去使用</button>') +
           '</div>';
       }
     });
     html += '</div>';
     $('mtCouponsScroll').innerHTML = html;
   }
+  function renderAddresses() {
+    var html = '';
+    state.addresses.forEach(function (a, i) {
+      var selected = i === state.addrIdx;
+      html += '<div class="mt-addr-card' + (selected ? ' selected' : '') + '" onclick="mtSelectAddr(' + i + ')">' +
+        '<div class="mt-ac-main"><div class="mt-ac-name">' + esc(a.name) + ' <span>' + esc(a.phone) + '</span> <b>' + esc(a.tag) + '</b></div>' +
+        '<div class="mt-ac-detail">' + esc(a.detail) + '</div></div>' +
+        '<span class="mt-ac-check">' + (selected ? '✓' : '') + '</span>' +
+        '<div class="mt-ac-edit" onclick="event.stopPropagation();mtEditAddr(' + i + ')">编辑</div></div>';
+    });
+    html += '<div style="padding:14px"><button class="mt-add-addr" onclick="mtEditAddr(-1)">+ 新增收货地址</button></div>';
+    $('mtAddressesScroll').innerHTML = html;
+  }
+  function renderAddrEdit() {
+    var a = ui.addrEditId != null ? state.addresses[ui.addrEditId] : { name: '', phone: '', detail: '', tag: '家' };
+    if (!a) a = { name: '', phone: '', detail: '', tag: '家' };
+    $('mtAddrEditScroll').innerHTML =
+      '<div class="mt-ck-section">' +
+      '<div class="mt-ck-row"><span class="mt-ck-label">收货人</span><input id="mtAeName" value="' + esc(a.name) + '" placeholder="姓名"></div>' +
+      '<div class="mt-ck-row"><span class="mt-ck-label">手机号</span><input id="mtAePhone" value="' + esc(a.phone) + '" placeholder="手机号"></div>' +
+      '<div class="mt-ck-row"><span class="mt-ck-label">详细地址</span><input id="mtAeDetail" value="' + esc(a.detail) + '" placeholder="街道、门牌号"></div>' +
+      '<div class="mt-ck-row"><span class="mt-ck-label">标签</span><span class="mt-ck-value">' +
+      ['家', '公司', '学校'].map(function (t) { return '<span class="mt-tag-btn ' + (a.tag === t ? 'on' : '') + '" onclick="mtAeTag=this.textContent;document.querySelectorAll(\'.mt-tag-btn\').forEach(function(x){x.classList.remove(\'on\')});this.classList.add(\'on\')">' + t + '</span>'; }).join('') +
+      '</span></div></div>' +
+      '<div style="padding:14px"><button class="mt-add-addr" onclick="mtSaveAddr()">保存地址</button></div>';
+    window.mtAeTag = a.tag;
+  }
+  function renderService() {
+    var msgs = ui.serviceMsgs.length ? ui.serviceMsgs : [
+      { who: 'bot', text: '您好，我是美团外卖智能客服小美～有什么可以帮您？' }
+    ];
+    var html = '<div class="mt-service-chat">';
+    msgs.forEach(function (m) {
+      html += '<div class="mt-chat-msg ' + (m.who === 'me' ? 'me' : '') + '"><div class="mt-cm-avatar">' + (m.who === 'me' ? '😀' : '🎧') + '</div><div class="mt-cm-bubble">' + esc(m.text) + '</div></div>';
+    });
+    html += '</div>';
+    $('mtServiceScroll').innerHTML = html;
+    var quick = $('mtServiceQuick');
+    if (quick) quick.innerHTML =
+      ['如何申请退款', '优惠券如何使用', '配送超时怎么办', '联系人工客服'].map(function (q) {
+        return '<span onclick="mtServiceAsk(\'' + q + '\')">' + q + '</span>';
+      }).join('');
+  }
 
   /* ---------------- 构建屏幕 DOM ---------------- */
+  function tabbarHtml(active) {
+    var tabs = [['home', '🏠', '首页'], ['waimai', '🛵', '外卖'], ['orders', '📋', '订单'], ['profile', '👤', '我的']];
+    return '<div class="mt-tabbar">' + tabs.map(function (t) {
+      return '<div class="mt-tab' + (t[0] === active ? ' on' : '') + '" data-tab="' + t[0] + '" onclick="mtGoTab(\'' + t[0] + '\')">' +
+        '<span class="mt-tab-icon">' + t[1] + '</span>' + t[2] + '</div>';
+    }).join('') + '</div>';
+  }
+  function navBar(title) {
+    return '<div class="mt-shop-hero" style="padding:10px 14px"><div class="mt-navbar">' +
+      '<span class="mt-back" onclick="mtBack()">‹</span><span class="mt-title">' + title + '</span>' +
+      '<span class="mt-nav-act"></span></div></div>';
+  }
+
   function buildScreen() {
     if ($('mt-screen')) return;
     var el = document.createElement('div');
@@ -700,27 +904,25 @@
     el.innerHTML =
       // 首页
       '<div class="mt-view active" data-view="home">' +
-      '<div class="mt-header"><div class="mt-header-loc"><span>📍 望京SOHO T1</span><span class="mt-loc-arrow">▾</span>' +
-      '<span class="mt-loc-right"><span onclick="mtGoCoupons()">🎫<i class="mt-badge">3</i></span><span onclick="mtToast(\'消息中心：暂无新消息\')">✉️</span></span></div>' +
-      '<div class="mt-search"><span>🔍</span><input id="mtSearchInput" placeholder="搜索商家、商品" oninput="mtSearch(this.value)">' +
-      '<span class="mt-search-btn" onclick="mtToast(\'搜索：\' + (document.getElementById(\'mtSearchInput\').value || \'全部\'))">搜索</span></div></div>' +
-      '<div class="mt-scroll" id="mtHomeScroll"></div>' +
-      '<div class="mt-tabbar"><div class="mt-tab on" data-tab="home"><span class="mt-tab-icon">🏠</span>首页</div>' +
-      '<div class="mt-tab" data-tab="orders" onclick="mtGoOrders()"><span class="mt-tab-icon">📋</span>订单</div>' +
-      '<div class="mt-tab" data-tab="profile" onclick="mtGoProfile()"><span class="mt-tab-icon">👤</span>我的</div></div>' +
+      '<div class="mt-header"><div class="mt-header-loc" onclick="mtToast(\'当前定位：望京SOHO T1 · 点击可切换\')"><span>📍 望京SOHO T1</span><span class="mt-loc-arrow">▾</span>' +
+      '<span class="mt-loc-right"><span onclick="mtGoCoupons()">🎫<i class="mt-badge">3</i></span><span onclick="mtGoService()">✉️</span></span></div>' +
+      '<div class="mt-search" onclick="mtGoSearch()"><span>🔍</span><span class="mt-search-ph">搜索商家、商品</span><span class="mt-search-btn">搜索</span></div></div>' +
+      '<div class="mt-scroll" id="mtHomeScroll"></div>' + tabbarHtml('home') +
       '</div>' +
+      // 搜索页
+      '<div class="mt-view" data-view="search">' + navBar('搜索') +
+      '<div class="mt-scroll" id="mtSearchScroll"></div></div>' +
       // 商家详情
       '<div class="mt-view" data-view="shop">' +
       '<div id="mtShopHero"></div><div id="mtCouponStrip"></div>' +
       '<div class="mt-menu-wrap"><div class="mt-cat-list" id="mtCatList"></div><div class="mt-dish-list" id="mtDishList"></div></div>' +
-      '<div class="mt-cart-bar"><div class="mt-cart-icon-wrap" onclick="mtToggleCart()">' +
+      '<div class="mt-cart-bar" id="mtCartBar"><div class="mt-cart-icon-wrap" onclick="mtToggleCart()">' +
       '<div class="mt-cart-icon" id="mtCartIcon">🛒</div><div class="mt-cart-count" id="mtCartCount" style="display:none"></div></div>' +
       '<div class="mt-cart-total"><div class="mt-ct-price" id="mtCartTotalPrice"><small>¥</small>0</div><div class="mt-ct-fee" id="mtCartFee"></div></div>' +
       '<div class="mt-cart-checkout empty" id="mtCartCheckout" onclick="mtGoCheckout()">去结算</div></div>' +
       '</div>' +
       // 结算
-      '<div class="mt-view" data-view="checkout">' +
-      '<div class="mt-shop-hero" style="padding:10px 14px"><div class="mt-navbar"><span class="mt-back" onclick="mtBack()">‹</span><span class="mt-title">确认订单</span></div></div>' +
+      '<div class="mt-view" data-view="checkout">' + navBar('确认订单') +
       '<div class="mt-scroll mt-checkout-scroll" id="mtCheckoutScroll"></div>' +
       '<div class="mt-ck-footer"><div class="mt-ckf-info">合计 <b id="mtCheckoutTotal"><small>¥</small>0</b></div>' +
       '<div class="mt-ck-submit" onclick="mtSubmitOrder()">提交订单</div></div>' +
@@ -728,26 +930,24 @@
       // 订单追踪
       '<div class="mt-view" data-view="tracking"><div class="mt-scroll mt-tracking-scroll" id="mtTrackingScroll"></div></div>' +
       // 订单列表
-      '<div class="mt-view" data-view="orders">' +
-      '<div class="mt-shop-hero" style="padding:10px 14px"><div class="mt-navbar"><span class="mt-back" onclick="mtBack()">‹</span><span class="mt-title">我的订单</span></div></div>' +
-      '<div class="mt-scroll" id="mtOrdersScroll"></div>' +
-      '<div class="mt-tabbar"><div class="mt-tab" onclick="mtGoHome()"><span class="mt-tab-icon">🏠</span>首页</div>' +
-      '<div class="mt-tab on"><span class="mt-tab-icon">📋</span>订单</div>' +
-      '<div class="mt-tab" onclick="mtGoProfile()"><span class="mt-tab-icon">👤</span>我的</div></div>' +
-      '</div>' +
+      '<div class="mt-view" data-view="orders">' + navBar('我的订单') +
+      '<div class="mt-scroll" id="mtOrdersScroll"></div>' + tabbarHtml('orders') + '</div>' +
       // 我的
-      '<div class="mt-view" data-view="profile">' +
-      '<div class="mt-shop-hero" style="padding:10px 14px"><div class="mt-navbar"><span class="mt-back" onclick="mtBack()">‹</span><span class="mt-title">我的</span></div></div>' +
-      '<div class="mt-scroll" id="mtProfileScroll"></div>' +
-      '<div class="mt-tabbar"><div class="mt-tab" onclick="mtGoHome()"><span class="mt-tab-icon">🏠</span>首页</div>' +
-      '<div class="mt-tab" onclick="mtGoOrders()"><span class="mt-tab-icon">📋</span>订单</div>' +
-      '<div class="mt-tab on"><span class="mt-tab-icon">👤</span>我的</div></div>' +
-      '</div>' +
+      '<div class="mt-view" data-view="profile">' + navBar('我的') +
+      '<div class="mt-scroll" id="mtProfileScroll"></div>' + tabbarHtml('profile') + '</div>' +
       // 领券中心
-      '<div class="mt-view" data-view="coupons">' +
-      '<div class="mt-shop-hero" style="padding:10px 14px"><div class="mt-navbar"><span class="mt-back" onclick="mtBack()">‹</span><span class="mt-title">红包 / 优惠券</span></div></div>' +
-      '<div class="mt-scroll" id="mtCouponsScroll"></div>' +
-      '</div>' +
+      '<div class="mt-view" data-view="coupons">' + navBar('红包 / 优惠券') +
+      '<div class="mt-scroll" id="mtCouponsScroll"></div></div>' +
+      // 地址管理
+      '<div class="mt-view" data-view="addresses">' + navBar('我的收货地址') +
+      '<div class="mt-scroll" id="mtAddressesScroll"></div></div>' +
+      // 地址编辑
+      '<div class="mt-view" data-view="addressedit">' + navBar('编辑收货地址') +
+      '<div class="mt-scroll" id="mtAddrEditScroll"></div></div>' +
+      // 客服
+      '<div class="mt-view" data-view="service">' + navBar('联系客服') +
+      '<div class="mt-scroll" id="mtServiceScroll"></div>' +
+      '<div class="mt-service-quick" id="mtServiceQuick"></div></div>' +
       // 弹窗
       '<div class="mt-modal-mask" id="mtCartMask" onclick="if(event.target===this)mtToggleCart()"><div class="mt-cart-sheet" id="mtCartSheet"></div></div>' +
       '<div class="mt-modal-mask" id="mtCouponMask" onclick="if(event.target===this)mtCloseCouponSheet()"><div class="mt-coupon-sheet" id="mtCouponSheet"></div></div>' +
@@ -755,26 +955,71 @@
       '<h3>为这份订单评分</h3><div class="mt-stars" id="mtStars"></div>' +
       '<button class="mt-rate-submit" onclick="mtSubmitRate()">提交评价</button></div></div>' +
       '<div class="mt-toast" id="mtToast"></div>';
-    // 插到手机屏幕内，位于 status-bar 之后（screen 为 absolute，跟随容器）
     var host = $('phone-screen') || document.body;
     host.appendChild(el);
   }
 
   /* ---------------- 全局交互函数 ---------------- */
+  ui.deliveryTime = '立即送出';
+  ui.activeTab = 'home';
   window.mtToast = toast;
-  window.mtGoHome = function () { viewHistory = []; showView('home', false); renderHome(); };
-  window.mtSearch = function (v) { ui.keyword = String(v || '').trim(); renderHome(); };
-  window.mtSetFilter = function (f) { ui.filter = f; renderHome(); };
+  window.mtGoHome = function () { viewHistory = []; ui.keyword = ''; ui.filter = 'default'; ui.activeTab = 'home'; showView('home', false); renderHome(); };
+  window.mtGoTab = function (tab) {
+    viewHistory = [];
+    ui.activeTab = tab;
+    if (tab === 'home') window.mtGoHome();
+    else if (tab === 'waimai') { ui.keyword = ''; ui.filter = 'default'; renderHome(); showView('home', false); updateTabBar(); }
+    else if (tab === 'orders') window.mtGoOrders();
+    else if (tab === 'profile') window.mtGoProfile();
+  };
+  window.mtGoSearch = function () { renderSearch(); showView('search'); };
+  window.mtClearHistory = function () { state.searchHistory = []; saveState(); renderSearch(); };
+  window.mtDoSearch = function (v) {
+    v = String(v || '').trim();
+    if (!v) return;
+    ui.keyword = v;
+    state.searchHistory = [v].concat(state.searchHistory.filter(function (x) { return x !== v; })).slice(0, 8);
+    saveState();
+    renderSearch();
+    var input = $('mtSearchPageInput'); if (input) input.value = v;
+    renderSearchResults(v);
+  };
+  window.mtSearchInputChange = mtSearchInputChange;
+  window.mtSetFilter = function (f) { ui.filter = f; renderShopList(); };
+  window.mtBannerAct = function (act) {
+    if (act === 'coupon') mtGoCoupons();
+    else if (act === 'shop') { ui.filter = 'sales'; mtGoHome(); renderShopList(); }
+    else if (act === 'category1') window.mtCategory(1);
+  };
   window.mtCategory = function (i) {
-    // 金刚区：甜点/咖啡/便利蜂等映射到相关店铺，其它进入全部商家
-    var map = { 0: 's2', 1: 's1', 2: 's8', 4: 's1' };
+    var map = { 0: 's2', 1: 's1', 2: 's8', 4: 's1', 7: 's5' };
     if (map[i]) window.mtOpenShop(map[i]);
-    else { ui.keyword = ''; ui.filter = i === 3 ? 'free' : 'default'; mtGoHome(); renderHome(); toast('已为你筛选相关商家'); }
+    else if (i === 9) { ui.keyword = ''; ui.filter = 'default'; mtGoHome(); }
+    else { ui.keyword = ''; ui.filter = i === 3 ? 'free' : 'default'; mtGoHome(); renderShopList(); toast('已为你筛选相关商家'); }
+  };
+  window.mtCycleBanner = function () {
+    ui.bannerIdx = (ui.bannerIdx + 1) % BANNERS.length;
+    var track = $('mtBannerTrack');
+    if (track) track.style.transform = 'translateX(-' + (ui.bannerIdx * 100) + '%)';
+    var dots = $('mtBannerDots');
+    if (dots) Array.prototype.forEach.call(dots.children, function (d, i) { d.classList.toggle('on', i === ui.bannerIdx); });
   };
   window.mtOpenShop = function (id) {
-    ui.shopId = id; ui.catIdx = 0;
+    ui.shopId = id; ui.catIdx = 0; ui.shopTab = 'menu';
     if (state.cartShop !== id) state.cartShop = id;
     renderShopHero(); renderMenu(); showView('shop');
+  };
+  window.mtShopTab = function (tab) {
+    ui.shopTab = tab;
+    renderShopHero();
+    if (tab === 'menu') { renderMenu(); $('mtCouponStrip').classList.remove('mt-hidden'); }
+    else if (tab === 'reviews') { renderReviews(); $('mtCouponStrip').classList.add('mt-hidden'); }
+    else { renderShopInfo(); $('mtCouponStrip').classList.add('mt-hidden'); }
+  };
+  window.mtToggleFav = function (id) {
+    state.favorites[id] = !state.favorites[id];
+    saveState(); renderShopHero();
+    toast(state.favorites[id] ? '已收藏该店铺' : '已取消收藏');
   };
   window.mtSelectCat = function (i) { ui.catIdx = i; renderMenu(); };
   window.mtChange = function (dishId, delta) {
@@ -785,7 +1030,7 @@
     else state.cart[ui.shopId][dishId] = n;
     state.cartShop = ui.shopId;
     saveState();
-    renderMenu();
+    if (ui.shopTab === 'menu') renderMenu();
     if ($('mtCartMask').classList.contains('show')) renderCartSheet();
   };
   window.mtToggleCart = function () {
@@ -809,16 +1054,29 @@
     var s = shopById(state.cartShop);
     if (!s || !cartCount(s.id)) { toast('请先选择商品'); return; }
     if (cartSubtotal(s.id) < s.min) { toast('还差 ¥' + money(s.min - cartSubtotal(s.id)) + ' 起送'); return; }
-    ui.checkoutCoupon = 'auto';
+    ui.checkoutCoupon = 'auto'; ui.tableware = 1;
     $('mtCartMask').classList.remove('show');
     renderCheckout(); showView('checkout');
   };
-  window.mtSwitchAddr = function () {
-    state.addrIdx = (state.addrIdx + 1) % ADDRESSES.length;
-    saveState();
-    toast('已切换地址：' + ADDRESSES[state.addrIdx].detail);
-    if (currentView === 'checkout') renderCheckout();
-    if (currentView === 'profile') renderProfile();
+  window.mtTableware = function (d) { ui.tableware = Math.max(0, Math.min(10, ui.tableware + d)); renderCheckout(); };
+  window.mtSetDeliveryTime = function () {
+    var opts = ['立即送出', '30分钟后', '1小时后'];
+    var i = opts.indexOf(ui.deliveryTime);
+    ui.deliveryTime = opts[(i + 1) % opts.length];
+    renderCheckout(); toast('配送时间：' + ui.deliveryTime);
+  };
+  window.mtGoAddresses = function () { renderAddresses(); showView('addresses'); };
+  window.mtSelectAddr = function (i) { state.addrIdx = i; saveState(); renderAddresses(); toast('已设为默认地址'); };
+  window.mtEditAddr = function (i) { ui.addrEditId = i < 0 ? null : i; renderAddrEdit(); showView('addressedit'); };
+  window.mtSaveAddr = function () {
+    var name = ($('mtAeName') || {}).value || '';
+    var phone = ($('mtAePhone') || {}).value || '';
+    var detail = ($('mtAeDetail') || {}).value || '';
+    if (!name.trim() || !detail.trim()) { toast('请填写收货人和详细地址'); return; }
+    var a = { name: name.trim(), phone: phone.trim() || '138****0000', detail: detail.trim(), tag: window.mtAeTag || '家' };
+    if (ui.addrEditId == null) { state.addresses.push(a); state.addrIdx = state.addresses.length - 1; }
+    else { state.addresses[ui.addrEditId] = a; }
+    saveState(); mtBack(); toast('地址已保存');
   };
   window.mtSetPay = function (p) { ui.payMethod = p; renderCheckout(); };
   window.mtOpenCouponSheet = function () { renderCouponSheet(); $('mtCouponMask').classList.add('show'); };
@@ -833,21 +1091,24 @@
     if (!s || !cartCount(s.id)) { toast('购物车是空的'); return; }
     var sub = cartSubtotal(s.id);
     if (sub < s.min) { toast('还差 ¥' + money(s.min - sub) + ' 起送'); return; }
-    var coupon = selectedCoupon(s.id, sub);
-    var discount = coupon ? coupon.amt : 0;
-    var total = Math.max(0, sub + s.fee - discount);
+    var mj = shopManjian(s.id, sub);
+    var coupon = selectedCoupon(s.id, sub - mj);
+    var c = calcTotal(s, coupon, mj);
     var items = [];
     Object.keys(state.cart[s.id]).forEach(function (dishId) {
       var d = dishById(s, dishId);
       if (d) items.push({ id: d.id, name: d.name, emoji: d.emoji, price: d.price, qty: state.cart[s.id][dishId] });
     });
+    var payLabels = { wechat: '微信支付', alipay: '支付宝', balance: '余额支付' };
     var o = {
       id: 'MT' + String(Date.now()).slice(-10),
       shopId: s.id, shopName: s.name, items: items,
-      subtotal: sub, fee: s.fee, discount: discount, total: total,
-      couponId: coupon ? coupon.id : null,
+      subtotal: sub, manjian: mj, fee: s.fee, discount: (coupon ? coupon.amt : 0), total: c.total,
+      couponId: coupon ? coupon.id : null, payLabel: payLabels[ui.payMethod] || '微信支付',
+      tableware: ui.tableware, deliveryTime: ui.deliveryTime,
+      remark: ($('mtRemark') || {}).value || '',
       stage: 0, stageAt: Date.now(), createdAt: Date.now(),
-      addr: ADDRESSES[state.addrIdx].detail,
+      addr: (state.addresses[state.addrIdx] || state.addresses[0]).detail,
       rider: { name: '王师傅', phone: '138****1234' }
     };
     state.orders.unshift(o);
@@ -876,7 +1137,7 @@
     state.cart[o.shopId] = {};
     o.items.forEach(function (it) { state.cart[o.shopId][it.id] = it.qty; });
     state.cartShop = o.shopId;
-    ui.shopId = o.shopId; ui.catIdx = 0;
+    ui.shopId = o.shopId; ui.catIdx = 0; ui.shopTab = 'menu';
     saveState(); renderShopHero(); renderMenu(); showView('shop');
     toast('已把上次点的加入购物车');
   };
@@ -899,17 +1160,35 @@
     if (currentView === 'orders') renderOrders();
     toast('评价成功，感谢反馈！');
   };
+  function serviceReply(q) {
+    if (/退款/.test(q)) return '退款申请可在「我的订单」中选择订单并点击「申请退款」，审核通过后原路退回。';
+    if (/优惠券|红包/.test(q)) return '优惠券在下单结算页自动为你选择最优券，也可手动切换；领券中心每日可领取新券哦～';
+    if (/超时|配送/.test(q)) return '若配送超时，可在订单详情页联系骑手，或在「我的订单」申请超时赔付。';
+    if (/人工/.test(q)) return '人工客服正在忙线，小美先为你服务～ 你的问题已记录，我们会尽快回复。';
+    return '收到你的问题啦～ 美团外卖致力于为你提供快速、贴心的一站式服务，如有订单问题可在订单详情页查看。';
+  }
+  window.mtServiceAsk = function (q) {
+    ui.serviceMsgs.push({ who: 'me', text: q });
+    renderService();
+    setTimeout(function () {
+      ui.serviceMsgs.push({ who: 'bot', text: serviceReply(q) });
+      renderService();
+    }, 500);
+  };
+  window.mtGoService = function () {
+    ui.serviceMsgs = [{ who: 'bot', text: '您好，我是美团外卖智能客服小美～有什么可以帮您？' }];
+    renderService(); showView('service');
+  };
 
-  /* ---------------- 覆盖黑市入口，改为美团外卖 ---------------- */
-  window.openAuctionScreen = function () {
+  /* ---------------- 入口：替换旧黑市 ---------------- */
+  window.mtOpen = function () {
     if (typeof window.showScreen === 'function') window.showScreen('mt-screen');
     var screen = $('mt-screen');
     if (screen) screen.classList.add('active');
-    viewHistory = [];
-    showView('home', false);
-    renderHome();
+    viewHistory = []; ui.keyword = ''; ui.filter = 'default'; ui.activeTab = 'home';
+    showView('home', false); renderHome();
   };
-  window.mtOpen = window.openAuctionScreen;
+  window.openAuctionScreen = window.mtOpen; // 兼容旧引用，实际已无黑市入口
 
   /* ---------------- 启动 ---------------- */
   loadState();
@@ -918,6 +1197,7 @@
     renderHome();
     applyStageAdvance();
     setInterval(applyStageAdvance, 1500);
+    setInterval(function () { if (currentView === 'home') window.mtCycleBanner(); }, 3500);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

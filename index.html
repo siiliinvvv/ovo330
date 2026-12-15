@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="clarity-fix.css?v=20261210c">
   <link rel="stylesheet" href="vendor/remixicon/remixicon.css?v=20261210b">
   <link rel="stylesheet" href="xhs/xhs-app.css?v=20261215c">
-  <link rel="stylesheet" href="meituan/meituan.css?v=20261215a">
+  <link rel="stylesheet" href="meituan/meituan.css?v=20261215g">
   <script src="img-fallback.js?v=20261211b"></script>
   <!-- ovoii 开屏：字体与样式 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -47,6 +47,28 @@
     .screen:not(.active) { display: none; }
     .modal { display: none; }
   </style>
+  <!-- v2.9.30：内置美化尽早注入 —— 不等 DOMContentLoaded（2MB script.js 会把它拖到 ~9s）。
+       这里在 <head> 解析阶段就按本机偏好把 Daon CSS link 装好并按开关启用，
+       浏览器与其余资源并行下载，首屏即可带上美化。theme-switcher.js 后续会复用这些 link。 -->
+  <script>
+  (function () {
+    var KEY = 'ephone-builtin-theme', VER = '20261215e';
+    var AMP = { none: [], auto: ['mobile','desktop'], mobile: ['mobile'], desktop: ['desktop'] };
+    var v = 'none';
+    try { v = localStorage.getItem(KEY) || 'none'; } catch (e) {}
+    if (!Object.prototype.hasOwnProperty.call(AMP, v)) v = 'none';
+    document.documentElement.setAttribute('data-builtin-theme', v);
+    var on = AMP[v];
+    ['mobile', 'desktop'].forEach(function (n) {
+      var l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = (n === 'mobile' ? 'daon-mobile.css' : 'daon-desktop.css') + '?v=' + VER;
+      l.setAttribute('data-daon-theme', n);
+      l.disabled = on.indexOf(n) < 0;
+      document.head.appendChild(l);
+    });
+  })();
+  </script>
   <script>
   (function () {
       // 开屏硬超时：不依赖脚本执行结果，避免被外部资源拖慢
@@ -147,7 +169,7 @@
   <script src="vendor/crypto-js.min.js?v=20261210b" defer></script>
   <script src="script.js?v=20261211v286" defer="defer"></script>
   <!-- 美团外卖：覆盖原黑市入口 openAuctionScreen()，必须在 script.js 之后加载 -->
-  <script src="meituan/meituan.js?v=20261215a" defer="defer"></script>
+  <script src="meituan/meituan.js?v=20261215g" defer="defer"></script>
   <!-- 强制自动刷新：防浏览器/SW 缓存导致更新后仍是旧文件 -->
   <script src="auto-refresh.js?v=20261212v290" defer="defer"></script>
   <script src="xhs/xhs-bridge.js?v=20261211v284" defer="defer"></script>
@@ -164,7 +186,7 @@
   <!-- v2.9.1：全局操作反馈（Toast/忙碌态），必须晚于 xhs-bridge 才能覆盖它的 showToast -->
   <script src="ui-feedback.js?v=20261212v292" defer="defer"></script>
   <!-- v2.9.1：内置美化（Daon UI）开关，默认关闭 -->
-  <script src="theme-switcher.js?v=20261215d" defer="defer"></script>
+  <script src="theme-switcher.js?v=20261215e" defer="defer"></script>
   <!-- v2.9.3：主页头像/组件图片上传修复（label 原生手势，避免 await 后 click 失效） -->
   <script src="avatar-upload-fix.js?v=20261212v293" defer="defer"></script>
   <!-- v2.9.4：内嵌世界地图数据（离线，保留兼容） -->
@@ -181,7 +203,7 @@
   <!-- v2.9.13：QQ 动态门户 + 社区（AI 按角色生活环境生成小圈子） -->
   <script src="qq-social.js?v=20261215a" defer="defer"></script>
   <!-- v2.9.16：公告弹窗交互修复（透明遮罩不再拦截点击/滑动，倒计时后自动关闭） -->
-  <script src="notice-interaction-fix.js?v=20261214d" defer="defer"></script>
+  <script src="notice-interaction-fix.js?v=20261215f" defer="defer"></script>
   <!-- v2.9.22：NPC 管理「以角色为主」的人物关联视图（角色分组 / 关系图） -->
   <script src="npc-relations.js?v=20261215e" defer="defer"></script>
   <!-- v2.9.27：QQ 每个角色自定义「实际日期感应」开关（现实年月日 + 按出生年份算自己与“我”的年龄） -->
@@ -312,15 +334,28 @@
     <span class="label">支付宝</span>
 </div>
 
-<div class="desktop-app-icon" onclick="openAuctionScreen()">
-    <div class="icon-bg-desktop" style="background:#ffd100; display:flex; align-items:center; justify-content:center;">
-        <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true">
-            <rect x="3" y="7" width="26" height="21" rx="5" fill="#fff" stroke="#e6b800" stroke-width="1.5"/>
-            <path d="M11 13c-2-3-1-7 3-7s5 3 4 6" fill="none" stroke="#3d2b00" stroke-width="2.4" stroke-linecap="round"/>
-            <circle cx="11" cy="10" r="2.4" fill="#3d2b00"/>
-            <circle cx="20" cy="9" r="2.4" fill="#3d2b00"/>
-            <path d="M9 18h14v7H9z" fill="#ffcc00"/>
-            <text x="16" y="24" font-size="9" font-weight="700" text-anchor="middle" fill="#3d2b00">外卖</text>
+<div class="desktop-app-icon" onclick="mtOpen()">
+    <div class="icon-bg-desktop" style="background:linear-gradient(145deg,#FFE04A,#FFC400); display:flex; align-items:center; justify-content:center; box-shadow:inset 0 -3px 6px rgba(180,120,0,.25),0 1px 3px rgba(0,0,0,.12);">
+        <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
+            <!-- 袋鼠耳 -->
+            <path d="M11.5 5.5C9.5 11 11 15.5 14.2 17C15.4 13 14.7 9 13.6 5.8Z" fill="#3D2B00"/>
+            <path d="M28.5 5.5C30.5 11 29 15.5 25.8 17C24.6 13 25.3 9 26.4 5.8Z" fill="#3D2B00"/>
+            <path d="M12.6 7.5C11.6 11 12.5 14 14.4 15.2C15 12.5 14.5 10 13.8 7.8Z" fill="#FF9A8A"/>
+            <path d="M27.4 7.5C28.4 11 27.5 14 25.6 15.2C25 12.5 25.5 10 26.2 7.8Z" fill="#FF9A8A"/>
+            <!-- 脸 -->
+            <ellipse cx="20" cy="21" rx="12" ry="11.2" fill="#FFF3B0"/>
+            <ellipse cx="20" cy="21.5" rx="10.4" ry="9.8" fill="#FFE066"/>
+            <!-- 腮红 -->
+            <ellipse cx="12.3" cy="23" rx="2.1" ry="1.25" fill="#FF8E7A" opacity=".75"/>
+            <ellipse cx="27.7" cy="23" rx="2.1" ry="1.25" fill="#FF8E7A" opacity=".75"/>
+            <!-- 眼睛 -->
+            <ellipse cx="15.6" cy="19.2" rx="1.85" ry="2.15" fill="#3D2B00"/>
+            <ellipse cx="24.4" cy="19.2" rx="1.85" ry="2.15" fill="#3D2B00"/>
+            <circle cx="16.2" cy="18.5" r=".55" fill="#fff"/>
+            <circle cx="25" cy="18.5" r=".55" fill="#fff"/>
+            <!-- 鼻子嘴巴 -->
+            <ellipse cx="20" cy="23.2" rx="1.7" ry="1.15" fill="#3D2B00"/>
+            <path d="M17.2 25.2Q20 28 22.8 25.2" fill="none" stroke="#3D2B00" stroke-width="1.4" stroke-linecap="round"/>
         </svg>
     </div>
     <span class="label">美团</span>
@@ -3512,54 +3547,6 @@
             <button class="cancel" onclick="document.getElementById('fund-trade-modal').classList.remove('visible')">取消</button>
             <!-- 修复：直接绑定 onclick 函数，不再依赖 addEventListener -->
             <button class="save" id="fund-confirm-btn" onclick="handleFundTradeConfirm()">确认</button>
-        </div>
-    </div>
-</div>
-<div id="auction-screen" class="screen" style="background-color: #121212; color: #e0e0e0;">
-    <div class="header" style="background-color: #1c1c1e; color: #d4af37; border-bottom: 1px solid #333;">
-    <span class="back-btn" onclick="showScreen('home-screen')" style="color: #d4af37;">‹</span>
-    <span>美团外卖</span>
-    <div class="header-actions">
-        <span class="action-btn" onclick="generateNewAuctionItem()">新拍品</span>
-        <span class="action-btn" onclick="openInventoryModal()">📦 仓库</span>
-        
-    </div>
-   </div>
-    
-    <!-- 拍品展示区 -->
-    <div id="auction-main-display" style="padding: 20px; text-align: center; height: 45%; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-        <div id="auction-item-image-container" style="width: 200px; height: 200px; border: 2px solid #d4af37; border-radius: 10px; overflow: hidden; box-shadow: 0 0 20px rgba(212, 175, 55, 0.3); background: #000; margin-bottom: 15px; position: relative;">
-            <img id="auction-item-img" src="" style="width: 100%; height: 100%; object-fit: cover; display: none;">
-            <div id="auction-loading" style="color: #666; margin-top: 90px;">等待拍品...</div>
-        </div>
-        <h2 id="auction-item-name" style="margin: 5px 0; font-size: 20px; color: #fff;">---</h2>
-        <p id="auction-item-desc" style="font-size: 12px; color: #888; margin: 0; max-height: 40px; overflow: hidden;">---</p>
-    </div>
-
-    <!-- 竞价信息区 -->
-    <div style="background-color: #1c1c1e; padding: 15px; border-radius: 20px 20px 0 0; flex-grow: 1; display: flex; flex-direction: column; box-shadow: 0 -4px 20px rgba(0,0,0,0.5);">
-        
-        <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid #333;">
-            <div>
-                <div style="font-size: 12px; color: #888;">当前最高价</div>
-                <div id="auction-current-price" style="font-size: 32px; font-weight: bold; color: #ff4d4f; font-family: monospace;">¥ 0</div>
-            </div>
-            <div style="text-align: right;">
-                <div style="font-size: 12px; color: #888;">倒计时</div>
-                <div id="auction-timer" style="font-size: 24px; font-weight: bold; color: #d4af37;">--</div>
-            </div>
-        </div>
-
-        <!-- 实时出价记录 -->
-        <div id="auction-log" style="flex-grow: 1; overflow-y: auto; font-size: 13px; margin-bottom: 15px; height: 100px;">
-            <div style="color: #666; text-align: center;">等待开拍...</div>
-        </div>
-
-        <!-- 操作按钮 -->
-        <div id="auction-controls" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
-            <button class="form-button-secondary" onclick="placeBid(1.1)" style="background: #333; color: white; border: 1px solid #555;">+10%</button>
-            <button class="form-button-secondary" onclick="placeBid(1.5)" style="background: #333; color: white; border: 1px solid #555;">+50%</button>
-            <button class="form-button" onclick="placeBid('custom')" style="background: linear-gradient(135deg, #d4af37, #f2d06b); color: black; font-weight: bold; border: none;">出价</button>
         </div>
     </div>
 </div>

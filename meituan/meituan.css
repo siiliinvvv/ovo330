@@ -379,3 +379,93 @@
 /* ---------- 空状态 ---------- */
 .mt-empty { text-align: center; color: #bbb; padding: 60px 20px; font-size: 13px; }
 .mt-empty .mt-empty-icon { font-size: 54px; display: block; margin-bottom: 12px; opacity: .6; }
+
+/* ==========================================================================
+ * v3.0 增强组件：Banner 轮播 / 搜索页 / 评价 / 商家信息 / 地址 / 客服 / 会员
+ * ========================================================================== */
+
+/* ---------- Banner 轮播 ---------- */
+.mt-banner-wrap { position: relative; overflow: hidden; margin: 0 0 8px; background:#fff; }
+.mt-banner-track { display: flex; transition: transform .35s ease; }
+.mt-banner-track .mt-banner { flex: 0 0 100%; margin: 0; border-radius: 0; }
+.mt-banner-dots { position: absolute; bottom: 8px; left: 0; right: 0; display: flex; justify-content: center; gap: 5px; }
+.mt-banner-dots span { width: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.5); }
+.mt-banner-dots span.on { width: 14px; background: #fff; }
+
+/* ---------- 分区标题 ---------- */
+.mt-section-title { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 8px; }
+.mt-section-title b { font-size: 16px; color: #222; }
+.mt-section-title span { font-size: 11px; color: #999; }
+
+/* ---------- 搜索页 ---------- */
+.mt-search-page-input { display: flex; align-items: center; gap: 8px; margin: 10px 12px; height: 38px; background: #fff; border-radius: 19px; padding: 0 14px; color: #999; }
+.mt-search-page-input input { flex: 1; border: none; background: transparent; font-size: 14px; color: #333; }
+.mt-search-ph { color: #b0b0b0; }
+.mt-search-page-input > span:last-child { color: #ff8f00; font-weight: 700; font-size: 13px; cursor: pointer; }
+.mt-history-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 14px 14px; }
+.mt-history-chips span { padding: 6px 12px; background: #fff; border-radius: 14px; font-size: 12px; color: #666; cursor: pointer; }
+.mt-history-chips span.hot { color: #ff6a3d; background: #fff5f0; }
+
+/* ---------- 评价 ---------- */
+.mt-reviews-head { display: flex; align-items: center; gap: 14px; background: #fff; padding: 16px; margin-bottom: 8px; }
+.mt-rh-score { font-size: 38px; font-weight: 800; color: #ff9d00; line-height: 1; }
+.mt-rh-stars { color: #ffb000; font-size: 16px; letter-spacing: 2px; }
+.mt-rh-sub { font-size: 11px; color: #999; margin-top: 5px; }
+.mt-review { display: flex; gap: 10px; background: #fff; padding: 14px 16px; border-bottom: 1px solid #f5f5f5; }
+.mt-r-avatar { width: 36px; height: 36px; border-radius: 50%; background: #fff3e0; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.mt-r-body { flex: 1; min-width: 0; }
+.mt-r-top { display: flex; justify-content: space-between; font-size: 13px; color: #333; font-weight: 600; }
+.mt-r-time { font-size: 11px; color: #bbb; font-weight: 400; }
+.mt-r-stars { color: #ffb000; font-size: 12px; margin: 3px 0 5px; }
+.mt-r-text { font-size: 13px; color: #555; line-height: 1.5; }
+.mt-r-tags { display: flex; gap: 6px; margin-top: 8px; }
+.mt-r-tags span { font-size: 10px; color: #ff8f00; background: #fff7ea; border-radius: 3px; padding: 2px 6px; }
+
+/* ---------- 商家信息 ---------- */
+.mt-info-card { background: #fff; margin: 10px 12px; border-radius: 10px; padding: 18px 16px; }
+.mt-info-logo { width: 64px; height: 64px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 36px; margin: 0 auto 10px; }
+.mt-info-card h3 { text-align: center; font-size: 17px; margin: 0 0 16px; color: #222; }
+.mt-info-line { display: flex; justify-content: space-between; font-size: 13px; padding: 9px 0; border-bottom: 1px solid #f5f5f5; color: #888; }
+.mt-info-line b { color: #333; }
+.mt-info-notice { margin-top: 16px; font-size: 13px; }
+.mt-info-notice b { color: #222; }
+.mt-info-notice p { color: #888; font-size: 12px; margin: 6px 0 0; line-height: 1.6; }
+
+/* ---------- 我的：头像 + 会员卡 ---------- */
+.mt-profile-header { display: flex; align-items: center; gap: 14px; }
+.mt-ph-avatar { width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.6); display: flex; align-items: center; justify-content: center; font-size: 30px; }
+.mt-member-card { display: flex; align-items: center; justify-content: space-between; background: linear-gradient(100deg,#3d2b00,#6b4f00); color: #ffd86b; margin: 10px 12px; border-radius: 10px; padding: 13px 14px; }
+.mt-member-card b { font-size: 14px; }
+.mt-member-card span { display: block; font-size: 10px; color: #d9c08a; margin-top: 3px; }
+.mt-member-btn { font-size: 11px !important; color: #ffd86b !important; }
+.mt-pg-num { position: absolute; top: 6px; right: 22px; background: #ff3b30; color: #fff; font-size: 9px; min-width: 14px; height: 14px; line-height: 14px; border-radius: 7px; text-align: center; }
+.mt-pg-item { position: relative; }
+
+/* ---------- 地址管理 ---------- */
+.mt-addr-card { display: flex; align-items: center; gap: 10px; background: #fff; margin: 10px 12px; border-radius: 10px; padding: 14px; border: 1.5px solid transparent; }
+.mt-addr-card.selected { border-color: #ffcc00; }
+.mt-ac-main { flex: 1; min-width: 0; }
+.mt-ac-name { font-size: 14px; font-weight: 700; color: #222; }
+.mt-ac-name span { font-size: 12px; color: #888; font-weight: 400; margin-left: 4px; }
+.mt-ac-name b { font-size: 10px; color: #ff8f00; border: 1px solid #ffcc80; border-radius: 2px; padding: 0 3px; margin-left: 4px; }
+.mt-ac-detail { font-size: 12px; color: #666; margin-top: 5px; }
+.mt-ac-check { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid #ccc; color: transparent; display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
+.mt-addr-card.selected .mt-ac-check { background: #ffcc00; border-color: #ffcc00; color: #3d2b00; }
+.mt-ac-edit { font-size: 12px; color: #888; border-left: 1px solid #eee; padding-left: 10px; flex-shrink: 0; }
+.mt-add-addr { width: 100%; background: #ffcc00; color: #3d2b00; font-size: 15px; font-weight: 800; padding: 12px; border-radius: 22px; }
+.mt-tag-btn { display: inline-block; padding: 5px 14px; background: #f5f5f5; border-radius: 14px; font-size: 12px; color: #666; cursor: pointer; }
+.mt-tag-btn.on { background: #ffcc00; color: #3d2b00; font-weight: 700; }
+
+/* ---------- 客服 ---------- */
+.mt-service-chat { padding: 14px; }
+.mt-chat-msg { display: flex; gap: 8px; margin-bottom: 14px; align-items: flex-start; }
+.mt-chat-msg.me { flex-direction: row-reverse; }
+.mt-cm-avatar { width: 34px; height: 34px; border-radius: 50%; background: #fff3e0; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.mt-cm-bubble { max-width: 72%; background: #fff; padding: 10px 12px; border-radius: 4px 12px 12px 12px; font-size: 13px; color: #444; line-height: 1.6; }
+.mt-chat-msg.me .mt-cm-bubble { background: #ffcc00; color: #3d2b00; border-radius: 12px 4px 12px 12px; }
+.mt-service-quick { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; background: #fff; border-top: 1px solid #eee; flex-shrink: 0; }
+.mt-service-quick span { font-size: 11px; color: #ff8f00; border: 1px solid #ffd9a0; border-radius: 12px; padding: 5px 10px; cursor: pointer; }
+
+/* ---------- 杂项 ---------- */
+.mt-mini-btn { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; border: 1px solid #ddd; align-items: center; justify-content: center; color: #666; }
+.mt-search-ph { flex: 1; }
