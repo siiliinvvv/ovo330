@@ -2,7 +2,7 @@
 // 依赖已全部本地化到 vendor/，这里只缓存同源资源，不再依赖外部 CDN。
 
 // 缓存版本号（每次发布核心文件有更新时 +1，会触发旧缓存清理）
-const CACHE_VERSION = 'v2.9.33';
+const CACHE_VERSION = 'v2.9.34';
 const CACHE_NAME = `ephone-cache-${CACHE_VERSION}`;
 
 // 安装时预缓存：只放体积小、首屏必需的文件
@@ -17,6 +17,9 @@ const PRECACHE = [
   './splash.css',
   './splash.js',
   './auto-refresh.js',
+  // v2.9.34 长久机制：兼容节点托管 + 交互自愈守卫
+  './legacy-compat.js?v=20261216a',
+  './interaction-guard.js?v=20261216a',
   './lazy-apps.js',
   './img-fallback.js',
   './empty-state.js',

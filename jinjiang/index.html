@@ -187,8 +187,57 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .jj-catalog.dark .jj-chapter-row{border-color:#3a3a3a;}
 
 /* Toast */
-.jj-toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;font-size:13px;padding:9px 16px;border-radius:18px;z-index:200;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;}
+.jj-toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;font-size:13px;padding:9px 16px;border-radius:18px;z-index:200;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;max-width:86%;white-space:normal;text-align:center;}
 .jj-toast.show{opacity:1;}
+
+/* ===== 创作中心（复刻番茄创作流程，晋江风格） ===== */
+.jj-write-entry{margin:12px;background:linear-gradient(120deg,#ff8a6b,#ff5b45);border-radius:12px;padding:16px 18px;color:#fff;display:flex;align-items:center;justify-content:space-between;cursor:pointer;box-shadow:0 4px 14px rgba(255,91,69,.25);}
+.jj-write-entry b{font-size:16px;display:block;}
+.jj-write-entry span{font-size:11px;opacity:.9;display:block;margin-top:4px;}
+.jj-write-entry .go{background:rgba(255,255,255,.92);color:var(--jj-primary);font-size:12px;font-weight:700;padding:7px 14px;border-radius:16px;flex-shrink:0;}
+.jj-w-center{padding:14px;}
+.jj-w-tabs{display:flex;gap:6px;background:var(--jj-card);border-radius:20px;padding:4px;margin-bottom:14px;}
+.jj-w-tab{flex:1;text-align:center;padding:8px 0;font-size:13px;color:var(--jj-sub);border-radius:16px;cursor:pointer;}
+.jj-w-tab.on{background:var(--jj-primary);color:#fff;font-weight:700;}
+.jj-w-empty{text-align:center;color:#aaa;padding:60px 20px;font-size:13px;line-height:2;}
+.jj-w-empty .e{font-size:48px;display:block;margin-bottom:10px;opacity:.6;}
+.jj-work{background:var(--jj-card);border-radius:11px;padding:13px;margin-bottom:11px;display:flex;gap:12px;}
+.jj-work-cover{width:60px;height:80px;border-radius:5px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;}
+.jj-work-main{flex:1;min-width:0;}
+.jj-work-main b{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.jj-work-main .meta{font-size:11px;color:var(--jj-sub);margin:5px 0;}
+.jj-work-main .syn{font-size:11px;color:#888;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.jj-work-acts{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap;}
+.jj-work-acts span{font-size:11px;padding:4px 10px;border-radius:12px;background:var(--jj-warm);color:var(--jj-primary);cursor:pointer;}
+.jj-work-acts span.del{background:#f5f5f5;color:#999;}
+.jj-fab{position:sticky;bottom:0;margin-top:6px;width:100%;background:var(--jj-primary);color:#fff;border:none;border-radius:24px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 3px 12px rgba(255,91,69,.3);}
+/* 新建作品表单 */
+.jj-form{padding:14px;}
+.jj-form-group{background:var(--jj-card);border-radius:11px;padding:14px;margin-bottom:12px;}
+.jj-form-group>label{display:block;font-size:13px;font-weight:700;margin-bottom:11px;}
+.jj-form-group>label small{font-weight:400;color:var(--jj-sub);margin-left:6px;}
+.jj-mode-switch{display:flex;gap:8px;}
+.jj-mode-btn{flex:1;border:1.5px solid var(--jj-line);background:#fff;border-radius:10px;padding:11px 8px;text-align:center;cursor:pointer;}
+.jj-mode-btn.on{border-color:var(--jj-primary);background:var(--jj-warm);}
+.jj-mode-btn b{display:block;font-size:13px;color:var(--jj-ink);}
+.jj-mode-btn small{display:block;font-size:10px;color:var(--jj-sub);margin-top:4px;}
+.jj-chips{display:flex;flex-wrap:wrap;gap:8px;}
+.jj-chips span{font-size:12px;padding:7px 13px;background:#f5f5f5;border-radius:15px;color:#666;cursor:pointer;}
+.jj-chips span.on{background:var(--jj-primary);color:#fff;}
+.jj-chips span.add{background:var(--jj-warm);color:var(--jj-primary);font-weight:700;}
+.jj-slider-row{display:flex;align-items:center;gap:12px;}
+.jj-slider-row input[type=range]{flex:1;accent-color:var(--jj-primary);}
+.jj-slider-row b{color:var(--jj-primary);min-width:26px;text-align:right;}
+.jj-form-input,.jj-form-area{width:100%;border:1px solid var(--jj-line);border-radius:8px;padding:10px 12px;font-size:13px;font-family:inherit;background:#fff;color:var(--jj-ink);margin-bottom:8px;}
+.jj-form-area{min-height:64px;resize:vertical;}
+.jj-form-hint{font-size:11px;color:var(--jj-sub);line-height:1.6;margin-top:6px;}
+.jj-gen-status{text-align:center;padding:40px 20px;color:var(--jj-sub);font-size:13px;}
+.jj-gen-status .spin{width:40px;height:40px;border:3px solid var(--jj-warm);border-top-color:var(--jj-primary);border-radius:50%;animation:jjspin .8s linear infinite;margin:0 auto 16px;}
+@keyframes jjspin{to{transform:rotate(360deg);}}
+.jj-result-card{background:var(--jj-card);border-radius:11px;padding:14px;margin-bottom:12px;}
+.jj-result-card h3{font-size:15px;margin:0 0 8px;}
+.jj-result-card p{font-size:12px;color:#666;line-height:1.7;margin:6px 0;white-space:pre-wrap;}
+.jj-result-card .tags{margin-top:8px;}
 </style>
 </head>
 <body>
@@ -244,6 +293,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
       <div class="jj-me-hero">
         <div class="jj-me-row"><div class="jj-avatar" id="jjMeAvatar">晋</div><div class="jj-me-name"><b id="jjMeName">晋江书友</b><small id="jjMePersona">点击关联 QQ 主页人设</small></div></div>
       </div>
+      <div class="jj-write-entry" onclick="JJ.go('writeCenter')"><div><b>✍️ 创作中心</b><span>写书 · 作品管理 · AI 辅助创作</span></div><span class="go">进入 ›</span></div>
       <div class="jj-vip" onclick="JJ.toast('VIP 会员：畅读全站作品')"><div><b>👑 晋江 VIP 会员</b><span>开通会员，海量作品免费读</span></div><span class="btn">立即开通</span></div>
       <div class="jj-me-grid">
         <div onclick="JJ.toast('本周阅读 12 小时')"><span class="e">⏱️</span>阅读时长</div>
@@ -281,6 +331,81 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
     <div class="jj-scroll" id="jjSearchBody"></div>
   </section>
 
+  <!-- 创作中心 -->
+  <section class="jj-page" data-page="writeCenter">
+    <div class="jj-nav"><span class="jj-back" onclick="JJ.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></span><b>创作中心</b><span class="act" onclick="JJ.go('writeSettings')">⚙ 设置</span></div>
+    <div class="jj-scroll">
+      <div class="jj-w-center">
+        <div class="jj-w-tabs">
+          <div class="jj-w-tab on" data-wtab="works" onclick="JJ.writeTab('works')">我的作品</div>
+          <div class="jj-w-tab" data-wtab="drafts" onclick="JJ.writeTab('drafts')">草稿箱</div>
+        </div>
+        <div id="jjWriteList"></div>
+        <button class="jj-fab" onclick="JJ.go('writeNew')">＋ 新建作品</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 新建作品 -->
+  <section class="jj-page" data-page="writeNew">
+    <div class="jj-nav"><span class="jj-back" onclick="JJ.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></span><b>新建作品</b></div>
+    <div class="jj-scroll">
+      <div class="jj-form">
+        <div class="jj-form-group">
+          <label>创作方式</label>
+          <div class="jj-mode-switch" id="jjWriteMode">
+            <div class="jj-mode-btn on" data-mode="free" onclick="JJ.writeMode('free')"><b>🖋️ AI 自由创作</b><small>原创角色，自由构思</small></div>
+            <div class="jj-mode-btn" data-mode="role" onclick="JJ.writeMode('role')"><b>👥 基于角色创作</b><small>用 QQ 人设写故事</small></div>
+          </div>
+        </div>
+        <div class="jj-form-group">
+          <label>题材频道 <small>选一个故事背景</small></label>
+          <div class="jj-chips" id="jjWriteGenres"></div>
+        </div>
+        <div class="jj-form-group">
+          <label>核心设定 / 小说梗 <small>可留空</small></label>
+          <textarea class="jj-form-area" id="jjWriteTrope" placeholder="例如：破镜重圆、追妻火葬场、先婚后爱、穿成恶毒女配… 留空则由 AI 自由发挥"></textarea>
+          <div class="jj-chips" id="jjWriteTropePresets" style="margin-top:6px"></div>
+        </div>
+        <div class="jj-form-group">
+          <label>生成篇数</label>
+          <div class="jj-slider-row"><input type="range" id="jjWriteCount" min="1" max="6" value="2"><b id="jjWriteCountVal">2</b></div>
+        </div>
+        <div class="jj-form-hint">创作将调用「创作设置」中配置的 AI 接口；未配置时自动使用内置灵感引擎离线生成。</div>
+        <button class="jj-fab" onclick="JJ.startWrite()">✨ 开始创作</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 创作结果 -->
+  <section class="jj-page" data-page="writeResult">
+    <div class="jj-nav"><span class="jj-back" onclick="JJ.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></span><b>创作结果</b></div>
+    <div class="jj-scroll" id="jjWriteResult"></div>
+  </section>
+
+  <!-- 创作设置 -->
+  <section class="jj-page" data-page="writeSettings">
+    <div class="jj-nav"><span class="jj-back" onclick="JJ.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></span><b>创作设置</b></div>
+    <div class="jj-scroll">
+      <div class="jj-form">
+        <div class="jj-form-group">
+          <label>AI 接口地址</label>
+          <input class="jj-form-input" id="jjSetUrl" placeholder="https://api.xxx.com/v1">
+        </div>
+        <div class="jj-form-group">
+          <label>API Key</label>
+          <input class="jj-form-input" id="jjSetKey" placeholder="sk-...">
+        </div>
+        <div class="jj-form-group">
+          <label>模型名称</label>
+          <input class="jj-form-input" id="jjSetModel" placeholder="gpt-4o-mini">
+        </div>
+        <div class="jj-form-hint">接口需兼容 OpenAI Chat Completions 格式。留空则使用内置离线灵感引擎，无需联网也能创作。</div>
+        <button class="jj-fab" onclick="JJ.saveWriteSettings()">保存设置</button>
+      </div>
+    </div>
+  </section>
+
   <!-- 底栏 -->
   <nav class="jj-tabbar" id="jjTabbar">
     <div class="jj-tab on" data-tab="store" onclick="JJ.tab('store')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>书城</div>
@@ -299,6 +424,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 
   <div class="jj-toast" id="jjToast"></div>
 </div>
-<script src="app.js?v=20261215a"></script>
+<script src="app.js?v=20261216a"></script>
 </body>
 </html>

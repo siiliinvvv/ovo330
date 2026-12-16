@@ -171,7 +171,12 @@
   <script src="vendor/tone.js?v=20261210b" defer></script>
   <script src="vendor/mammoth.browser.min.js?v=20261210b" defer></script>
   <script src="vendor/crypto-js.min.js?v=20261210b" defer></script>
+  <!-- v2.9.34 长久机制①：被删除功能的 DOM 兼容节点集中托管，必须在 script.js 之前，
+       避免混淆脚本启动期对已删除元素 addEventListener 抛错、截断后续所有事件绑定 -->
+  <script src="legacy-compat.js?v=20261216a" defer="defer"></script>
   <script src="script.js?v=20261211v286" defer="defer"></script>
+  <!-- v2.9.34 长久机制②：交互自愈守卫（开屏硬超时/遮罩中和/初始化完整性/定时巡检） -->
+  <script src="interaction-guard.js?v=20261216a" defer="defer"></script>
   <!-- 美团外卖：覆盖原黑市入口 openAuctionScreen()，必须在 script.js 之后加载 -->
   <script src="meituan/meituan.js?v=20261215i" defer="defer"></script>
   <!-- 强制自动刷新：防浏览器/SW 缓存导致更新后仍是旧文件 -->

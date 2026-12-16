@@ -493,3 +493,10 @@ assets/               图标与演示图
   - **QQ频道重建**：删除 QQ动态→社区入口文案与旧社区面板，在原位置新建 `qqchannel/` 独立 App（`qqchannel-bridge.js` 捕获阶段拦截社区入口 click）。1:1 复刻：频道/发现/消息/我的 4 tab、8 大分类、热门频道、频道详情（子频道/帖子流）、发帖、加入/退出频道、创建频道、QQ 人设关联，8 个频道数据，localStorage `ovo330_qqchannel_v1`。
   - 验证：晋江 15/15、QQ邮箱+频道 24/24、主页面集成 15/15、入口点击拦截 3/3；4 张截图人工 review 通过；`node --check` 全通过。
   - 资源：`index.html`、`meituan/meituan.js`、`daon-mobile.css`/`daon-desktop.css`、`jinjiang/*`、`jinjiang-bridge.js/css`、`qqmail/*`、`qqmail-bridge.js/css`、`qqchannel/*`、`qqchannel-bridge.js/css`、`sw.js`（SW 升 v2.9.33）。
+- **2026-12-16（交互卡死长久修复 + 晋江创作中心，v2.9.34）**：
+  - **根因**：v2.9.33 删除 QQ邮箱 DOM 后，混淆主脚本 `script.js` 启动期仍对已删除的 `start-generate-email-btn` 等元素执行 `getElementById(...).addEventListener()`，抛 `TypeError` 中断整条初始化回调，导致其后所有事件绑定（主页滑动、按钮点击）未注册 —— 这是「主页反复无法滑动/点不动」以及桌面端异常（顶栏卡住的橙色进度条、图标回退成文字）的真正原因。之前只中和遮罩是治标。
+  - **长久机制①**：新增 `legacy-compat.js`，集中托管被删除功能的隐藏 DOM 兼容节点（当前为旧邮箱 25 个 id），在 `script.js` 之前 defer 加载，确保启动期绑定永不落空。以后删功能只改这里，不再改混淆脚本。
+  - **长久机制②**：新增 `interaction-guard.js` 自愈守卫 —— 开屏 4.5s 硬超时、透明/全屏遮罩指针中和、初始化完整性探测（showScreen 缺失时强制撤开屏并提示）、每 2s 巡检 + 切回可见/聚焦立即巡检，并暴露 `window.ephoneRepair()` 手动修复入口。
+  - **晋江创作中心**：把番茄小说「小说创作」流程复刻进晋江并改用晋江风格。「我的」新增创作中心入口；创作中心含我的作品/草稿箱、作品管理（阅读/续写更新/发布草稿/删除）；新建作品支持 AI 自由创作 / 基于 QQ 人设创作、8 大题材频道、核心设定/小说梗（预设+自定义）、生成篇数；配置 OpenAI 兼容接口则 AI 生成，未配置则用内置离线灵感引擎；作品可复用阅读器、作者有话说/排雷/标签等晋江文案要素，localStorage `ovo330_jinjiang_v1` 持久化。
+  - 验证：交互守卫健康检查 11/11、晋江创作端到端 27/27（作品生成/保存/阅读/续写/删除/草稿/设置），移动端与桌面端均 ERRS[0]；`node --check` 全通过。
+  - 资源：`legacy-compat.js`、`interaction-guard.js`、`jinjiang/index.html`、`jinjiang/app.js`、`index.html`、`sw.js`（SW 升 v2.9.34）。
