@@ -274,17 +274,11 @@
 
   /* ---------------- 渲染：入口页 ---------------- */
   function renderHub() {
-    var role = roles.filter(function (r) { return r.key === curRoleKey; })[0];
+    // 动态门户只保留入口本身，不再展示引导 / 设计说明类文案
     var nameEl = $('qq-social-hub-role');
     var cnt = $('qq-social-hub-count');
-    if (!role) {
-      if (nameEl) nameEl.textContent = '还没有角色，请先在聊天里创建角色';
-      if (cnt) cnt.textContent = '暂无角色';
-      return;
-    }
-    var b = roleBucket(curRoleKey);
-    if (nameEl) nameEl.textContent = '为角色「' + role.name + '」设计';
-    if (cnt) cnt.textContent = b.communities.length ? (b.communities.length + ' 个社区') : '还没有社区';
+    if (nameEl) nameEl.textContent = '';
+    if (cnt) cnt.textContent = '';
   }
 
   /* ---------------- 渲染：角色选择 ---------------- */
@@ -451,7 +445,9 @@
     var toMail = $('qq-social-to-mail');
     if (toMail) toMail.addEventListener('click', function () {
       try { sessionStorage.setItem('ovo330_mail_from_qq', '1'); } catch (e) { /* ignore */ }
-      if (typeof window.openEmailApp === 'function') window.openEmailApp();
+      // 优先使用独立的 QQ邮箱面板，避免被主脚本的旧 openEmailApp 覆盖成空白 email-screen
+      var opener = window.qqmailOpenPanel || window.openQQMail || window.openEmailApp;
+      if (typeof opener === 'function') opener();
       else if (typeof window.showScreen === 'function') window.showScreen('email-screen');
     });
     // 从 QQ 动态进入邮箱时，返回键回到动态门户；从主屏进入时仍回主屏

@@ -2,7 +2,7 @@
 // 依赖已全部本地化到 vendor/，这里只缓存同源资源，不再依赖外部 CDN。
 
 // 缓存版本号（每次发布核心文件有更新时 +1，会触发旧缓存清理）
-const CACHE_VERSION = 'v2.9.34';
+const CACHE_VERSION = 'v2.9.35';
 const CACHE_NAME = `ephone-cache-${CACHE_VERSION}`;
 
 // 安装时预缓存：只放体积小、首屏必需的文件
@@ -40,8 +40,8 @@ const PRECACHE = [
   './fanqie-bridge.js',
   './jinjiang-bridge.css?v=20261215j',
   './jinjiang-bridge.js?v=20261215j',
-  './qqmail-bridge.css?v=20261215k',
-  './qqmail-bridge.js?v=20261215k',
+  './qqmail-bridge.css?v=20261216a',
+  './qqmail-bridge.js?v=20261216a',
   './qqchannel-bridge.css?v=20261215k',
   './qqchannel-bridge.js?v=20261215k',
   './xhs/xhs-app.css?v=20261215c',
@@ -52,7 +52,7 @@ const PRECACHE = [
   './qq-profile.css?v=20261214b',
   './qq-profile.js?v=20261215i',
   './qq-social.css?v=20261214c',
-  './qq-social.js?v=20261215a',
+  './qq-social.js?v=20261216a',
   './notice-interaction-fix.js?v=20261215f',
   './npc-relations.js?v=20261215e',
   './role-time-sense.js?v=20261215a',
