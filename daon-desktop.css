@@ -1926,6 +1926,42 @@
 }
 
 /* ================================================================== */
+/* == 10. 单栏态铺满（v2.9.36 · 2026-12-16）                            == */
+/* 问题：消息/动态/收藏视图此前被无条件压成 320px 列表列，未打开聊天时   */
+/*       右侧留下整片空白，看起来像只适配了一半。                        */
+/* 方案：仅「单栏态」（没有 active 的聊天界面）铺满 rail 之外整幅宽度，    */
+/*       内部内容适度限宽居中；一旦打开聊天仍回归 320px 双栏。            */
+/* ================================================================== */
+@media (min-width: 1024px) {
+  /* ① 单栏态：消息列表顶栏铺满 */
+  body:not(:has(#chat-interface-screen.active)) #chat-list-screen > #main-chat-list-header,
+  body:not(:has(#chat-interface-screen.active)) #phone-screen #chat-list-screen > #main-chat-list-header {
+    width: calc(100% - var(--dao-rail)) !important;
+  }
+
+  /* ② 单栏态：所有 chat-list 视图（消息 / 动态 / 收藏 / 好友）铺满 */
+  body:not(:has(#chat-interface-screen.active)) #chat-list-screen > .chat-list-view {
+    width: calc(100% - var(--dao-rail)) !important;
+  }
+
+  /* ③ 内容限宽居中，避免搜索框 / 列表项横向拉伸成超宽条 */
+  body:not(:has(#chat-interface-screen.active)) #chat-list-screen > .chat-list-view > #chat-ui-header,
+  body:not(:has(#chat-interface-screen.active)) #chat-list-screen > .chat-list-view > #chat-list,
+  body:not(:has(#chat-interface-screen.active)) #messages-view .empty-state-container {
+    max-width: 760px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
+  /* ④ 动态门户：入口卡片同样限宽居中 */
+  body:not(:has(#chat-interface-screen.active)) #qzone-screen .qq-soc-hub-body {
+    max-width: 760px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+}
+
+/* ================================================================== */
 /* == END OF FILE                                                  == */
 /* 维护备注：                                                         */
 /* 1. 列宽只改变量：改 --dao-list / --dao-thread，不要写死 320 / 720。   */
