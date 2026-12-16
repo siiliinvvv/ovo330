@@ -54,7 +54,7 @@
        浏览器与其余资源并行下载，首屏即可带上美化。theme-switcher.js 后续会复用这些 link。 -->
   <script>
   (function () {
-    var KEY = 'ephone-builtin-theme', VER = '20261216a';
+    var KEY = 'ephone-builtin-theme', VER = '20261216b';
     var AMP = { none: [], auto: ['mobile','desktop'], mobile: ['mobile'], desktop: ['desktop'] };
     var v = 'none';
     try { v = localStorage.getItem(KEY) || 'none'; } catch (e) {}
@@ -222,6 +222,7 @@
   <script src="role-time-sense.js?v=20261215a" defer="defer"></script>
   <script src="app-usage-sense.js?v=20261216a" defer="defer"></script>
   <script src="npc-extract.js?v=20261216a" defer="defer"></script>
+  <script src="desk-chat-layout.js?v=20261216a" defer="defer"></script>
 </head>
 <body>
 <!-- ===== ovoii 开屏：手绘字体 + 心电图进度 ===== -->

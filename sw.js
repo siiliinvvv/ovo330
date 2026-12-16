@@ -2,7 +2,7 @@
 // 依赖已全部本地化到 vendor/，这里只缓存同源资源，不再依赖外部 CDN。
 
 // 缓存版本号（每次发布核心文件有更新时 +1，会触发旧缓存清理）
-const CACHE_VERSION = 'v2.9.38';
+const CACHE_VERSION = 'v2.9.39';
 const CACHE_NAME = `ephone-cache-${CACHE_VERSION}`;
 
 // 安装时预缓存：只放体积小、首屏必需的文件
@@ -33,7 +33,7 @@ const PRECACHE = [
   './theme-switcher.js?v=20261215e',
   './cloud-backup.js?v=20261214f',
   './daon-mobile.css?v=20261215i',
-  './daon-desktop.css?v=20261216a',
+  './daon-desktop.css?v=20261216b',
   './gr-cleanup.js',
   './chat-group.js?v=20261215v2928',
   './fanqie-bridge.css?v=20261216a',
@@ -58,6 +58,7 @@ const PRECACHE = [
   './role-time-sense.js?v=20261215a',
   './app-usage-sense.js?v=20261216a',
   './npc-extract.js?v=20261216a',
+  './desk-chat-layout.js?v=20261216a',
   './xhs/xhs-icon.svg',
   './vendor/remixicon/remixicon.css',
   './vendor/remixicon/remixicon.woff2',

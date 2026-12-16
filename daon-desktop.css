@@ -1962,10 +1962,94 @@
 }
 
 /* ================================================================== */
+/* == 11. 聊天态：单栏/双栏切换 + 弹出面板定位修复 (v2.9.39)           == */
+/* 背景：桌面双栏下聊天区从 396px 起，左侧留白；滚动工具条、fixed 画廊  */
+/*       面板按视口定位，溢出到屏幕右缘之外（1080→1441）。             */
+/* 方案：默认仍是双栏；加「宽屏模式」开关（body.desk-chat-wide），      */
+/*       打开后聊天区铺满 rail 右侧并限宽居中。两种模式都把 fixed 面板  */
+/*       收回聊天列内，保证不出现右溢出。                               */
+/* ================================================================== */
+@media (min-width: 1024px) {
+  /* ---- 11.1 fixed 弹出面板：贴聊天列右缘，不再按视口 translateX 出屏 -- */
+  #chat-interface-screen #nai-gallery-panel,
+  #chat-interface-screen #sticker-panel,
+  #chat-interface-screen #music-player-overlay,
+  #chat-interface-screen #music-playlist-panel {
+    left: auto !important;
+    right: 0 !important;
+    transform: none !important;
+    max-width: 100% !important;
+  }
+  /* 关闭态仍靠 opacity/visibility 隐藏，避免 transform 复位后露出 */
+  #chat-interface-screen #nai-gallery-panel:not(.active),
+  #chat-interface-screen #sticker-panel:not(.active) {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  /* ---- 11.2 滚动工具条：明确限宽到聊天列，超出内部横向滚动，不外溢 -- */
+  #chat-interface-screen #chat-input-actions-top {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+
+  /* ---- 11.3 布局切换按钮（注入到聊天顶栏） ---- */
+  #desk-chat-layout-btn {
+    position: absolute;
+    top: 50%;
+    right: 18px;
+    z-index: 30;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--dao-line);
+    border-radius: 8px;
+    background: var(--dao-paper);
+    color: var(--dao-ink-2);
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1;
+  }
+  #desk-chat-layout-btn:hover { background: var(--dao-hover); color: var(--dao-accent); }
+  /* 顶栏右侧给按钮留位：action 组整体左移 38px */
+  #chat-interface-screen > .header .header-actions { margin-right: 38px !important; }
+
+  /* ---- 11.4 宽屏模式：聊天铺满 rail 右侧，内容居中限宽 ---- */
+  /* 注意特异性：第 9 节有 body:has(#chat-interface-screen.active)
+     #chat-interface-screen.active {left:var(--dao-shell)}，比普通 body.class
+     选择器更高。这里统一用 body.desk-chat-wide:has(...) #chat-interface-screen.active
+     （两个 :has 段叠加）确保压过第 9 节。 */
+  body.desk-chat-wide:has(#chat-interface-screen.active) #chat-list-screen {
+    display: none !important;
+  }
+  body.desk-chat-wide:has(#chat-interface-screen.active) #chat-interface-screen.active,
+  body.desk-chat-wide #chat-interface-screen.active {
+    left: var(--dao-rail) !important;
+    width: calc(100% - var(--dao-rail)) !important;
+  }
+  body.desk-chat-wide #chat-interface-screen > .header { padding: 0 24px !important; }
+  body.desk-chat-wide #chat-interface-screen #chat-messages,
+  body.desk-chat-wide #chat-interface-screen #chat-input-area {
+    max-width: 860px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+  body.desk-chat-wide #chat-interface-screen #chat-header-title-wrapper {
+    left: 50% !important;
+  }
+}
+
+/* ================================================================== */
 /* == END OF FILE                                                  == */
 /* 维护备注：                                                         */
 /* 1. 列宽只改变量：改 --dao-list / --dao-thread，不要写死 320 / 720。   */
 /* 2. 新增规则必须排在 desktop.css 与 polish.css 之后，否则 62px 顶栏、 */
 /*    900px 居中输入区会把双栏顶回单栏。                                */
 /* 3. 双栏靠 :has()，改 .screen 的显隐实现前请先跑 1024 / 1400 两档回归。*/
+/* 4. 聊天宽屏开关用 body.desk-chat-wide，持久化键 ephone-desk-chat-wide。*/
 /* ================================================================== */
