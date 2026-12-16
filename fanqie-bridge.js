@@ -47,6 +47,21 @@
         var veil = document.getElementById('fanqie-board-veil');
         var revealed = false;
 
+        // 遮罩默认可见（display:flex），先挡住 iframe 绘制前的白屏。
+        // 只有确认 iframe 里真的渲染出内容后才淡出，避免「load 了但仍是白板」。
+        function frameHasContent() {
+            try {
+                var d = frame.contentDocument;
+                if (!d || !d.body) return false;
+                // 有可见文本或可见子元素即认为内容已就绪
+                if ((d.body.innerText || '').replace(/\s+/g, '').length > 0) return true;
+                return d.body.children.length > 0;
+            } catch (e) {
+                // 跨域等取不到 contentDocument 时，load 本身即视为就绪
+                return true;
+            }
+        }
+
         function reveal() {
             if (revealed) return;
             revealed = true;
@@ -59,7 +74,21 @@
             });
         }
 
-        frame.addEventListener('load', reveal);
+        function onFrameLoad() {
+            // load 触发后再等内容真正出现；若尚未出现，短轮询等待，期间遮罩保持
+            if (frameHasContent()) { reveal(); return; }
+            var tries = 0;
+            var timer = setInterval(function () {
+                tries++;
+                if (frameHasContent() || tries >= 20) { clearInterval(timer); reveal(); }
+            }, 150);
+        }
+
+        frame.addEventListener('load', onFrameLoad);
+        // 预热时若 iframe 早已加载完（缓存命中、load 不再触发），直接揭幕
+        setTimeout(function () {
+            if (frame.dataset.loaded !== '1' && frameHasContent()) reveal();
+        }, 300);
         // 兜底：某些环境下 load 事件可能被 SW 接管后延迟，8 秒后强制揭开
         setTimeout(function () {
             if (frame.dataset.loaded !== '1') reveal();

@@ -48,6 +48,7 @@
       trends: [],
       dms: [],
       notifications: [],
+      followingAuthors: [],   // 已关注的发帖人 [{name,avatar,charId}] —— 关注 tab 只显示这些人 + char 的帖子
       lastRefresh: 0
     };
   }
