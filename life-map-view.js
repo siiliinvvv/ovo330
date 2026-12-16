@@ -32,7 +32,8 @@
     panY: 0,
     bound: false,     // 手势监听是否已绑定
     clockTimer: null, // 每分钟检查现实时间，推进时间线与进度条
-    lastCount: -1
+    lastCount: -1,
+    timelineOpen: false // 时间线浮窗：默认收起，点击侧边按钮才展开
   };
 
   var MIN_ZOOM = 1, MAX_ZOOM = 3, STEP = 0.25;
@@ -153,8 +154,8 @@
     s.id = 'lmv2-style';
     s.textContent = [
       '#lmv2-wrap{position:absolute;inset:0;display:flex;flex-direction:column;background:#eef1e9;overflow:hidden;}',
-      /* 地图区：固定高度、可缩放、自身不随页面/时间轴滚动 */
-      '#lmv2-stage{position:relative;flex:1 1 66%;min-height:0;overflow:hidden;touch-action:none;}',
+      /* 地图区：全屏铺满，可缩放；时间轴改为浮窗不再占据布局空间 */
+      '#lmv2-stage{position:absolute;inset:0;overflow:hidden;touch-action:none;}',
       '#lmv2-canvas{position:absolute;inset:0;transform-origin:center center;will-change:transform;}',
       '#lmv2-stage .lmv2-base{position:absolute;inset:0;width:100%;height:100%;}',
       '#lmv2-zone{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border:2px dashed rgba(143,100,114,.55);border-radius:50%;background:rgba(143,100,114,.10);}',
@@ -181,10 +182,17 @@
       '.lmv2-zoomval{background:rgba(255,255,255,.95);border-radius:9px;padding:6px 8px;font-size:11px;color:#666;min-width:40px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.12);}',
       '.lmv2-play{border:0;background:#8f6472;color:#fff;border-radius:18px;padding:7px 14px;font-size:12px;cursor:pointer;box-shadow:0 2px 8px rgba(143,100,114,.4);}',
       '#lmv2-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#8a97a5;font-size:13px;padding:30px;line-height:1.8;}',
-      '#lmv2-time{flex:0 0 34%;min-height:170px;background:#fff;border-top:1px solid #eceff3;display:flex;flex-direction:column;}',
+      /* 时间轴浮窗：默认收起，点击侧边按钮滑入 */
+      '#lmv2-time{position:absolute;left:0;right:0;bottom:0;height:min(62%,460px);min-height:210px;background:#fff;border-top:1px solid #eceff3;border-radius:16px 16px 0 0;box-shadow:0 -8px 26px rgba(0,0,0,.16);display:flex;flex-direction:column;z-index:7;transform:translateY(105%);transition:transform .32s cubic-bezier(.4,0,.2,1);pointer-events:none;}',
+      '#lmv2-time.open{transform:translateY(0);pointer-events:auto;}',
       '#lmv2-time .ttl{display:flex;align-items:center;justify-content:space-between;padding:10px 14px 6px;font-size:13px;color:#666;}',
       '#lmv2-time .ttl b{color:#8f6472;}',
-      '#lmv2-time .ttl .area-desc{font-size:11px;color:#999;font-weight:400;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+      '#lmv2-time .ttl .area-desc{font-size:11px;color:#999;font-weight:400;max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+      /* 侧边时间线开关：贴在地图右缘，点击展开/收起浮窗 */
+      '#lmv2-tltoggle{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:8;background:rgba(255,255,255,.96);color:#8f6472;border:0;border-radius:10px 0 0 10px;padding:12px 7px;font-size:12px;font-weight:600;line-height:1.25;letter-spacing:1px;cursor:pointer;box-shadow:-2px 2px 9px rgba(0,0,0,.14);writing-mode:vertical-rl;text-orientation:upright;}',
+      '#lmv2-tltoggle.on{background:#8f6472;color:#fff;}',
+      '#lmv2-tlgrab{position:absolute;left:0;right:0;top:-14px;height:16px;display:flex;align-items:flex-start;justify-content:center;}',
+      '#lmv2-tlgrab i{width:44px;height:4px;border-radius:4px;background:#d7dce3;display:block;}',
       /* 时间轴独立滚动，且不把滚动传给地图 */
       '#lmv2-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 12px 14px;}',
       '.lmv2-row{display:flex;gap:10px;padding:9px 4px;border-bottom:1px dashed #eef0f3;cursor:pointer;align-items:flex-start;}',
@@ -229,7 +237,8 @@
       var tt = normTime(x.time);
       return !!tt && tt <= now;   // 例如下午 13:00 时不显示 15:00
     }).sort(function (a, b) {
-      return normTime(a.time).localeCompare(normTime(b.time));
+      // 倒序呈现：最新（最接近当前时刻）的时间点排在最前
+      return normTime(b.time).localeCompare(normTime(a.time));
     });
   }
 
@@ -431,6 +440,37 @@
     render();
   }
 
+  /* ---------- 时间线浮窗开关 ---------- */
+  function bindTimelineToggle(wrap) {
+    var btn = wrap.querySelector('#lmv2-tltoggle');
+    var tp = wrap.querySelector('#lmv2-time');
+    if (!btn || !tp || btn._lmBound) return;
+    btn._lmBound = true;
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setTimelineOpen(!state.timelineOpen);
+    });
+    // 点浮窗顶部的拖条/把手也可收起
+    var grab = tp.querySelector('#lmv2-tlgrab');
+    if (grab) grab.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setTimelineOpen(false);
+    });
+  }
+  function setTimelineOpen(openIt) {
+    state.timelineOpen = !!openIt;
+    if (!state.panel) return;
+    var wrap = state.panel.querySelector('#lmv2-wrap');
+    if (!wrap) return;
+    var tp = wrap.querySelector('#lmv2-time');
+    var btn = wrap.querySelector('#lmv2-tltoggle');
+    if (tp) tp.classList.toggle('open', state.timelineOpen);
+    if (btn) {
+      btn.classList.toggle('on', state.timelineOpen);
+      btn.textContent = state.timelineOpen ? '收起' : '时间线';
+    }
+  }
+
   /* ---------- 手势：双指缩放 / 滚轮缩放 / 单指拖动（放大时） ---------- */
   function bindGestures() {
     if (state.bound) return;
@@ -502,6 +542,7 @@
     state.selected = 0;
     state.playing = false;
     state.zoom = 1; state.panX = 0; state.panY = 0;
+    state.timelineOpen = false; // 每次打开默认收起时间线，地图全屏
     if (state.timer) { clearInterval(state.timer); state.timer = null; }
     ensureStyles();
     var host = document.getElementById('life-map-panel');
@@ -513,16 +554,24 @@
       wrap.id = 'lmv2-wrap';
       wrap.innerHTML =
         '<div id="lmv2-stage"></div>' +
+        '<button id="lmv2-tltoggle" title="展开/收起时间线">时间线</button>' +
         '<div id="lmv2-time">' +
-        ' <div class="ttl"><span>生活轨迹 · <b>按时间推移</b></span><span class="area-desc" id="lmv2-area"></span></div>' +
+        ' <div id="lmv2-tlgrab"><i></i></div>' +
+        ' <div class="ttl"><span>生活轨迹 · <b>按时间倒序</b></span><span class="area-desc" id="lmv2-area"></span></div>' +
         ' <div id="lmv2-events"></div>' +
         ' <div id="lmv2-list"></div>' +
-        ' <div id="lmv2-note">只显示当前时刻之前的生活轨迹 · 点时间点或图钉，头像标会移到当时位置</div>' +
+        ' <div id="lmv2-note">按时间倒序呈现 · 点时间点或图钉，头像标会移到当时位置</div>' +
         '</div>';
       mount.appendChild(wrap);
     }
+    bindTimelineToggle(wrap);
     bindGestures();
     rebuild();
+    // 强制同步为收起态（wrap 可能被复用）
+    var _tp = wrap.querySelector('#lmv2-time');
+    var _btn = wrap.querySelector('#lmv2-tltoggle');
+    if (_tp) _tp.classList.remove('open');
+    if (_btn) { _btn.classList.remove('on'); _btn.textContent = '时间线'; }
     startClock();
   }
 
