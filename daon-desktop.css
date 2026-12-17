@@ -2058,6 +2058,223 @@
 }
 
 /* ================================================================== */
+/* == 12. v2.9.45 今日新增组件 · Daon 白纸适配                        == */
+/* 日程 SCHEDULE / 群聊生活地图 / 顶栏 / 美团订单进度                  */
+/* 面板挂在 body 下、样式由 JS 运行时注入，故统一用                    */
+/* #life-schedule-panel 前缀 + !important 覆盖；桌面把 440px 卡做成    */
+/* 白纸对话框（发丝描边 + 极浅投影），再按双栏语言重排内部卡片。         */
+/* ================================================================== */
+@media (min-width: 1024px) {
+  #life-schedule-panel {
+    --ls-bg: var(--dao-paper) !important;
+    --ls-card: var(--dao-paper) !important;
+    --ls-ink: var(--dao-ink) !important;
+    --ls-sub: var(--dao-ink-2) !important;
+    --ls-line: var(--dao-line) !important;
+    --ls-accent: var(--dao-accent) !important;
+    --ls-soft: var(--dao-hover) !important;
+    --ls-chip: var(--dao-accent-bg) !important;
+    background: rgba(31,35,41,.38) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  #life-schedule-panel .ls-shell {
+    background: var(--dao-paper) !important;
+    border: 1px solid var(--dao-line) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 24px 72px rgba(17,24,39,.2) !important;
+    overflow: hidden;
+  }
+  #life-schedule-panel .ls-topbar,
+  #life-schedule-panel .ls-footer {
+    background-color: var(--dao-paper) !important;
+    border-color: var(--dao-line) !important;
+    box-shadow: none !important;
+  }
+  #life-schedule-panel .ls-navrow { height: 38px; }
+  #life-schedule-panel .ls-back,
+  #life-schedule-panel .ls-more,
+  #life-schedule-panel .ls-me-toggle,
+  #life-schedule-panel .ls-rededuce {
+    background-color: var(--dao-paper) !important;
+    border: 1px solid var(--dao-line) !important;
+    border-radius: 10px !important;
+    color: var(--dao-ink-2) !important;
+    box-shadow: none !important;
+  }
+  #life-schedule-panel .ls-back { font-size: 24px; }
+  #life-schedule-panel .ls-back:hover,
+  #life-schedule-panel .ls-more:hover,
+  #life-schedule-panel .ls-me-toggle:hover,
+  #life-schedule-panel .ls-zoom button:hover { background-color: var(--dao-hover) !important; color: var(--dao-accent) !important; }
+  #life-schedule-panel .ls-rededuce {
+    background-color: var(--dao-accent) !important;
+    color: #FFFFFF !important;
+    border-color: var(--dao-accent) !important;
+    padding: 8px 14px;
+  }
+  #life-schedule-panel .ls-rededuce:hover { background-color: #7C5561 !important; }
+  #life-schedule-panel .ls-menu {
+    background: var(--dao-paper) !important;
+    border: 1px solid var(--dao-line) !important;
+    box-shadow: 0 14px 36px rgba(17,24,39,.14);
+  }
+  #life-schedule-panel .ls-menu button:hover { background: var(--dao-hover); }
+
+  /* 头像行 / 地图：白纸 + 发丝描边，选中用主题墨光圈 */
+  #life-schedule-panel .ls-char-av {
+    background-color: var(--dao-hover) !important;
+    border: 1px solid var(--dao-line) !important;
+    box-shadow: none;
+  }
+  #life-schedule-panel .ls-char.on .ls-char-av {
+    border-color: var(--dao-accent) !important;
+    box-shadow: 0 0 0 3px var(--dao-accent-bg);
+  }
+  #life-schedule-panel .ls-map {
+    background-color: var(--dao-hover) !important;
+    border: 1px solid var(--dao-line) !important;
+    border-radius: 14px;
+    box-shadow: none !important;
+  }
+  #life-schedule-panel .ls-map-grid { opacity: .5; }
+  #life-schedule-panel .ls-map-block {
+    background-color: var(--dao-paper) !important;
+    border: 1px solid var(--dao-line);
+    box-shadow: var(--dao-hairline);
+    opacity: 1;
+  }
+  #life-schedule-panel .ls-road { background-color: var(--dao-accent) !important; opacity: .62; }
+  #life-schedule-panel .ls-map-chip,
+  #life-schedule-panel .ls-map-hint,
+  #life-schedule-panel .ls-zoom {
+    background-color: var(--dao-paper) !important;
+    border: 1px solid var(--dao-line) !important;
+    box-shadow: var(--dao-hairline) !important;
+    border-radius: 10px;
+  }
+  #life-schedule-panel .ls-pin-box,
+  #life-schedule-panel .ls-group-pin-name {
+    background-color: var(--dao-paper) !important;
+    border: 1px solid var(--dao-line) !important;
+    box-shadow: 0 3px 10px rgba(17,24,39,.1);
+    border-radius: 8px;
+  }
+  #life-schedule-panel .ls-pin-dot { background-color: var(--dao-accent) !important; }
+  #life-schedule-panel .ls-me-pin,
+  #life-schedule-panel .ls-group-pin-av {
+    border-color: var(--dao-paper) !important;
+    box-shadow: 0 4px 14px rgba(17,24,39,.16);
+  }
+  #life-schedule-panel .ls-group-pin.on .ls-group-pin-av {
+    border-color: var(--dao-accent) !important;
+    box-shadow: 0 0 0 3px var(--dao-accent-bg), 0 4px 14px rgba(17,24,39,.16);
+  }
+
+  /* 时间轴 / 群成员清单：卡片化 + hover 反馈 */
+  #life-schedule-panel .ls-timeline {
+    background: var(--dao-paper) !important;
+    border: 1px solid var(--dao-line) !important;
+    border-radius: 12px !important;
+    box-shadow: var(--dao-hairline) !important;
+  }
+  #life-schedule-panel .ls-row,
+  #life-schedule-panel .ls-group-row { transition: background-color .16s ease; }
+  #life-schedule-panel .ls-row:hover,
+  #life-schedule-panel .ls-group-row:hover,
+  #life-schedule-panel .ls-menu button:hover { background-color: var(--dao-hover); }
+  #life-schedule-panel .ls-row.on .ls-row-dot { box-shadow: 0 0 0 3px var(--dao-accent-bg); }
+  #life-schedule-panel .ls-row.on .ls-now-tag { background: var(--dao-accent) !important; color: #FFFFFF !important; }
+  #life-schedule-panel .ls-now-tag { background: var(--dao-hover); border-radius: 8px; }
+  #life-schedule-panel .ls-group-row-thought { border-left-color: var(--dao-line); }
+  #life-schedule-panel .ls-group-row.on .ls-group-row-thought { border-left-color: var(--dao-accent); }
+  #life-schedule-panel .ls-section-head h2 { color: var(--dao-ink); font-size: 15px; letter-spacing: .2px; }
+
+  /* 弹窗：居中白纸对话框（不是手机底部抽屉） */
+  #life-schedule-panel .ls-dim { background: rgba(31,35,41,.42); }
+  #life-schedule-panel .ls-dialog {
+    background: var(--dao-paper) !important;
+    border: 1px solid var(--dao-line) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 20px 60px rgba(17,24,39,.22) !important;
+  }
+  #life-schedule-panel .ls-dlg-av,
+  #life-schedule-panel .ls-dlg-close {
+    background-color: var(--dao-hover) !important;
+    border: 1px solid var(--dao-line) !important;
+    box-shadow: none !important;
+  }
+  #life-schedule-panel .ls-dlg-close:hover { background: var(--dao-press) !important; color: var(--dao-accent) !important; }
+  #life-schedule-panel .ls-dlg-quote {
+    background-color: var(--dao-accent-bg) !important;
+    border-left-color: var(--dao-accent) !important;
+  }
+  #life-schedule-panel .ls-dlg-actions .ghost {
+    background: var(--dao-paper) !important;
+    border-color: var(--dao-line) !important;
+    color: var(--dao-ink-2) !important;
+  }
+  #life-schedule-panel .ls-dlg-actions .ghost:hover { background: var(--dao-hover) !important; }
+  #life-schedule-panel .ls-dlg-actions .primary {
+    background: var(--dao-accent) !important;
+    color: #FFFFFF !important;
+    border-color: var(--dao-accent) !important;
+  }
+  #life-schedule-panel .ls-toast { border-radius: 10px; }
+
+  /* 深色模式：面板在 body 下，兼容三种挂载位置 */
+  body.dark-mode #life-schedule-panel,
+  html.dark-mode #life-schedule-panel,
+  #phone-screen.dark-mode ~ #life-schedule-panel {
+    --ls-bg: #1B1C20 !important;
+    --ls-card: #24262B !important;
+    --ls-ink: #E8E9EC !important;
+    --ls-sub: #9B9EA6 !important;
+    --ls-line: #35373E !important;
+    --ls-accent: #E4E5E9 !important;
+    --ls-soft: #2B2D33 !important;
+    --ls-chip: #33353C !important;
+    background: rgba(10,11,13,.6) !important;
+  }
+  body.dark-mode #life-schedule-panel .ls-shell,
+  html.dark-mode #life-schedule-panel .ls-shell,
+  #phone-screen.dark-mode ~ #life-schedule-panel .ls-shell { border-color: #35373E !important; box-shadow: 0 24px 72px rgba(0,0,0,.5) !important; }
+  body.dark-mode #life-schedule-panel .ls-map-block,
+  html.dark-mode #life-schedule-panel .ls-map-block,
+  #phone-screen.dark-mode ~ #life-schedule-panel .ls-map-block { background-color: #33353C !important; border-color: #3C3E46; }
+
+  /* 美团订单进度：补齐徽章 / 路线 / 步骤文字的白纸化 */
+  #phone-screen #mt-screen .mt-track2-badge {
+    background-color: var(--dao-hover) !important;
+    border: 1px solid var(--dao-line) !important;
+    box-shadow: none !important;
+  }
+  #phone-screen #mt-screen .mt-track2-sub,
+  #phone-screen #mt-screen .mt-track2-meta,
+  #phone-screen #mt-screen .mt-track2-mapchip,
+  #phone-screen #mt-screen .mt-track2-times,
+  #phone-screen #mt-screen .mt-track2-step-sub { color: var(--dao-ink-2) !important; }
+  #phone-screen #mt-screen .mt-track2-mapchip,
+  #phone-screen #mt-screen .mt-track2-times {
+    background-color: var(--dao-paper) !important;
+    border: 1px solid var(--dao-line) !important;
+    box-shadow: var(--dao-hairline) !important;
+  }
+  #phone-screen #mt-screen .mt-track2-timeline,
+  #phone-screen #mt-screen .mt-track2-info {
+    border: 1px solid var(--dao-line) !important;
+    box-shadow: var(--dao-hairline) !important;
+  }
+  #phone-screen #mt-screen .mt-track2-rail::after { background: var(--dao-line); }
+  #phone-screen #mt-screen .mt-track2-step.done .mt-track2-dot { background-color: #DFE2E7; color: var(--dao-ink-2); }
+  #phone-screen #mt-screen .mt-track2-step.current .mt-track2-dot { background-color: var(--dao-accent) !important; color: #FFFFFF !important; }
+  #phone-screen #mt-screen .mt-track2-step.done .mt-track2-step-title { color: var(--dao-ink-2) !important; }
+  #phone-screen #mt-screen .mt-track2-step.current .mt-track2-step-title { color: var(--dao-accent) !important; }
+  #phone-screen #mt-screen .mt-track2-route path { stroke: var(--dao-accent) !important; }
+  #phone-screen #mt-screen .mt-track2-route circle { fill: var(--dao-accent) !important; }
+}
+
+/* ================================================================== */
 /* == END OF FILE                                                  == */
 /* 维护备注：                                                         */
 /* 1. 列宽只改变量：改 --dao-list / --dao-thread，不要写死 320 / 720。   */

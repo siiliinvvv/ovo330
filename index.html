@@ -54,7 +54,7 @@
        浏览器与其余资源并行下载，首屏即可带上美化。theme-switcher.js 后续会复用这些 link。 -->
   <script>
   (function () {
-    var KEY = 'ephone-builtin-theme', VER = '20261216b';
+    var KEY = 'ephone-builtin-theme', VER = '20261217e';
     var AMP = { none: [], auto: ['mobile','desktop'], mobile: ['mobile'], desktop: ['desktop'] };
     var v = 'none';
     try { v = localStorage.getItem(KEY) || 'none'; } catch (e) {}
@@ -195,7 +195,7 @@
   <!-- v2.9.1：全局操作反馈（Toast/忙碌态），必须晚于 xhs-bridge 才能覆盖它的 showToast -->
   <script src="ui-feedback.js?v=20261212v292" defer="defer"></script>
   <!-- v2.9.1：内置美化（Daon UI）开关，默认关闭 -->
-  <script src="theme-switcher.js?v=20261215e" defer="defer"></script>
+  <script src="theme-switcher.js?v=20261217e" defer="defer"></script>
   <!-- v2.9.3：主页头像/组件图片上传修复（label 原生手势，避免 await 后 click 失效） -->
   <script src="avatar-upload-fix.js?v=20261212v293" defer="defer"></script>
   <!-- v2.9.4：内嵌世界地图数据（离线，保留兼容） -->

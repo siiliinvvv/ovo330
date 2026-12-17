@@ -2994,6 +2994,207 @@
   #phone-screen.dark-mode #mt-screen .mt-track2-dot { background-color: #33353c; color: #b9bbc2; }
   #phone-screen.dark-mode #mt-screen .mt-track2-step.current .mt-track2-dot { background-color: #e4e5e9; color: #1b1c20; }
 
+  /* ================================================================== */
+  /* == v2.9.45 今日新增组件 · Daon 雾灰适配                            == */
+  /* 覆盖：日程 SCHEDULE / 群聊生活地图 / 日程顶栏 / 美团订单进度         */
+  /* 注意：日程面板挂在 body 下、样式由 JS 运行时注入到 head 尾部，        */
+  /*       这里统一用 #life-schedule-panel 前缀 + !important 稳定覆盖。  */
+  /* ================================================================== */
+
+  /* --- 日程面板：令牌整体切到雾灰/丁香/奶油材质 --- */
+  #life-schedule-panel {
+    --ls-bg: var(--daon-bg) !important;
+    --ls-card: #F6F7FA !important;
+    --ls-ink: #4B4E57 !important;
+    --ls-sub: #9299A6 !important;
+    --ls-line: rgba(255,255,255,.78) !important;
+    --ls-accent: var(--daon-accent-ink) !important;
+    --ls-soft: var(--daon-violet) !important;
+    --ls-chip: var(--daon-cream) !important;
+  }
+  #life-schedule-panel .ls-shell { background: var(--daon-bg) !important; }
+  #life-schedule-panel .ls-topbar,
+  #life-schedule-panel .ls-footer {
+    background-color: var(--daon-bg) !important;
+    border-color: rgba(255,255,255,.72) !important;
+  }
+  #life-schedule-panel .ls-topbar { box-shadow: inset 0 -4px 10px -8px rgba(180,190,210,.9); }
+  #life-schedule-panel .ls-statusbar,
+  #life-schedule-panel .ls-status-icons,
+  #life-schedule-panel .ls-back,
+  #life-schedule-panel .ls-more,
+  #life-schedule-panel .ls-top-title { color: var(--ls-ink) !important; }
+  #life-schedule-panel .ls-back,
+  #life-schedule-panel .ls-more { border-radius: 14px; }
+  #life-schedule-panel .ls-back:active,
+  #life-schedule-panel .ls-more:active { background: var(--daon-violet); opacity: 1; }
+  #life-schedule-panel .ls-menu {
+    background: var(--daon-bg) !important;
+    border: 1px solid rgba(255,255,255,.75);
+    box-shadow: 0 12px 30px rgba(120,126,145,.22);
+  }
+  #life-schedule-panel .ls-menu button:active { background: var(--daon-violet); }
+
+  /* --- 头像行：雾灰内凹圆片，选中态用丁香光圈 --- */
+  #life-schedule-panel .ls-char-av {
+    background-color: var(--daon-violet) !important;
+    border: 1px solid rgba(255,255,255,.8);
+    box-shadow: var(--inset-1);
+  }
+  #life-schedule-panel .ls-char.on .ls-char-av {
+    border-color: var(--daon-accent-ink);
+    box-shadow: 0 0 0 3px var(--daon-violet), var(--inset-1);
+  }
+  #life-schedule-panel .ls-me-toggle,
+  #life-schedule-panel .ls-zoom {
+    background-color: var(--daon-bg) !important;
+    border-color: rgba(255,255,255,.75) !important;
+    box-shadow: var(--inset-1);
+  }
+  #life-schedule-panel .ls-me-toggle:active,
+  #life-schedule-panel .ls-zoom button:active { background: var(--daon-violet); }
+
+  /* --- 地图：雾灰底 + 白楼块 + 主题墨色道路 --- */
+  #life-schedule-panel .ls-map {
+    background-color: var(--daon-violet) !important;
+    border-color: rgba(255,255,255,.8) !important;
+    border-radius: 20px;
+    box-shadow: var(--inset-4);
+  }
+  #life-schedule-panel .ls-map-grid { opacity: .45; }
+  #life-schedule-panel .ls-map-block {
+    background-color: #FFFFFF !important;
+    border: 1px solid rgba(255,255,255,.85);
+    opacity: .9;
+  }
+  #life-schedule-panel .ls-road { background-color: var(--daon-accent-ink) !important; opacity: .5; }
+  #life-schedule-panel .ls-map-chip,
+  #life-schedule-panel .ls-map-hint {
+    border-radius: 11px;
+    box-shadow: var(--inset-1);
+  }
+  #life-schedule-panel .ls-pin-box,
+  #life-schedule-panel .ls-group-pin-name {
+    background-color: #F7F8FB !important;
+    border-color: rgba(255,255,255,.82);
+    box-shadow: 0 3px 10px rgba(180,190,210,.26);
+  }
+  #life-schedule-panel .ls-pin-name { color: var(--ls-ink) !important; }
+  #life-schedule-panel .ls-pin-dot { background-color: var(--daon-accent-ink) !important; }
+  #life-schedule-panel .ls-me-pin,
+  #life-schedule-panel .ls-group-pin-av {
+    border-color: #FFFFFF;
+    box-shadow: var(--inset-1), 0 4px 12px rgba(180,190,210,.32);
+  }
+  #life-schedule-panel .ls-group-pin.on .ls-group-pin-av {
+    border-color: var(--daon-accent-ink);
+    box-shadow: 0 0 0 4px var(--daon-violet), 0 4px 12px rgba(180,190,210,.32);
+  }
+
+  /* --- 时间轴与群成员此刻：白卡发丝描边，选中点主题墨 --- */
+  #life-schedule-panel .ls-timeline {
+    border-color: rgba(255,255,255,.8) !important;
+    box-shadow: 0 2px 10px rgba(180,190,210,.18);
+  }
+  #life-schedule-panel .ls-row.on .ls-row-dot { box-shadow: 0 0 0 4px var(--daon-violet); }
+  #life-schedule-panel .ls-row.on .ls-now-tag,
+  #life-schedule-panel .ls-now-tag { border-radius: 10px; }
+  #life-schedule-panel .ls-group-row-thought { border-left-color: var(--daon-line, #E2E5EC); }
+  #life-schedule-panel .ls-group-row.on .ls-group-row-thought { border-left-color: var(--daon-accent-ink); }
+  #life-schedule-panel .ls-rededuce {
+    background-color: var(--daon-accent-ink) !important;
+    color: #FFFFFF !important;
+    border-color: transparent !important;
+    box-shadow: 0 3px 10px rgba(143,100,114,.28);
+  }
+  #life-schedule-panel .ls-rededuce:active { opacity: .82; }
+
+  /* --- 详情弹窗与轻提示：底部抽屉改雾灰材质 --- */
+  #life-schedule-panel .ls-dim { background: rgba(88,88,98,.46); }
+  #life-schedule-panel .ls-dialog {
+    background-color: var(--daon-bg) !important;
+    border-radius: 26px 26px 0 0;
+    box-shadow: inset 0 8px 16px -10px rgba(180,190,210,.95);
+  }
+  #life-schedule-panel .ls-dlg-av,
+  #life-schedule-panel .ls-dlg-close {
+    background-color: var(--daon-violet) !important;
+    border: 1px solid rgba(255,255,255,.8);
+    box-shadow: var(--inset-1);
+  }
+  #life-schedule-panel .ls-dlg-quote {
+    background-color: var(--daon-violet);
+    border-left-color: var(--daon-accent-ink);
+  }
+  #life-schedule-panel .ls-dlg-actions .ghost {
+    background-color: var(--daon-bg);
+    border-color: rgba(255,255,255,.8);
+    box-shadow: var(--inset-2);
+  }
+  #life-schedule-panel .ls-dlg-actions .primary {
+    background-color: var(--daon-accent-ink) !important;
+    color: #FFFFFF !important;
+    border-color: transparent !important;
+    box-shadow: 0 3px 10px rgba(143,100,114,.26);
+  }
+  #life-schedule-panel .ls-toast { border-radius: 14px; }
+
+  /* --- 深色模式（面板在 body 下，兼容三种 dark 挂载位置） --- */
+  body.dark-mode #life-schedule-panel,
+  html.dark-mode #life-schedule-panel,
+  #phone-screen.dark-mode ~ #life-schedule-panel {
+    --ls-bg: #1C1D21 !important;
+    --ls-card: #26272C !important;
+    --ls-ink: #E8E9EC !important;
+    --ls-sub: #9B9EA6 !important;
+    --ls-line: rgba(255,255,255,.08) !important;
+    --ls-accent: #E4E5E9 !important;
+    --ls-soft: #2B2D33 !important;
+    --ls-chip: #33353C !important;
+  }
+  body.dark-mode #life-schedule-panel .ls-map,
+  html.dark-mode #life-schedule-panel .ls-map,
+  #phone-screen.dark-mode ~ #life-schedule-panel .ls-map { box-shadow: none; }
+  body.dark-mode #life-schedule-panel .ls-map-block,
+  html.dark-mode #life-schedule-panel .ls-map-block,
+  #phone-screen.dark-mode ~ #life-schedule-panel .ls-map-block { background-color: #33353C !important; border-color: rgba(255,255,255,.06); }
+  body.dark-mode #life-schedule-panel .ls-dialog,
+  body.dark-mode #life-schedule-panel .ls-menu,
+  html.dark-mode #life-schedule-panel .ls-dialog,
+  html.dark-mode #life-schedule-panel .ls-menu,
+  #phone-screen.dark-mode ~ #life-schedule-panel .ls-dialog,
+  #phone-screen.dark-mode ~ #life-schedule-panel .ls-menu { box-shadow: none !important; }
+
+  /* --- 美团订单进度：补齐徽章 / 路线 / 步骤文字的雾灰化 --- */
+  #phone-screen #mt-screen .mt-track2-badge {
+    background-color: var(--daon-violet) !important;
+    border: 1px solid rgba(255,255,255,.8);
+    box-shadow: var(--inset-2);
+  }
+  #phone-screen #mt-screen .mt-track2-sub,
+  #phone-screen #mt-screen .mt-track2-meta,
+  #phone-screen #mt-screen .mt-track2-mapchip,
+  #phone-screen #mt-screen .mt-track2-times,
+  #phone-screen #mt-screen .mt-track2-step-sub { color: var(--daon-ink-2) !important; }
+  #phone-screen #mt-screen .mt-track2-mapchip,
+  #phone-screen #mt-screen .mt-track2-times {
+    background-color: var(--daon-bg) !important;
+    border: 1px solid rgba(255,255,255,.7);
+    box-shadow: var(--inset-1);
+  }
+  #phone-screen #mt-screen .mt-track2-rail::after { background: var(--daon-line, #E2E5EC); }
+  #phone-screen #mt-screen .mt-track2-step.done .mt-track2-dot { background-color: #C9CBD4; color: #FFFFFF; }
+  #phone-screen #mt-screen .mt-track2-step.current .mt-track2-dot { background-color: var(--daon-accent-ink) !important; color: #FFFFFF !important; }
+  #phone-screen #mt-screen .mt-track2-step.done .mt-track2-step-title { color: var(--text-main) !important; }
+  #phone-screen #mt-screen .mt-track2-step.current .mt-track2-step-title { color: var(--daon-accent-ink) !important; }
+  #phone-screen #mt-screen .mt-track2-route path { stroke: var(--daon-accent-ink) !important; }
+  #phone-screen #mt-screen .mt-track2-route circle { fill: var(--daon-accent-ink) !important; }
+  #phone-screen.dark-mode #mt-screen .mt-track2-badge,
+  #phone-screen.dark-mode #mt-screen .mt-track2-mapchip,
+  #phone-screen.dark-mode #mt-screen .mt-track2-times { background-color: #26272C !important; border-color: rgba(255,255,255,.08); box-shadow: none; }
+  #phone-screen.dark-mode #mt-screen .mt-track2-rail::after { background: #3A3C43; }
+  #phone-screen.dark-mode #mt-screen .mt-track2-step.current .mt-track2-dot { background-color: #E4E5E9 !important; color: #1B1C20 !important; }
+
 }
 
 /* ================================================================== */
