@@ -2272,6 +2272,37 @@
   #phone-screen #mt-screen .mt-track2-step.current .mt-track2-step-title { color: var(--dao-accent) !important; }
   #phone-screen #mt-screen .mt-track2-route path { stroke: var(--dao-accent) !important; }
   #phone-screen #mt-screen .mt-track2-route circle { fill: var(--dao-accent) !important; }
+
+  /* v2.9.47 群·全员大范围区域地图：白纸底 + 主题色距离线 */
+  #life-schedule-panel .ls-region-map { background: var(--dao-accent-bg) !important; }
+  #life-schedule-panel .ls-region-land {
+    background: var(--dao-paper) !important;
+    border: 1px solid var(--dao-line) !important;
+    box-shadow: var(--dao-hairline) !important;
+  }
+  #life-schedule-panel .ls-region-river { background: var(--dao-accent-bg) !important; border-color: var(--dao-line) !important; }
+  #life-schedule-panel .ls-dist-lines line { stroke: var(--dao-accent) !important; }
+  #life-schedule-panel .ls-dist-label,
+  #life-schedule-panel .ls-city-anchor span {
+    background: var(--dao-paper) !important;
+    border-color: var(--dao-line) !important;
+    color: var(--dao-ink-2) !important;
+    box-shadow: var(--dao-hairline) !important;
+  }
+  #life-schedule-panel .ls-city-anchor i { background: var(--dao-accent) !important; }
+  #life-schedule-panel .ls-region-pins .ls-group-pin { transition: transform .16s ease; }
+  #life-schedule-panel .ls-region-pins .ls-group-pin:hover { z-index: 9; }
+  #life-schedule-panel .ls-group-row-head .ls-city-tag {
+    background: var(--dao-accent-bg) !important;
+    border-color: var(--dao-line) !important;
+    color: var(--dao-accent) !important;
+  }
+  #life-schedule-panel .ls-dlg-dist {
+    background: var(--dao-accent-bg) !important;
+    border: 1px solid var(--dao-line) !important;
+    color: var(--dao-accent) !important;
+    border-radius: 8px !important;
+  }
 }
 
 /* ================================================================== */

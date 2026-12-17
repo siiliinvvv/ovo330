@@ -3195,6 +3195,40 @@
   #phone-screen.dark-mode #mt-screen .mt-track2-rail::after { background: #3A3C43; }
   #phone-screen.dark-mode #mt-screen .mt-track2-step.current .mt-track2-dot { background-color: #E4E5E9 !important; color: #1B1C20 !important; }
 
+  /* --- v2.9.47 群·全员大范围区域地图：雾灰底 + 白纸城市/距离 chip --- */
+  #life-schedule-panel .ls-region-map { background-color: var(--daon-violet) !important; }
+  #life-schedule-panel .ls-region-land {
+    background-color: #FFFFFF !important;
+    box-shadow: var(--inset-4);
+  }
+  #life-schedule-panel .ls-region-river {
+    background-color: var(--daon-bg) !important;
+    border-color: rgba(255,255,255,.75) !important;
+  }
+  #life-schedule-panel .ls-dist-lines line { stroke: var(--daon-accent-ink) !important; opacity: .6; }
+  #life-schedule-panel .ls-dist-label,
+  #life-schedule-panel .ls-city-anchor span {
+    background-color: #F7F8FB !important;
+    border-color: rgba(255,255,255,.82) !important;
+    box-shadow: var(--inset-1);
+    color: var(--ls-ink) !important;
+  }
+  #life-schedule-panel .ls-city-anchor i { background-color: var(--daon-accent-ink) !important; }
+  #life-schedule-panel .ls-group-row-head .ls-city-tag {
+    background-color: var(--daon-violet) !important;
+    border-color: rgba(255,255,255,.8) !important;
+    color: var(--daon-accent-ink) !important;
+    box-shadow: var(--inset-1);
+  }
+  #life-schedule-panel .ls-dlg-dist {
+    background-color: var(--daon-violet) !important;
+    border-color: rgba(255,255,255,.8) !important;
+    color: var(--daon-accent-ink) !important;
+    box-shadow: var(--inset-1);
+  }
+  body.dark-mode #life-schedule-panel .ls-region-land,
+  html.dark-mode #life-schedule-panel .ls-region-land { background-color: #33353C !important; box-shadow: none; }
+
 }
 
 /* ================================================================== */

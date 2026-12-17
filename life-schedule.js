@@ -21,7 +21,7 @@
 
   var KEY = 'ovo330_life_schedule_v1';
   var SHOW_ME_KEY = 'ovo330_ls_show_me';
-  var VERSION = '20261217f';
+  var VERSION = '20261217g';
   var SCHEMA = 2; // 日程生成架构版本：2 = 按人设/生活习性差异化
   var state = {
     panel: null, activeId: '', profiles: {}, selected: 0, busy: false,
@@ -72,6 +72,86 @@
     return function () { h += 0x6D2B79F5; var t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
   function pick(rnd, arr) { return arr[Math.floor(rnd() * arr.length) % arr.length]; }
+
+  /* ---------- 区域 / 城市坐标（v2.9.47） ---------------------------------
+   * 角色生活地区写在 localStorage['ephone-life-map-v1']：
+   *   { [roleId]: { homeCity: '惠城', realCity: '大连', region: '大连', ... } }
+   * 这里把「虚构地区 → 现实城市 → 经纬度」解析出来，投影到一张大范围区域地图，
+   * 于是甲在惠城(大连)、乙在流城(深圳)会在地图上拉开真实距离，并可标注公里数。
+   * 纯本地经纬度表 + Haversine 算距离，不请求境外瓦片、不描绘真实国界。
+   * ------------------------------------------------------------------ */
+  var LM_KEY = 'ephone-life-map-v1';
+  var CITY_GEO = {
+    '北京':[39.90,116.41], '上海':[31.23,121.47], '广州':[23.13,113.26], '深圳':[22.54,114.06],
+    '杭州':[30.27,120.15], '南京':[32.06,118.80], '成都':[30.57,104.07], '重庆':[29.56,106.55],
+    '武汉':[30.59,114.30], '西安':[34.34,108.94], '大连':[38.91,121.61], '青岛':[36.07,120.38],
+    '厦门':[24.48,118.09], '天津':[39.08,117.20], '苏州':[31.30,120.58], '长沙':[28.23,112.94],
+    '哈尔滨':[45.80,126.53], '沈阳':[41.80,123.43], '长春':[43.82,125.32], '昆明':[25.04,102.71],
+    '三亚':[18.25,109.51], '海口':[20.04,110.20], '福州':[26.07,119.30], '济南':[36.65,117.12],
+    '郑州':[34.75,113.63], '合肥':[31.82,117.23], '南昌':[28.68,115.86], '太原':[37.87,112.55],
+    '石家庄':[38.04,114.51], '兰州':[36.06,103.83], '贵阳':[26.65,106.63], '南宁':[22.82,108.32],
+    '珠海':[22.27,113.58], '宁波':[29.87,121.55], '无锡':[31.49,120.31], '东莞':[23.02,113.75],
+    '佛山':[23.02,113.12], '香港':[22.32,114.17], '台北':[25.03,121.57], '拉萨':[29.65,91.12],
+    '乌鲁木齐':[43.83,87.62], '呼和浩特':[40.84,111.75], '银川':[38.49,106.23], '西宁':[36.62,101.78],
+    '温州':[27.99,120.70], '泉州':[24.87,118.68], '烟台':[37.46,121.45], '威海':[37.51,122.12],
+    '秦皇岛':[39.94,119.60], '洛阳':[34.62,112.45], '桂林':[25.27,110.29], '丽江':[26.87,100.23]
+  };
+  // 用户世界观里的虚构地区 → 现实城市参照（life-map 没填 realCity 时兜底）
+  var FICTION_GEO = {
+    '辉城':'大连', '惠城':'大连', '流城':'深圳', '星城':'长沙', '雾都':'重庆',
+    '春城':'昆明', '羊城':'广州', '魔都':'上海', '帝都':'北京', '泉城':'济南'
+  };
+  function loadLifeMaps() {
+    try { return JSON.parse(localStorage.getItem(LM_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  // 经纬度 → 地图百分比坐标（中国经度 73–135 / 纬度 18–54，留出边界内边距）
+  function projectGeo(geo) {
+    var lon = Number(geo && geo[1]) || 104, lat = Number(geo && geo[0]) || 35;
+    var x = Math.max(0, Math.min(1, (lon - 73) / 62));
+    var y = Math.max(0, Math.min(1, (54 - lat) / 36));
+    return { x: Math.round((7 + x * 86) * 10) / 10, y: Math.round((8 + y * 82) * 10) / 10 };
+  }
+  // Haversine 球面距离（公里）
+  function geoDistKm(a, b) {
+    if (!a || !b) return 0;
+    var R = 6371, rad = Math.PI / 180;
+    var dLat = (b[0] - a[0]) * rad, dLon = (b[1] - a[1]) * rad;
+    var la1 = a[0] * rad, la2 = b[0] * rad;
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(la1) * Math.cos(la2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return Math.round(2 * R * Math.asin(Math.min(1, Math.sqrt(h))));
+  }
+  function cityInfo(m, rec) {
+    var all = loadLifeMaps(), d = null, ids = [];
+    if (rec && rec.id != null) ids.push(rec.id);
+    if (m) { ids.push(m.refId, m.id, m.name); }
+    for (var i = 0; i < ids.length; i++) {
+      if (ids[i] != null && all[ids[i]]) { d = all[ids[i]]; break; }
+    }
+    var persona = String((rec && recPersona(rec)) || (m && m.persona) || '');
+    var home = (d && (d.homeCity || '')) || '';
+    var real = (d && (d.realCity || d.region || '')) || '';
+    if (!home && !real && persona) {
+      var rk = Object.keys(CITY_GEO);
+      for (var j = 0; j < rk.length; j++) { if (persona.indexOf(rk[j]) >= 0) { real = rk[j]; break; } }
+      if (!real) {
+        var fk = Object.keys(FICTION_GEO);
+        for (var k = 0; k < fk.length; k++) { if (persona.indexOf(fk[k]) >= 0) { home = fk[k]; break; } }
+      }
+    }
+    var realName = real || FICTION_GEO[home] || '';
+    var geo = CITY_GEO[realName], known = !!geo;
+    if (!geo) {
+      // 未标注地区：按姓名稳定散列落在国土范围内，避免所有图钉挤在一点
+      var rnd = seedFrom((m && m.name) || realName || '?');
+      geo = [24 + rnd() * 18, 100 + rnd() * 28];
+    }
+    var pr = projectGeo(geo);
+    return {
+      home: home || '', real: realName || '', known: known, geo: geo, x: pr.x, y: pr.y,
+      label: known ? ((home ? home + ' · ' : '') + realName) : (home || '未标注地区')
+    };
+  }
 
   /* ---------- 头像解析（v2.9.46）：优先取角色/NPC 真实头像 ----------
    * 原实现只读 #chat-header-avatar（该节点并不存在），结果头像永远是空的，
@@ -169,6 +249,7 @@
     var out = {};
     for (var k in src) if (Object.prototype.hasOwnProperty.call(src, k)) out[k] = src[k];
     out.avatar = av; out.persona = persona;
+    try { out.city = cityInfo(src, rec); } catch (e) {}
     return out;
   }
 
@@ -247,6 +328,7 @@
           recByName(idx.chats, m.name) || recByName(idx.npcs, m.name);
         m.avatar = firstUrl([m.avatar, recAvatar(rec), avatarFromDom(m.name)]) || fallbackAvatar(m.name);
         m.persona = m.persona || recPersona(rec);
+        try { m.city = cityInfo(m, rec); } catch (e) {}
       }
     } else if (chat) {
       chat = await enrichSource(chat);
@@ -750,27 +832,95 @@
     var mapClose = '</div>' + zoomHtml + '</div>';
 
     if (isGroupAll()) {
-      /* ===== 群·全员视图：地图显示所有人此刻位置，时间线显示各自此刻在做什么/想什么 ===== */
-      // 顶栏标题在 render 前已生成，群成员视图改为「群·成员名」，这里对全员保持原样
+      /* ===== 群·全员视图：大范围区域地图，成员按 life-map 所在城市分布，标注彼此距离 ===== */
       var members = state.group.members;
       var spots = members.map(function (m, i) {
         var mp = state.profiles[m.id], st = currentStation(mp);
-        var x = st && st.x != null ? st.x : 12 + (i * 17) % 76;
-        var y = st && st.y != null ? st.y : 22 + (i * 23) % 60;
-        return { m: m, mp: mp, st: st, x: x, y: y, i: i };
+        var city = m.city || cityInfo(m);
+        return { m: m, mp: mp, st: st, city: city, x: city.x, y: city.y, i: i };
       });
-      var avatarPins = spots.map(function (sp) {
-        var av = sp.mp && sp.mp.avatar ? sp.mp.avatar : sp.m.avatar;
-        return '<div class="ls-group-pin' + (sp.i === state.selected ? ' on' : '') + '" data-i="' + sp.i + '" style="left:' + sp.x + '%;top:' + sp.y + '%;">' +
-          '<div class="ls-group-pin-av' + (av ? '' : ' noimg') + '" style="' + avatarStyle(av, sp.m.name) + '">' + (av ? '' : avatarText(sp.m.name)) + '</div>' +
-          '<div class="ls-group-pin-name">' + esc(sp.m.name) + '</div></div>';
-      }).join('');
+      state._spots = spots;
+      // 同城成员聚在同一个城市锚点，围绕锚点做小范围偏移，避免图钉叠在一起
+      var cityCount = {};
+      spots.forEach(function (sp) {
+        var key = sp.city.label || '?';
+        var n = cityCount[key] || 0; cityCount[key] = n + 1;
+        if (n > 0) {
+          var ang = n * 2.4, r = 2.4 + Math.floor(n / 5) * 1.8;
+          sp.x = Math.max(6, Math.min(94, sp.city.x + Math.cos(ang) * r));
+          sp.y = Math.max(8, Math.min(92, sp.city.y + Math.sin(ang) * r));
+        }
+      });
+
+      // 大范围区域底图：更宽更高的画布，示意性国土轮廓 + 水系 + 网格（不描绘真实国界）
+      var regionInner =
+        '<div class="ls-region-land"></div>' +
+        '<div class="ls-region-river"></div>' +
+        '<div class="ls-region-river b"></div>' +
+        '<div class="ls-map-grid"></div>';
+
+      // 城市锚点：一座城市一个标签（去重）
+      var citySeen = {}, cityAnchors = '';
+      spots.forEach(function (sp) {
+        var key = sp.city.label || '?';
+        if (citySeen[key]) return; citySeen[key] = 1;
+        cityAnchors += '<div class="ls-city-anchor' + (sp.city.known ? '' : ' unknown') + '" style="left:' + sp.city.x + '%;top:' + sp.city.y + '%;">' +
+          '<i></i><span>' + esc(sp.city.label) + '</span></div>';
+      });
+
+      // 成员之间的连线 + 距离标注：两两相连（人数多时只连所选成员，避免杂乱）
+      var linkPairs = [];
+      if (spots.length <= 6) {
+        for (var a = 0; a < spots.length; a++) {
+          for (var b = a + 1; b < spots.length; b++) linkPairs.push([a, b]);
+        }
+      } else {
+        for (var c = 0; c < spots.length; c++) {
+          if (c !== state.selected) linkPairs.push([state.selected, c]);
+        }
+      }
+      var lines = '', lineLabels = '';
+      linkPairs.forEach(function (pr) {
+        var s1 = spots[pr[0]], s2 = spots[pr[1]];
+        if (!s1 || !s2 || !s1.city.geo || !s2.city.geo) return;
+        var km = geoDistKm(s1.city.geo, s2.city.geo);
+        if (km <= 0) return;
+        var mx = (s1.x + s2.x) / 2, my = (s1.y + s2.y) / 2;
+        lines += '<line x1="' + s1.x + '%" y1="' + s1.y + '%" x2="' + s2.x + '%" y2="' + s2.y + '%" />';
+        lineLabels += '<div class="ls-dist-label" style="left:' + mx + '%;top:' + my + '%;">' + km + ' km</div>';
+      });
+
+      var regionMap =
+        '<div class="ls-map ls-region-map" id="lsMap"><div class="ls-map-stage" id="lsMapStage" style="transform:translate(' + state.panX + 'px,' + state.panY + 'px) scale(' + state.zoom + ')">' +
+        regionInner +
+        '<div class="ls-dist-lines">' + lines + '</div>' +
+        cityAnchors +
+        lineLabels +
+        '<div class="ls-region-pins">' + spots.map(function (sp) {
+          var av = sp.mp && sp.mp.avatar ? sp.mp.avatar : sp.m.avatar;
+          return '<div class="ls-group-pin' + (sp.i === state.selected ? ' on' : '') + '" data-i="' + sp.i + '" style="left:' + sp.x + '%;top:' + sp.y + '%;">' +
+            '<div class="ls-group-pin-av' + (av ? '' : ' noimg') + '" style="' + avatarStyle(av, sp.m.name) + '">' + (av ? '' : avatarText(sp.m.name)) + '</div>' +
+            '<div class="ls-group-pin-name">' + esc(sp.m.name) + '</div></div>';
+        }).join('') + '</div>' +
+        '</div>' +
+        '<div class="ls-map-chip">区域图 · ' + Object.keys(cityCount).length + ' 座城市</div>' +
+        '<div class="ls-compass"><b>N</b><span>↑</span></div>' +
+        '<div class="ls-zoom">' +
+        '  <button type="button" id="lsZoomIn" title="放大">＋</button>' +
+        '  <span id="lsZoomVal">' + Math.round(state.zoom * 100) + '%</span>' +
+        '  <button type="button" id="lsZoomOut" title="缩小">－</button>' +
+        '  <button type="button" id="lsZoomReset" title="重置">⟲</button>' +
+        '</div>' +
+        '<div class="ls-map-hint">头像按所在城市分布 · 连线为直线距离</div>' +
+        '</div>';
 
       var rows = spots.map(function (sp) {
         var st = sp.st || {};
         return '<div class="ls-group-row' + (sp.i === state.selected ? ' on' : '') + '" data-i="' + sp.i + '">' +
           '<span class="ls-group-row-av' + ((sp.mp && sp.mp.avatar) || sp.m.avatar ? '' : ' noimg') + '" style="' + avatarStyle((sp.mp && sp.mp.avatar) || sp.m.avatar, sp.m.name) + '">' + (((sp.mp && sp.mp.avatar) || sp.m.avatar) ? '' : avatarText(sp.m.name)) + '</span>' +
-          '<span class="ls-group-row-body"><span class="ls-group-row-head"><b>' + esc(sp.m.name) + '</b><em>' + esc(st.time || '') + ' · ' + esc(st.place || '') + '</em></span>' +
+          '<span class="ls-group-row-body"><span class="ls-group-row-head"><b>' + esc(sp.m.name) + '</b>' +
+          '<em class="ls-city-tag">' + esc(sp.city.label) + '</em>' +
+          '<em>' + esc(st.time || '') + ' · ' + esc(st.place || '') + '</em></span>' +
           '<span class="ls-group-row-doing">' + esc(st.doing || '暂无推演') + '</span>' +
           '<span class="ls-group-row-thought">' + esc(st.thought || '') + '</span></span></div>';
       }).join('');
@@ -778,8 +928,8 @@
       shell.innerHTML = headHtml +
         '<div class="ls-scroll" id="lsScroll">' +
         '  <div class="ls-chars">' + charsHtml + '</div>' +
-        mapOpen + avatarPins + mapClose +
-        '  <div class="ls-section-head"><h2>群成员此刻</h2><span>' + members.length + ' 人 · 各自在做什么 / 想什么</span></div>' +
+        regionMap +
+        '  <div class="ls-section-head"><h2>群成员此刻</h2><span>' + members.length + ' 人 · 跨 ' + Object.keys(cityCount).length + ' 座城市</span></div>' +
         '  <div class="ls-timeline ls-group-timeline">' + rows + '</div>' +
         '</div>' +
         '<div class="ls-footer"><span class="ls-footer-note">上次推演 ' + esc(ago(state.profiles[members[0] && members[0].id] ? state.profiles[members[0].id].updatedAt : 0)) + ' · 共 ' + members.length + ' 人</span>' +
@@ -1009,12 +1159,24 @@
     var mp = state.profiles[m.id], s = currentStation(mp);
     var av = (mp && mp.avatar) || m.avatar;
     var dlg = state.panel.querySelector('#lsDialog');
+    var spot = (state._spots || [])[i], city = spot && spot.city;
+    var distLine = '';
+    if (city && city.known && state.group.members.length > 1) {
+      var parts = [];
+      (state._spots || []).forEach(function (o) {
+        if (!o || o.i === i || !o.city || !o.city.known) return;
+        var km = geoDistKm(city.geo, o.city.geo);
+        if (km > 0) parts.push('距' + o.m.name + '约 ' + km + ' km');
+      });
+      if (parts.length) distLine = '<div class="ls-dlg-dist">📍 ' + esc(city.label) + ' · ' + esc(parts.slice(0, 4).join('，')) + '</div>';
+    }
     dlg.innerHTML =
       '<div class="ls-dlg-head">' +
       '  <div class="ls-dlg-av' + (av ? '' : ' noimg') + '" style="' + avatarStyle(av, m.name) + '">' + (av ? '' : avatarText(m.name)) + '</div>' +
       '  <div class="ls-dlg-name">' + esc(m.name) + '<span class="ls-now-tag">此刻</span></div>' +
       '  <button type="button" class="ls-dlg-close" id="lsDlgClose" aria-label="关闭">×</button>' +
       '</div>' +
+      distLine +
       '<div class="ls-dlg-place">' + esc((s && s.place) || '暂无推演') + ' · ' + esc((s && s.time) || nowHM()) + '</div>' +
       '<div class="ls-dlg-label">此刻在做什么</div>' +
       '<div class="ls-dlg-doing">' + esc((s && s.doing) || '暂时没有推演结果，点「重新推演全员」试试。') + '</div>' +
