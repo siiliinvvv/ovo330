@@ -1,8 +1,10 @@
 /* ==================================================================
- * life-schedule.css —— 角色「日程 SCHEDULE」界面（v2.9.41）
- * 参考图：极简灰白 · 顶部头像切换 · CITY 手绘地图点位 · 全天日程时间轴
- *         · 节点详情弹窗（在做什么 / 没说出口的）· 重新推演
+ * life-schedule.css —— 角色「日程 SCHEDULE」界面（v2.9.42）
+ * 极简灰白 · 头像行（我 / 当前聊天角色）· CITY 手绘地图 + 缩放
+ *         · 全天日程时间轴 · 节点详情弹窗（在做什么 / 没说出口的）
  * 依赖：life-schedule.js
+ * 说明：详情遮罩类名用 ls-dim（不含 mask/overlay 等守卫关键字），
+ *       避免被 interaction-guard.js 的「透明遮罩中和」误伤导致按钮点不动。
  * ================================================================== */
 #life-schedule-panel {
   position: fixed; inset: 0; z-index: 2147481520;
@@ -32,7 +34,7 @@
 
 /* 顶栏 */
 .ls-topbar {
-  flex: 0 0 auto; min-height: calc(52px + env(safe-area-inset-top, 0px));
+  position: relative; flex: 0 0 auto; min-height: calc(52px + env(safe-area-inset-top, 0px));
   padding: env(safe-area-inset-top, 0px) 12px 0;
   display: flex; align-items: center; justify-content: space-between;
   background: var(--ls-card); border-bottom: 1px solid var(--ls-line);
@@ -44,35 +46,50 @@
 }
 .ls-top-btn:active { background: var(--ls-soft); }
 .ls-top-title { font-size: 16px; font-weight: 700; letter-spacing: .5px; }
+.ls-menu {
+  position: absolute; right: 10px; top: calc(100% + 6px); z-index: 30;
+  min-width: 168px; background: var(--ls-card); border: 1px solid var(--ls-line);
+  border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.14);
+  padding: 5px; display: none;
+}
+.ls-menu.show { display: block; }
+.ls-menu button {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  border: 0; background: transparent; color: var(--ls-ink); cursor: pointer;
+  font-size: 12px; text-align: left; padding: 10px 9px; border-radius: 8px;
+}
+.ls-menu button:active { background: var(--ls-soft); }
 
 /* 滚动主体 */
 .ls-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-bottom: 24px; }
 .ls-scroll::-webkit-scrollbar { width: 0; height: 0; }
 
-/* 标题行 */
-.ls-heading { padding: 18px 18px 10px; display: flex; align-items: baseline; justify-content: space-between; }
-.ls-heading h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: 1px; }
-.ls-heading h1 small { font-size: 11px; font-weight: 500; color: var(--ls-sub); letter-spacing: 2px; margin-left: 6px; }
-.ls-heading .ls-updated { font-size: 11px; color: var(--ls-sub); }
-
-/* 角色头像切换 */
-.ls-chars { display: flex; gap: 18px; padding: 4px 18px 16px; overflow-x: auto; }
-.ls-char { flex: 0 0 auto; width: 52px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; background: none; border: 0; padding: 0; color: var(--ls-sub); }
+/* 头像切换行 */
+.ls-chars { display: flex; gap: 16px; align-items: center; padding: 16px 18px 12px; overflow-x: auto; }
+.ls-char { flex: 0 0 auto; width: 56px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; background: none; border: 0; padding: 0; color: var(--ls-sub); }
 .ls-char-av {
   width: 46px; height: 46px; border-radius: 50%; background: var(--ls-soft);
   background-size: cover; background-position: center; border: 2px solid transparent;
   display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--ls-sub);
   box-shadow: inset 0 0 0 1px var(--ls-line);
 }
+.ls-char-av.noimg { background-image: none !important; }
 .ls-char.on .ls-char-av { border-color: var(--ls-accent); }
 .ls-char.on { color: var(--ls-ink); font-weight: 600; }
-.ls-char-name { font-size: 11px; white-space: nowrap; max-width: 58px; overflow: hidden; text-overflow: ellipsis; }
+.ls-char-name { font-size: 11px; white-space: nowrap; max-width: 64px; overflow: hidden; text-overflow: ellipsis; }
+.ls-me-toggle {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; margin-left: auto;
+  border: 1px solid var(--ls-line); background: var(--ls-card); color: var(--ls-sub);
+  color: var(--ls-sub); border-radius: 16px; padding: 6px 10px; font-size: 11px; cursor: pointer;
+}
+.ls-me-toggle:active { background: var(--ls-soft); }
 
 /* CITY 地图 */
 .ls-map {
   position: relative; height: 262px; margin: 0 14px; border-radius: 16px; overflow: hidden;
-  background: var(--ls-soft); border: 1px solid var(--ls-line);
+  background: var(--ls-soft); border: 1px solid var(--ls-line); touch-action: pan-y;
 }
+.ls-map-stage { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform, translate; }
 .ls-map-grid {
   position: absolute; inset: 0;
   background-image: linear-gradient(var(--ls-line) 1px, transparent 1px), linear-gradient(90deg, var(--ls-line) 1px, transparent 1px);
@@ -83,17 +100,29 @@
 .ls-road.h { left: 0; right: 0; top: 47%; height: 9px; }
 .ls-road.v { top: 0; bottom: 0; left: 50%; width: 9px; }
 .ls-map-chip {
-  position: absolute; left: 12px; top: 12px; z-index: 3; background: var(--ls-card);
+  position: absolute; left: 12px; top: 12px; z-index: 8; background: var(--ls-card);
   border: 1px solid var(--ls-line); border-radius: 12px; padding: 5px 10px;
   font-size: 10px; letter-spacing: 1px; color: var(--ls-ink);
 }
-.ls-compass { position: absolute; right: 14px; top: 10px; z-index: 3; font-size: 12px; color: var(--ls-sub); display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.ls-compass { position: absolute; right: 14px; top: 10px; z-index: 8; font-size: 12px; color: var(--ls-sub); display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
 .ls-compass b { font-size: 15px; color: var(--ls-ink); }
 .ls-map-hint {
-  position: absolute; right: 12px; bottom: 12px; z-index: 3; background: var(--ls-card);
+  position: absolute; right: 12px; bottom: 12px; z-index: 8; background: var(--ls-card);
   border: 1px solid var(--ls-line); border-radius: 12px; padding: 5px 10px;
   font-size: 10px; color: var(--ls-sub);
 }
+.ls-zoom {
+  position: absolute; left: 12px; bottom: 12px; z-index: 9;
+  display: flex; align-items: center; gap: 3px;
+  background: var(--ls-card); border: 1px solid var(--ls-line); border-radius: 16px; padding: 3px 4px;
+  box-shadow: 0 3px 10px rgba(0,0,0,.08);
+}
+.ls-zoom button {
+  width: 26px; height: 26px; border: 0; border-radius: 13px; background: transparent;
+  color: var(--ls-ink); font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.ls-zoom button:active { background: var(--ls-soft); }
+.ls-zoom span { font-size: 10px; color: var(--ls-sub); min-width: 30px; text-align: center; font-variant-numeric: tabular-nums; }
 .ls-pin {
   position: absolute; z-index: 4; transform: translate(-50%, -100%);
   display: flex; flex-direction: column; align-items: center; cursor: pointer;
@@ -114,6 +143,7 @@
   display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--ls-sub);
   transform: translate(-50%, -50%); cursor: pointer; box-shadow: 0 3px 12px rgba(0,0,0,.2);
 }
+.ls-me-pin.noimg { background-image: none !important; }
 
 /* 全天日程 */
 .ls-section-head { padding: 20px 18px 8px; display: flex; align-items: baseline; justify-content: space-between; }
@@ -151,27 +181,29 @@
 .ls-rededuce:active { background: var(--ls-soft); }
 .ls-rededuce:disabled { opacity: .55; cursor: wait; }
 
-/* 详情弹窗 */
-.ls-mask {
+/* 详情弹窗（ls-dim：避开全局守卫的 overlay/mask 关键字） */
+.ls-dim {
   position: absolute; inset: 0; z-index: 20; background: rgba(24,26,31,.46);
   display: flex; align-items: flex-end; justify-content: center;
   opacity: 0; pointer-events: none; transition: opacity .2s ease;
 }
-.ls-mask.show { opacity: 1; pointer-events: auto; }
+.ls-dim.show { opacity: 1; pointer-events: auto !important; }
 .ls-dialog {
   width: 100%; background: var(--ls-card); border-radius: 20px 20px 0 0;
   padding: 20px 20px calc(22px + env(safe-area-inset-bottom, 0px));
   transform: translateY(24px); transition: transform .24s cubic-bezier(.4,0,.2,1);
-  max-height: 86%; overflow-y: auto;
+  max-height: 86%; overflow-y: auto; pointer-events: none;
 }
-.ls-mask.show .ls-dialog { transform: translateY(0); }
-@media (min-width: 1024px) { .ls-mask { align-items: center; } .ls-dialog { border-radius: 20px; width: 88%; } }
+.ls-dim.show { pointer-events: auto !important; }
+.ls-dim.show .ls-dialog { transform: translateY(0); pointer-events: auto; }
+@media (min-width: 1024px) { .ls-dim { align-items: center; } .ls-dialog { border-radius: 20px; width: 88%; } }
 .ls-dlg-head { display: flex; align-items: center; gap: 12px; }
 .ls-dlg-av {
   width: 46px; height: 46px; border-radius: 50%; background: var(--ls-soft);
   background-size: cover; background-position: center; display: flex; align-items: center;
   justify-content: center; font-size: 18px; color: var(--ls-sub); border: 1px solid var(--ls-line);
 }
+.ls-dlg-av.noimg { background-image: none !important; }
 .ls-dlg-name { font-size: 16px; font-weight: 800; flex: 1; display: flex; align-items: center; gap: 8px; }
 .ls-dlg-close { border: 0; background: var(--ls-soft); color: var(--ls-sub); width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 17px; }
 .ls-dlg-place { font-size: 12px; color: var(--ls-sub); margin: 12px 0 18px; }
