@@ -8,7 +8,7 @@
  * 头像行（v2.9.43）：
  *   · 群聊：第 1 个 =「群·全员」（所有人此刻的地理位置 + 各自此刻在做什么/想什么），
  *            从第 2 个起 = 群内每个 char 的地图 + 日程时间线（时间线倒序 22:40→08:00）
- *   · 单聊：第 1 个 = 我（可显示/隐藏），第 2 个 = 当前聊天角色（时间线正序）
+ *   · 单聊：第 1 个 = 我（可显示/隐藏），第 2 个 = 当前聊天角色（时间线倒序）
  *   · 「日程 SCHEDULE」标题行已移除（顶栏已有「日程」）
  *   · 地图支持 +/- 按钮、滚轮、双指捏合缩放，放大后可拖动平移
  *
@@ -21,7 +21,8 @@
 
   var KEY = 'ovo330_life_schedule_v1';
   var SHOW_ME_KEY = 'ovo330_ls_show_me';
-  var VERSION = '20261217d';
+  var VERSION = '20261217f';
+  var SCHEMA = 2; // 日程生成架构版本：2 = 按人设/生活习性差异化
   var state = {
     panel: null, activeId: '', profiles: {}, selected: 0, busy: false,
     showMe: true, chat: null, group: null, menuOpen: false,
@@ -72,6 +73,105 @@
   }
   function pick(rnd, arr) { return arr[Math.floor(rnd() * arr.length) % arr.length]; }
 
+  /* ---------- 头像解析（v2.9.46）：优先取角色/NPC 真实头像 ----------
+   * 原实现只读 #chat-header-avatar（该节点并不存在），结果头像永远是空的，
+   * 只能退化成首字母。这里把 db.chats / db.npcs / 聊天列表 DOM 都作为来源，
+   * 并过滤掉 avatar-initial 生成的白底字母占位图与境外默认图床图。
+   * ------------------------------------------------------------------ */
+  var PLACEHOLDER_AV = /(^|\/)(o-o-1\.jpg|1\.jpg|avatar-[a-d]\.svg|placeholder\.svg)(\?|$)|VkQfgzGJ|PxZrFFFL/i;
+  function cleanUrl(v) {
+    var s = String(v == null ? '' : v).trim();
+    if (!s) return '';
+    var m = s.match(/url\(["']?([^"')]+)["']?\)/i);
+    if (m) s = m[1].trim();
+    if (!/^(data:|blob:|https?:|\/\/|assets\/|\.\/|\/)/i.test(s)) return '';
+    if (PLACEHOLDER_AV.test(s)) return '';
+    // avatar-initial 的白底字母 SVG 不是角色头像
+    if (/^data:image\/svg\+xml/i.test(s) && /%23ffffff|avatar-initial/i.test(s)) return '';
+    return s;
+  }
+  function firstUrl(list) {
+    for (var i = 0; i < list.length; i++) {
+      var u = cleanUrl(list[i]);
+      if (u) return u;
+    }
+    return '';
+  }
+  function avatarFromDom(name) {
+    var nodes = document.querySelectorAll('#chat-list .chat-list-item, #chat-stories .chat-story-avatar, .chat-story-avatar, .chat-list-item');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (name && String(el.textContent || '').indexOf(name) < 0) continue;
+      var im = el.querySelector('img');
+      if (im && !(im.classList && im.classList.contains('avatar-initial'))) {
+        var u = cleanUrl(im.getAttribute('src') || im.style.backgroundImage);
+        if (u) return u;
+      }
+      var bg = el.querySelector('[style*="background-image"]');
+      if (bg) {
+        var u2 = cleanUrl(bg.style.backgroundImage);
+        if (u2) return u2;
+      }
+    }
+    return '';
+  }
+  function fallbackAvatar(name) {
+    var ch = String(name || '他').trim().charAt(0) || '他';
+    ch = ch.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    var h = 0;
+    for (var i = 0; i < ch.length; i++) h = (h * 31 + ch.charCodeAt(i)) % 360;
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">' +
+      '<rect width="96" height="96" rx="48" fill="hsl(' + h + ',34%,70%)"/>' +
+      '<text x="48" y="65" text-anchor="middle" font-size="44" font-family="sans-serif" fill="#fff">' + ch + '</text></svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  function recById(rows, id) {
+    if (id == null) return null;
+    var k = String(id);
+    for (var i = 0; i < rows.length; i++) if (String(rows[i].id) === k) return rows[i];
+    return null;
+  }
+  function recByName(rows, name) {
+    if (!name) return null;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (r.name === name || r.originalName === name || (r.settings && r.settings.name) === name) return r;
+    }
+    return null;
+  }
+  function recAvatar(r) {
+    if (!r) return '';
+    return firstUrl([
+      r.settings && r.settings.avatar, r.settings && r.settings.aiAvatar,
+      r.avatar, r.avatarUrl, r.avatarImage, r.photo, r.image
+    ]);
+  }
+  function recPersona(r) {
+    if (!r) return '';
+    return String(r.settings && r.settings.aiPersona || r.persona || r.description || r.profile || '');
+  }
+  async function peopleIndex() {
+    if (state._people) return state._people;
+    var chats = [], npcs = [];
+    try { if (window.db && window.db.chats) chats = await window.db.chats.toArray(); } catch (e) {}
+    try { if (window.db && window.db.npcs) npcs = await window.db.npcs.toArray(); } catch (e) {}
+    state._people = { chats: chats, npcs: npcs };
+    return state._people;
+  }
+  async function enrichSource(src) {
+    if (!src || src.source === 'group') return src;
+    var idx = await peopleIndex();
+    var rec = recById(idx.chats, src.refId) || recById(idx.npcs, src.refId) ||
+      recByName(idx.chats, src.name) || recByName(idx.npcs, src.name);
+    // src.avatar 可能只是同步阶段生成的首字母兜底，真实记录优先
+    var av = firstUrl([recAvatar(rec), avatarFromDom(src.name), src.avatar]) || fallbackAvatar(src.name);
+    var persona = src.persona || recPersona(rec);
+    var out = {};
+    for (var k in src) if (Object.prototype.hasOwnProperty.call(src, k)) out[k] = src[k];
+    out.avatar = av; out.persona = persona;
+    return out;
+  }
+
   /* ---------- 角色来源：我 + 当前聊天角色 ---------- */
   function meInfo() {
     var name = ls('myNickname') || '我', avatar = ls('myAvatar') || '', persona = ls('myPersona') || '';
@@ -87,15 +187,16 @@
         }
       }
     } catch (e) { /* ignore */ }
-    return { id: 'ls_me', name: name || '我', avatar: avatar, persona: persona, source: 'me' };
+    return { id: 'ls_me', name: name || '我', avatar: avatar || fallbackAvatar(name || '我'), persona: persona, source: 'me' };
   }
   function chatInfoSync() {
     var name = ((document.getElementById('chat-header-title') || {}).textContent || '').trim();
     if (!name || name === '聊天对象') name = '聊天角色';
-    var avatar = '';
-    var img = document.querySelector('#chat-header-avatar img, .chat-header-avatar img, #chat-header-avatar, .chat-avatar img');
-    if (img) avatar = img.getAttribute('src') || '';
-    return { id: 'ls_char:' + name, name: name, avatar: avatar, persona: '', source: 'chat' };
+    return {
+      id: 'ls_char:' + name, name: name,
+      avatar: avatarFromDom(name) || fallbackAvatar(name),
+      persona: '', source: 'chat'
+    };
   }
   function memberName(m) {
     return String((m && (m.name || m.originalName || m.groupNickname)) || '').trim() || '群成员';
@@ -111,10 +212,12 @@
           if (f.isGroup) {
             var members = (Array.isArray(f.members) ? f.members : []).map(function (m, i) {
               if (!m) return null;
+              var refId = m.id != null ? m.id : (m.npcId != null ? m.npcId : i);
               return {
-                id: 'ls_gm:' + String(f.id) + ':' + (m.id != null ? m.id : i),
+                id: 'ls_gm:' + String(f.id) + ':' + String(refId),
+                refId: refId,
                 name: memberName(m),
-                avatar: m.avatar || '',
+                avatar: cleanUrl(m.avatar) || '',
                 persona: m.persona || '',
                 source: 'group-member'
               };
@@ -128,17 +231,27 @@
             };
           } else {
             chat = {
-              id: 'ls_char:' + String(f.id),
-              name: f.name || base.name,
-              avatar: (f.settings && (f.settings.aiAvatar || f.settings.avatar)) ||
-                f.avatar || f.avatarUrl || f.avatarImage || base.avatar || '',
-              persona: (f.settings && f.settings.aiPersona) || f.persona || f.description || ''
+              id: 'ls_char:' + String(f.id), refId: f.id,
+              name: f.name || base.name, avatar: '', persona: '', source: 'chat'
             };
           }
         }
       }
     } catch (e) { /* ignore */ }
-    if (!group && !chat) chat = base;
+    var idx = await peopleIndex();
+    if (group) {
+      group.avatar = firstUrl([group.avatar, avatarFromDom(group.name)]) || fallbackAvatar(group.name);
+      for (var i = 0; i < group.members.length; i++) {
+        var m = group.members[i];
+        var rec = recById(idx.chats, m.refId) || recById(idx.npcs, m.refId) ||
+          recByName(idx.chats, m.name) || recByName(idx.npcs, m.name);
+        m.avatar = firstUrl([m.avatar, recAvatar(rec), avatarFromDom(m.name)]) || fallbackAvatar(m.name);
+        m.persona = m.persona || recPersona(rec);
+      }
+    } else if (chat) {
+      chat = await enrichSource(chat);
+    }
+    if (!group && !chat) chat = await enrichSource(base);
     return { chat: chat, group: group, name: base.name };
   }
   function sources() {
@@ -157,17 +270,23 @@
     state.profiles = raw.profiles && typeof raw.profiles === 'object' ? raw.profiles : {};
     var touched = false;
     srcs.forEach(function (s) {
-      var p = state.profiles[s.id];
+      var p = state.profiles[s.id], personaChanged = false;
       if (!p) {
-        p = { id: s.id, name: s.name, avatar: s.avatar || '', persona: s.persona || '', stations: [], updatedAt: 0, source: s.source };
+        p = { id: s.id, name: s.name, avatar: s.avatar || '', persona: s.persona || '', stations: [], updatedAt: 0, source: s.source, gen: 0 };
         state.profiles[s.id] = p; touched = true;
       } else {
-        if (p.name !== s.name || p.persona !== (s.persona || '') || p.avatar !== (s.avatar || '')) {
+        personaChanged = p.persona !== (s.persona || '');
+        if (p.name !== s.name || personaChanged || p.avatar !== (s.avatar || '')) {
           p.name = s.name; p.persona = s.persona || ''; p.avatar = s.avatar || ''; touched = true;
         }
       }
-      if (s.source !== 'group' && (!p.stations || !p.stations.length)) {
-        p.stations = offlineGenerate(p); p.updatedAt = Date.now(); p.source = 'offline'; touched = true;
+      // 人设 / 生活习性变了，或旧版统一模板生成的日程，都要重推，避免所有人雷同
+      if (s.source !== 'group' && (
+          !p.stations || !p.stations.length ||
+          ((p.gen || 0) < SCHEMA && p.source !== 'ai') ||
+          (personaChanged && p.source === 'offline')
+        )) {
+        p.stations = offlineGenerate(p); p.updatedAt = Date.now(); p.source = 'offline'; p.gen = SCHEMA; touched = true;
       }
     });
     var ids = srcs.map(function (s) { return s.id; });
@@ -184,7 +303,7 @@
   function viewStations() {
     var p = current(); if (!p) return [];
     var st = Array.isArray(p.stations) ? p.stations.slice() : [];
-    if (isGroupMember()) st.reverse(); // 群聊单个 char：时间线倒序
+    if (!isGroupAll()) st.reverse(); // 群成员 + 私聊（我 / 聊天角色）：统一倒序
     state.viewStations = st;
     return st;
   }
@@ -363,27 +482,118 @@
     { x: 16, y: 28 }, { x: 12, y: 74 }
   ];
 
+  /* ---------- v2.9.46：按人设 / 生活习性差异化的日程素材 ----------
+   * 旧引擎给所有人排同一串地点，只随机换几句话，群聊里自然「全是同一条时间线」。
+   * 现在先由人设关键词判定人设原型（学生/程序员/医生/创作者/健身…），
+   * 原型决定地点顺序，爱好关键词再替换对应站点，最后用姓名+人设做种子微调措辞。
+   * ------------------------------------------------------------------ */
+  var SCENES = {
+    home:    { name: '家·卧室床边', map: '家', x: 12, y: 74, doing: ['拉开窗帘让光进来，站在床边发了会儿呆', '把被子叠好，顺手把手机充上电'], thought: ['「今天也要按自己的节奏过。」', '「醒来的这几分钟，是一天里最安静的。」'] },
+    home_eve:{ name: '家·客厅灯下', map: '家', x: 22, y: 64, doing: ['靠在抱枕上发了会儿呆，给绿植浇了点水', '把今天拍的照片整理进相册，挑了一张设成壁纸'], thought: ['「一个人待着也没关系，安静很舒服。」', '「世界今天对我挺温柔的。」'] },
+    living:  { name: '家·客厅沙发', map: '家', x: 18, y: 68, doing: ['窝在沙发里翻了几页书，把抱枕垫到腰后', '边听轻音乐边收拾桌面，把小物件摆回原位'], thought: ['「热闹过后，还是喜欢这一点安静。」', '「把今天的事慢慢理清楚。」'] },
+    desk:    { name: '家·书桌前', map: '家', x: 16, y: 28, doing: ['打开台灯，把想到的事一条条写进本子', '靠着椅背整理笔记，删掉写歪的那几行'], thought: ['「这件事再想两分钟，就先放下。」', '「夜深了，思路反而清楚。」'] },
+    kitchen: { name: '家·小厨房', map: '家', x: 26, y: 74, doing: ['洗好米下锅，顺手把灶台擦干净', '切了点配菜，试着复刻昨天吃到的味道'], thought: ['「好好吃饭，是对自己最实在的照顾。」', '「盐好像放多了一点，下次少半勺。」'] },
+    rooftop: { name: '家·天台', map: '天台', x: 34, y: 18, doing: ['端着杯子站在天台边，看楼下的车流', '把晾着的衣服收进来，叠得整整齐齐'], thought: ['「风把白天吹散了。」', '「城市这么大，今晚只占一小格。」'] },
+    sleep:   { name: '家·卧室床边', map: '家', x: 12, y: 80, doing: ['关掉床头灯，在黑暗里听了一会儿窗外的风', '把手机调成静音，翻了个身蜷进被子里'], thought: ['「今天的世界线就到这里，晚安。」', '「希望明天的自己，还是愿意为小事高兴。」'] },
+    metro:   { name: '地铁站·站台', map: '地铁站', x: 30, y: 58, doing: ['刷卡进站，找了个角落站稳避免被挤到', '在站台边等车，低头核对手机上的时刻表'], thought: ['「早高峰的每一分钟都很贵。」', '「人多也别急，车总会来的。」'] },
+    bus:     { name: '公交站·站牌下', map: '公交站', x: 36, y: 62, doing: ['在站牌下等车，把耳机音量调小了一点', '上车后挑了靠窗的位置，看着街景发呆'], thought: ['「慢慢来，今天不必赶。」', '「窗外的招牌换了好几块，这条路却没变。」'] },
+    office:  { name: '公司·工位', map: '公司', x: 70, y: 30, doing: ['坐在工位上把昨天的待办逐条打勾', '打开后台监控，盯着几条缓慢的曲线皱眉'], thought: ['「这段逻辑再稳一点，晚上就能早些回家。」', '「先把最要紧的那件事做完。」'] },
+    campus:  { name: '校园·教学楼', map: '校园', x: 68, y: 26, doing: ['夹着课本进教室，挑了个靠窗的位子坐下', '课间把上一段笔记补完，顺手借同学的板书'], thought: ['「这节课的重点，应该就在这页。」', '「好像又听懂了一点。」'] },
+    library: { name: '图书馆·自习区', map: '图书馆', x: 58, y: 20, doing: ['占好位置，把书摊开在台灯下慢慢读', '在书架间找了半天，终于抽到想借的那本'], thought: ['「书页翻过去的声音，让人安心。」', '「再多看二十分钟就回去。」'] },
+    canteen: { name: '食堂·靠窗座', map: '食堂', x: 62, y: 44, doing: ['端着餐盘找位子，和熟人点了点头', '慢慢吃完一碗热饭，把餐盘放回原处'], thought: ['「热乎的饭，比什么都顶用。」', '「下午还有事，先别吃太撑。」'] },
+    clinic:  { name: '诊所·诊室', map: '诊所', x: 76, y: 42, doing: ['翻着病历本核对上午的预约名单', '给最后一位来访者量完血压，收拾好台面'], thought: ['「慢一点说，对方才听得清。」', '「今天每个人都值得被认真对待。」'] },
+    hospital:{ name: '医院·护士站', map: '医院', x: 78, y: 36, doing: ['核对完输液单，在走廊里快步走过', '交接班时把需要注意的几条重复了一遍'], thought: ['「再累也要把数字看准。」', '「下班后什么都不想，先睡一觉。」'] },
+    studio:  { name: '工作室·窗边', map: '工作室', x: 84, y: 28, doing: ['把画纸铺开，对着窗外的光调了半天颜色', '反复听同一段旋律，终于把那句哼准了'], thought: ['「差一点，再试一次。」', '「做点什么的时候，时间过得特别快。」'] },
+    bookstore:{ name: '独立书店', map: '书店', x: 52, y: 52, doing: ['在新书台前翻了半小时，挑了一本薄一点的', '把看中的书拿到收银台，顺手要了张书签'], thought: ['「这家店的书架，总是摆得很懂人。」', '「买回去不一定马上读，但先留着。」'] },
+    cafe:    { name: '街角咖啡店·窗边', map: '咖啡店', x: 44, y: 66, doing: ['点了杯热拿铁，把耳朵贴在被晒暖的窗玻璃上', '翻开随身小本子，把刚才想到的句子写下来'], thought: ['「这家的拿铁还是熟悉的味道。」', '「把这一刻写下来，之后还能想起来。」'] },
+    gym:     { name: '健身房', map: '健身房', x: 78, y: 52, doing: ['换了轻便衣服，在跑步机上慢慢加快节奏', '做了几组拉伸，额头沁出一层薄汗'], thought: ['「再坚持一组，就能回去洗个热水澡。」', '「出汗的感觉，让人确认自己真实地活着。」'] },
+    park:    { name: '公园·湖边长椅', map: '公园', x: 26, y: 74, doing: ['沿着湖边慢慢散步，看了一会儿落日和归鸟', '坐在长椅上，把今天的事在心里过了一遍'], thought: ['「公园的时间，是世界留给我的暂停键。」', '「今天辛苦了，给自己一点安静。」'] },
+    river:   { name: '河边步道', map: '河畔', x: 20, y: 44, doing: ['沿着河边走了两站路，拍了几张照片', '在栏杆边站了一会儿，看水面的光碎成一片'], thought: ['「换条路走，城市也会变个样子。」', '「风很大，但刚才那张照片拍到了。」'] },
+    market:  { name: '超市·生鲜区', map: '超市', x: 62, y: 70, doing: ['推着小购物车，认真比较两盒菜的新鲜程度', '挑了水果和酸奶，顺便看了眼打折标签'], thought: ['「冰箱该补货了。」', '「回家路上要小心别把袋子勒坏。」'] },
+    restaurant:{ name: '小馆子·角落桌', map: '餐厅', x: 56, y: 58, doing: ['点了常吃的那道菜，等的时候先把水喝了', '和朋友碰了下杯，听对方讲最近的麻烦事'], thought: ['「有人一起吃饭，味道会不一样。」', '「今天这顿，算是对自己的奖励。」'] },
+    bar:     { name: '清吧·吧台边', map: '清吧', x: 86, y: 66, doing: ['靠在吧台边，慢慢把杯里的气泡喝完', '和熟人聊到半句，忽然笑出声来'], thought: ['「晚一点回去也没关系。」', '「有些话，只在夜里说得出口。」'] },
+    cinema:  { name: '影院·后排', map: '影院', x: 88, y: 44, doing: ['买了靠后的位子，把手机调成静音', '灯暗下来之后，终于把脑子里的杂念放下'], thought: ['「这两个小时，只属于这部电影。」', '「散场以后再想别的。」'] },
+    pet:     { name: '宠物店·橱窗前', map: '宠物店', x: 40, y: 76, doing: ['蹲在橱窗前看了半天那只打盹的小猫', '买了袋猫粮，顺手摸了摸店门口的狗'], thought: ['「它今天好像心情不错。」', '「回家该给自家那位加餐了。」'] },
+    museum:  { name: '美术馆·展厅', map: '美术馆', x: 74, y: 16, doing: ['在一幅画前站了很久，把说明牌读了两遍', '顺着安静的展厅慢慢走，鞋底踩出轻响'], thought: ['「原来那一刻可以被画下来。」', '「安静看画，比拍照更要紧。」'] }
+  };
+  var ARCHETYPES = [
+    { key: 'rabbit',   match: /兔|耳朵|胡萝卜|毛茸/, order: ['home','metro','company','tea','cafe','gym','park','market','home_eve','sleep'] },
+    { key: 'student',  match: /学生|大学|高中|考研|上课|作业|考试|校园|学分/, order: ['home','metro','campus','canteen','library','campus','gym','market','desk','sleep'] },
+    { key: 'teacher',  match: /老师|教师|班主任|备课|讲课|教书/, order: ['home','bus','campus','canteen','library','campus','park','market','desk','sleep'] },
+    { key: 'coder',    match: /程序|代码|开发|工程师|程序员|运维|技术|产品|设计|API|互联网/, order: ['home','metro','office','cafe','office','gym','market','restaurant','desk','sleep'] },
+    { key: 'medic',    match: /医生|护士|医院|诊所|病人|手术|护理|health/, order: ['home','bus','hospital','canteen','hospital','clinic','park','market','living','sleep'] },
+    { key: 'creator',  match: /画|摄影|音乐|创作|写作|小说|艺术|歌手|手账|剪辑|博主/, order: ['home','cafe','studio','bookstore','studio','park','cafe','market','desk','sleep'] },
+    { key: 'fitness',  match: /健身|运动|跑步|瑜伽|游泳|锻炼|肌肉|球类/, order: ['home','park','gym','canteen','office','gym','river','market','living','sleep'] },
+    { key: 'foodie',   match: /美食|做饭|料理|烘焙|甜品|吃货|餐厅|咖啡/, order: ['home','market','kitchen','cafe','office','restaurant','market','kitchen','living','sleep'] },
+    { key: 'homebody', match: /宅|游戏|动漫|二次元|追剧|漫画|电竞|独处|内向/, order: ['home','desk','living','cafe','desk','living','market','living','desk','sleep'] },
+    { key: 'social',   match: /社交|朋友|聚会|派对|外向|热闹|销售|公关|主持/, order: ['home','cafe','office','restaurant','bar','park','market','restaurant','rooftop','sleep'] },
+    { key: 'night',    match: /夜猫|熬夜|晚睡|夜班|凌晨|失眠/, order: ['home','cafe','office','canteen','office','cafe','gym','bar','desk','sleep'] },
+    { key: 'office',   match: /上班|办公|公司|白领|文员|经理|财务|公务/, order: ['home','metro','office','cafe','office','office','gym','market','living','sleep'] },
+    { key: 'elder',    match: /退休|老人|爷爷|奶奶|养生|遛弯/, order: ['home','park','market','home_eve','park','canteen','river','pet','living','sleep'] },
+    { key: 'traveler', match: /旅行|出游|摄影|徒步|骑行|户外/, order: ['home','river','cafe','museum','park','river','restaurant','rooftop','desk','sleep'] },
+    { key: 'default',  match: /(?:)/, order: ['home','metro','office','cafe','canteen','gym','market','living','desk','sleep'] }
+  ];
+  var DEFAULT_ALT = [
+    ['home','bus','campus','library','canteen','park','market','restaurant','desk','sleep'],
+    ['home','metro','studio','cafe','museum','river','market','living','rooftop','sleep'],
+    ['home','park','office','cafe','kitchen','gym','market','cinema','desk','sleep']
+  ];
+  var HABITS = [
+    { re: /读书|阅读|看书|书/, scene: 'bookstore', thought: '「书翻到哪一页，就把今天停在哪里。」' },
+    { re: /咖啡|拿铁|咖啡店/, scene: 'cafe', thought: '「这一杯喝完，就继续正事。」' },
+    { re: /猫|狗|宠物|遛狗|铲屎/, scene: 'pet', thought: '「小家伙今天看起来精神不错。」' },
+    { re: /跑步|健身|运动|瑜伽/, scene: 'gym', thought: '「再坚持一组，就回去冲澡。」' },
+    { re: /做饭|料理|烘焙|下厨/, scene: 'kitchen', thought: '「自己做的，哪怕简单也踏实。」' },
+    { re: /音乐|吉他|钢琴|唱歌|乐队/, scene: 'studio', thought: '「这段旋律，终于顺下来了。」' },
+    { re: /摄影|拍照|胶片/, scene: 'river', thought: '「刚才那束光，值得多站一会儿。」' },
+    { re: /游戏|电竞|打游戏|主机/, scene: 'desk', thought: '「再打一局就睡，真的。」' },
+    { re: /电影|追剧|影院/, scene: 'cinema', thought: '「这两个小时先不理别的事。」' }
+  ];
+  function pickArchetype(persona, rnd) {
+    var best = null, bestScore = 0;
+    ARCHETYPES.forEach(function (a) {
+      if (a.key === 'rabbit' || a.key === 'default') return;
+      var m = String(persona).match(a.match);
+      if (!m) return;
+      var s = Math.min(4, m[0].length) + (a.key === 'office' ? -1 : 0);
+      if (s > bestScore) { bestScore = s; best = a; }
+    });
+    return best || ARCHETYPES[ARCHETYPES.length - 1];
+  }
+  function shiftTime(t, minutes) {
+    var p = t.split(':'), m = Number(p[0]) * 60 + Number(p[1]) + minutes;
+    m = Math.max(0, Math.min(1439, m));
+    return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  }
   function offlineGenerate(profile, salt) {
     var rnd = seedFrom((profile.name || '') + '|' + (profile.persona || '') + '|' + (salt || 'day'));
     var persona = String(profile.persona || '');
     var isRabbit = /兔|耳朵|胡萝卜|毛茸/.test(persona);
-    var order = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-    return order.map(function (idx, i) {
-      var ps = PLACE_SETS[idx];
-      var doing = pick(rnd, ps.doing), thought = pick(rnd, ps.thought);
-      if (!isRabbit) {
-        doing = doing.replace(/耳朵|长耳朵|胡萝卜条|胡萝卜抱枕|尾巴/g, function (m) {
-          return ({ '耳朵': '神情', '长耳朵': '头发', '胡萝卜条': '小点心', '胡萝卜抱枕': '靠枕', '尾巴': '步伐' })[m] || m;
-        });
-        thought = thought.replace(/耳朵尖|耳朵|胡萝卜田|胡萝卜/g, function (m) {
-          return ({ '耳朵尖': '发梢', '耳朵': '心情', '胡萝卜田': '田野', '胡萝卜': '点心' })[m] || m;
-        });
+    var arch = isRabbit ? ARCHETYPES[0] : pickArchetype(persona, rnd);
+    var order = arch.order.slice();
+    if (arch.key === 'default') order = DEFAULT_ALT[Math.floor(rnd() * DEFAULT_ALT.length)].slice();
+    var habits = HABITS.filter(function (h) { return h.re.test(persona); }).slice(0, 2);
+    habits.forEach(function (h, k) {
+      var at = k === 0 ? 4 : 7;
+      if (order[at] !== h.scene) order[at] = h.scene;
+    });
+    var early = /早起|晨跑|早睡/.test(persona), night = /夜猫|熬夜|晚睡|夜班/.test(persona);
+    return order.map(function (key, i) {
+      var time = TIMES[i];
+      if (early && i < 4) time = shiftTime(time, -30);
+      if (night && i >= 7) time = shiftTime(time, 45);
+      if (arch.key === 'rabbit') {
+        var ps = PLACE_SETS[i] || PLACE_SETS[0];
+        var posR = MAP_XY[i] || { x: 50, y: 50 };
+        return { id: uid(), time: time, place: ps.name, map: ps.map,
+          doing: pick(rnd, ps.doing), thought: pick(rnd, ps.thought), x: posR.x, y: posR.y };
       }
-      var pos = MAP_XY[i] || { x: 50, y: 50 };
-      return {
-        id: uid(), time: TIMES[i], place: ps.name, map: ps.map,
-        doing: doing, thought: thought, x: pos.x, y: pos.y
-      };
+      var sc = SCENES[key] || SCENES.home;
+      var doing = pick(rnd, sc.doing), thought = pick(rnd, sc.thought);
+      var habit = habits.filter(function (h) { return h.scene === key; })[0];
+      if (habit && rnd() > .4) thought = habit.thought;
+      return { id: uid(), time: time, place: sc.name, map: sc.map,
+        doing: doing, thought: thought, x: sc.x, y: sc.y };
     });
   }
 
@@ -414,6 +624,7 @@
       '要求：',
       '1) stations 恰好 10 条，time 从 08:00 到 22:40 递增（参考：08:00/08:45/09:30/12:15/14:30/17:20/18:30/19:40/21:30/22:40）。',
       '2) 每条含 place（地点）、map（地图短标签）、doing（此刻正在做什么，20 字内）、thought（没说出口的心里话，用「」包裹，30 字内）。',
+      '2b) 必须结合这个人的职业、爱好与作息习惯来排地点和动作，不要套用统一的通勤/咖啡/健身房模板，要像一个真实的人过的一天。',
       '3) x/y 是地图坐标整数 8-92。',
       '4) JSON 形如：{"stations":[{"time":"08:00","place":"","map":"","doing":"","thought":"","x":12,"y":74}, ...]}'
     ].join('\n');
@@ -461,7 +672,11 @@
 
   /* ---------- 渲染 ---------- */
   function avatarStyle(avatar, name) {
-    return avatar ? 'background-image:url("' + String(avatar).replace(/"/g, '%22') + '")' : '';
+    if (!avatar) return '';
+    // style 属性本身用双引号包裹，url() 里必须改用单引号，否则属性会被提前截断，
+    // 头像就变成空白（只剩首字母兜底）。
+    var s = String(avatar).replace(/"/g, '%22').replace(/'/g, '%27');
+    return "background-image:url('" + s + "')";
   }
   function avatarText(name) { return esc((name || '我').charAt(0)); }
   var EYE_ON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/></svg>';
@@ -836,7 +1051,7 @@
       var tp = targets[k];
       var stations = await aiGenerate(tp);
       if (!stations) { stations = offlineGenerate(tp, 'redo_' + Date.now()); source = 'offline'; }
-      tp.stations = stations; tp.updatedAt = Date.now(); tp.source = source;
+      tp.stations = stations; tp.updatedAt = Date.now(); tp.source = source; tp.gen = SCHEMA;
     }
     state.selected = 0; save();
     state.busy = false;
@@ -856,6 +1071,7 @@
     ensureStyles();
     state.showMe = ls(SHOW_ME_KEY) !== '0';
     state.zoom = 1; state.panX = 0; state.panY = 0; state.menuOpen = false;
+    state._people = null; // 每次打开重读 db.chats / db.npcs，头像与人设不会停留在旧值
     state.chat = chatInfoSync();
     state.group = null;
     state.activeId = '';
@@ -880,6 +1096,8 @@
           state.activeId = ctx.group.id; state.selected = 0;
         }
       } else {
+        // 单聊也要走 ensureProfiles：人设补全后按新引擎重排日程
+        ensureProfiles(sources());
         var p = state.profiles[state.chat.id];
         if (p && (p.name !== state.chat.name || p.avatar !== state.chat.avatar || p.persona !== state.chat.persona)) {
           p.name = state.chat.name; p.avatar = state.chat.avatar || ''; p.persona = state.chat.persona || '';
