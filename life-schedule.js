@@ -21,7 +21,7 @@
 
   var KEY = 'ovo330_life_schedule_v1';
   var SHOW_ME_KEY = 'ovo330_ls_show_me';
-  var VERSION = '20261217g';
+  var VERSION = '20261217h';
   var SCHEMA = 2; // 日程生成架构版本：2 = 按人设/生活习性差异化
   var state = {
     panel: null, activeId: '', profiles: {}, selected: 0, busy: false,
@@ -789,6 +789,13 @@
     var headTitle = state.group
       ? (isGroupAll() ? '群·生活地图' : '群·' + (current() ? current().name : '成员'))
       : '日程';
+    // 状态栏跟随全局设置：真实 #status-bar 被用户关闭时为 display:none，
+    // 日程面板的模拟状态栏也必须隐藏（v2.9.48），不再无视「顶部状态栏」开关。
+    var showStatusBar = true;
+    try {
+      var realSb = document.getElementById('status-bar');
+      if (realSb) showStatusBar = window.getComputedStyle(realSb).display !== 'none';
+    } catch (e) {}
     var statusTime = '';
     try { statusTime = (document.getElementById('status-bar-time') || {}).textContent || ''; } catch (e) {}
     if (!statusTime) statusTime = nowHM();
@@ -797,8 +804,8 @@
       '<svg viewBox="0 0 20 14" width="16" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1 4.5C5 1 15 1 19 4.5"/><path d="M4 7.5C7 5 13 5 16 7.5"/><path d="M7 10.5C9 9 11 9 13 10.5"/><circle cx="10" cy="13" r="0.7" fill="currentColor"/></svg>' +
       '<span class="ls-battery"><i></i></span>';
     var headHtml =
-      '<div class="ls-topbar">' +
-      '  <div class="ls-statusbar"><span class="ls-status-time">' + esc(statusTime) + '</span><span class="ls-status-icons">' + statusIcons + '</span></div>' +
+      '<div class="ls-topbar' + (showStatusBar ? '' : ' no-status') + '">' +
+      (showStatusBar ? '  <div class="ls-statusbar"><span class="ls-status-time">' + esc(statusTime) + '</span><span class="ls-status-icons">' + statusIcons + '</span></div>' : '') +
       '  <div class="ls-navrow">' +
       '    <button type="button" class="ls-back" id="lsHome" title="返回">‹</button>' +
       '    <span class="ls-top-title">' + esc(headTitle) + '</span>' +
@@ -926,9 +933,11 @@
       }).join('');
 
       shell.innerHTML = headHtml +
-        '<div class="ls-scroll" id="lsScroll">' +
+        '<div class="ls-fixed-top">' +
         '  <div class="ls-chars">' + charsHtml + '</div>' +
         regionMap +
+        '</div>' +
+        '<div class="ls-scroll" id="lsScroll">' +
         '  <div class="ls-section-head"><h2>群成员此刻</h2><span>' + members.length + ' 人 · 跨 ' + Object.keys(cityCount).length + ' 座城市</span></div>' +
         '  <div class="ls-timeline ls-group-timeline">' + rows + '</div>' +
         '</div>' +
@@ -963,11 +972,13 @@
     var cur = stations[state.selected] || stations[0] || { x: 12, y: 74 };
 
     shell.innerHTML = headHtml +
-      '<div class="ls-scroll" id="lsScroll">' +
+      '<div class="ls-fixed-top">' +
       '  <div class="ls-chars">' + charsHtml + '</div>' +
       mapOpen + pinsHtml +
       '      <div class="ls-me-pin' + (p.avatar ? '' : ' noimg') + '" id="lsMePin" style="left:' + cur.x + '%;top:' + cur.y + '%;' + avatarStyle(p.avatar, p.name) + '" title="' + esc(p.name) + '">' + (p.avatar ? '' : avatarText(p.name)) + '</div>' +
       mapClose +
+      '</div>' +
+      '<div class="ls-scroll" id="lsScroll">' +
       '  <div class="ls-section-head"><h2>' + (isGroupMember() ? '全天日程 · 倒序' : '全天日程') + '</h2><span>' + stations.length + ' 站 · ' + (stations[0] ? stations[0].time : '--:--') + '—' + (stations[stations.length - 1] ? stations[stations.length - 1].time : '--:--') + '</span></div>' +
       '  <div class="ls-timeline">' +
       stations.map(function (s, i) {
