@@ -5,7 +5,8 @@
 .qm-board-bar { flex:0 0 93px; box-sizing:border-box; display:flex; align-items:flex-end; justify-content:space-between; padding:0 20px 14px; background:#fff; border-bottom:1px solid #ece9e6; font-size:16px; color:#333; }
 .qm-board-title { font-weight:600; font-size:17px; color:#1478ff; }
 .qm-board-back { cursor:pointer; font-size:15px; color:#576b95; min-width:70px; }
-.qm-board-bar-end { min-width:70px; }
+.qm-board-exit { cursor:pointer; font-size:14px; color:#576b95; min-width:70px; text-align:right; }
+.qm-board-exit:active { opacity:.6; }
 .qm-board-body { position:relative; flex:1 1 auto; min-height:0; }
 .qm-board-frame { position:absolute; inset:0; width:100%; height:100%; border:0; }
 .qm-board-veil { position:absolute; inset:0; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; color:#999; font-size:13px; transition:opacity .3s; }

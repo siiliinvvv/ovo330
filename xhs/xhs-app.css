@@ -1369,6 +1369,13 @@
   cursor: pointer;
 }
 
+/* 已关注：描边灰底，与「关注」区分 */
+#xhs-app .xhs-follow-btn.followed {
+  background-color: transparent;
+  color: #888;
+  border: 1px solid #ccc;
+}
+
 #xhs-app .xhs-timeline-container {
   display: none;
 }
@@ -2693,3 +2700,13 @@
     box-shadow: 0 0 0 2px #fff;
   }
 }
+
+/* ===== 私信管理删除（单条/批量/全部） ===== */
+#xhs-app .dm-list-item.manage { cursor: default; padding-right: 8px; }
+#xhs-app .dm-del-check { flex: 0 0 auto; display: flex; align-items: center; margin-right: 10px; }
+#xhs-app .dm-del-check input[type=checkbox] { width: 18px; height: 18px; accent-color: #ff2442; cursor: pointer; }
+#xhs-app .dm-del-one { flex: 0 0 auto; margin-left: 8px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: #ffe9ed; color: #ff2442; font-size: 13px; cursor: pointer; }
+#xhs-app .dm-manage-bar { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 10px 12px; background: #fff; border-top: 1px solid #eee; z-index: 20; }
+#xhs-app .dm-manage-bar button { flex: 1; padding: 9px 4px; border: 1px solid #ddd; border-radius: 8px; background: #f7f7f7; color: #333; font-size: 12px; cursor: pointer; }
+#xhs-app .dm-manage-bar button.danger { background: #ff2442; border-color: #ff2442; color: #fff; }
+#xhs-app .dm-manage-bar button:disabled { background: #f0f0f0; border-color: #eee; color: #bbb; cursor: not-allowed; }

@@ -2978,6 +2978,22 @@
   #phone-screen.dark-mode #mt-screen .mt-page-nav .mt-navbar { color: #e8e9ec !important; }
   #phone-screen.dark-mode #mt-screen .mt-tabbar .mt-tab.on { background-color: #e4e5e9; color: #1b1c20 !important; }
 
+  /* --- v2.9.41 订单进度（新极简灰白）：跟随雾灰材质 --- */
+  #phone-screen #mt-screen .mt-track2-hero,
+  #phone-screen #mt-screen .mt-track2-timeline,
+  #phone-screen #mt-screen .mt-track2-times {
+    background-color: var(--daon-bg) !important;
+  }
+  #phone-screen #mt-screen .mt-track2-title { color: var(--text-main); }
+  #phone-screen #mt-screen .mt-track2-map { background-color: var(--daon-violet) !important; }
+  #phone-screen.dark-mode #mt-screen .mt-track2-hero,
+  #phone-screen.dark-mode #mt-screen .mt-track2-timeline,
+  #phone-screen.dark-mode #mt-screen .mt-track2-times { background-color: #1b1c20 !important; }
+  #phone-screen.dark-mode #mt-screen .mt-track2-map { background-color: #26272c !important; }
+  #phone-screen.dark-mode #mt-screen .mt-track2-title { color: #e8e9ec !important; }
+  #phone-screen.dark-mode #mt-screen .mt-track2-dot { background-color: #33353c; color: #b9bbc2; }
+  #phone-screen.dark-mode #mt-screen .mt-track2-step.current .mt-track2-dot { background-color: #e4e5e9; color: #1b1c20; }
+
 }
 
 /* ================================================================== */

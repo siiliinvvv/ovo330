@@ -25,8 +25,8 @@
   <link rel="stylesheet" href="white-base.css?v=20261130">
   <link rel="stylesheet" href="clarity-fix.css?v=20261210c">
   <link rel="stylesheet" href="vendor/remixicon/remixicon.css?v=20261210b">
-  <link rel="stylesheet" href="xhs/xhs-app.css?v=20261215c">
-  <link rel="stylesheet" href="meituan/meituan.css?v=20261215i">
+  <link rel="stylesheet" href="xhs/xhs-app.css?v=20261216a">
+  <link rel="stylesheet" href="meituan/meituan.css?v=20261217a">
   <script src="img-fallback.js?v=20261211b"></script>
   <!-- ovoii 开屏：字体与样式 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37,7 +37,7 @@
   <link rel="stylesheet" href="polish.css?v=20261210f">
   <link rel="stylesheet" href="qq-profile.css?v=20261214b">
   <link rel="stylesheet" href="qq-social.css?v=20261214c">
-  <link rel="stylesheet" href="qqmail-bridge.css?v=20261215k">
+  <link rel="stylesheet" href="qqmail-bridge.css?v=20261216a">
   <link rel="stylesheet" href="qqchannel-bridge.css?v=20261215k">
   <style id="ephone-critical">
     /* v2.9.0：样式兜底。style.css 有 498KB，一旦它没加载完（弱网、SW 缓存被清、
@@ -54,7 +54,7 @@
        浏览器与其余资源并行下载，首屏即可带上美化。theme-switcher.js 后续会复用这些 link。 -->
   <script>
   (function () {
-    var KEY = 'ephone-builtin-theme', VER = '20261215i';
+    var KEY = 'ephone-builtin-theme', VER = '20261216b';
     var AMP = { none: [], auto: ['mobile','desktop'], mobile: ['mobile'], desktop: ['desktop'] };
     var v = 'none';
     try { v = localStorage.getItem(KEY) || 'none'; } catch (e) {}
@@ -145,9 +145,9 @@
   </script>
   <script src="splash.js?v=20261211v286" defer="defer"></script>
   <!-- 番茄小说独立界面 -->
-  <link rel="stylesheet" href="fanqie-bridge.css?v=20261211b">
+  <link rel="stylesheet" href="fanqie-bridge.css?v=20261216a">
   <link rel="stylesheet" href="jinjiang-bridge.css?v=20261215j">
-  <script src="fanqie-bridge.js?v=20261211b" defer="defer"></script>
+  <script src="fanqie-bridge.js?v=20261216a" defer="defer"></script>
   <script src="jinjiang-bridge.js?v=20261215j" defer="defer"></script>
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261130">
   <link rel="manifest" href="manifest.json?v=20261130">
@@ -178,11 +178,11 @@
   <!-- v2.9.34 长久机制②：交互自愈守卫（开屏硬超时/遮罩中和/初始化完整性/定时巡检） -->
   <script src="interaction-guard.js?v=20261216a" defer="defer"></script>
   <!-- 美团外卖：覆盖原黑市入口 openAuctionScreen()，必须在 script.js 之后加载 -->
-  <script src="meituan/meituan.js?v=20261215i" defer="defer"></script>
+  <script src="meituan/meituan.js?v=20261217a" defer="defer"></script>
   <!-- 强制自动刷新：防浏览器/SW 缓存导致更新后仍是旧文件 -->
   <script src="auto-refresh.js?v=20261212v290" defer="defer"></script>
-  <script src="xhs/xhs-bridge.js?v=20261211v284" defer="defer"></script>
-  <script src="xhs/xhs-core.js?v=20261215c" defer="defer"></script>
+  <script src="xhs/xhs-bridge.js?v=20261216a" defer="defer"></script>
+  <script src="xhs/xhs-core.js?v=20261216a" defer="defer"></script>
   <!-- 空列表统一提示（图标 + 标题 + 说明） -->
   <script src="empty-state.js?v=20261212v290" defer="defer"></script>
   <!-- 绿江功能已下线：清理其遗留数据（一次性） -->
@@ -204,15 +204,17 @@
   <!-- v2.9.9：角色生活地图（头像用角色自定义上传头像，活跃生活区放大） -->
   <script src="life-map.js?v=20261212v299" defer="defer"></script>
   <!-- v2.9.8：生活地图视图（按当前时刻过滤 + 事件进度，地图缩放固定） -->
-  <script src="life-map-view.js?v=20261212v299" defer="defer"></script>
+  <script src="life-map-view.js?v=20261216a" defer="defer"></script>
+  <!-- v2.9.41：日程 SCHEDULE 界面（参考图复刻，接管生活地图按钮） -->
+  <script src="life-schedule.js?v=20261217a" defer="defer"></script>
   <!-- v2.9.6：GitHub 云备份增强版（支持后台上传/下载） -->
   <script src="qq-profile.js?v=20261215i" defer="defer"></script>
   <!-- v2.9.13：GitHub 云备份增强版（支持后台上传/下载） -->
   <script src="cloud-backup.js?v=20261214f" defer="defer"></script>
   <!-- v2.9.13：QQ 动态门户 + 频道（原社区入口已改为 QQ频道） -->
-  <script src="qq-social.js?v=20261215a" defer="defer"></script>
+  <script src="qq-social.js?v=20261216a" defer="defer"></script>
   <!-- v2.9.33：QQ邮箱 / QQ频道 内嵌 App（覆盖旧邮箱函数） -->
-  <script src="qqmail-bridge.js?v=20261215k" defer="defer"></script>
+  <script src="qqmail-bridge.js?v=20261216a" defer="defer"></script>
   <script src="qqchannel-bridge.js?v=20261215k" defer="defer"></script>
   <!-- v2.9.16：公告弹窗交互修复（透明遮罩不再拦截点击/滑动，倒计时后自动关闭） -->
   <script src="notice-interaction-fix.js?v=20261215f" defer="defer"></script>
@@ -220,6 +222,17 @@
   <script src="npc-relations.js?v=20261215e" defer="defer"></script>
   <!-- v2.9.27：QQ 每个角色自定义「实际日期感应」开关（现实年月日 + 按出生年份算自己与“我”的年龄） -->
   <script src="role-time-sense.js?v=20261215a" defer="defer"></script>
+  <script src="app-usage-sense.js?v=20261216a" defer="defer"></script>
+  <script src="npc-extract.js?v=20261216a" defer="defer"></script>
+  <script src="desk-chat-layout.js?v=20261216a" defer="defer"></script>
+  <!-- v2.9.40：纯前端架构能力层（P0 缓存/网关 → P1 工具 → P2 记忆/RAG → P3 状态图/任务队列）；网关最后引入以兜住整条 fetch 链 -->
+  <script src="ephone-cache.js?v=20261216c" defer="defer"></script>
+  <script src="ephone-tools.js?v=20261216c" defer="defer"></script>
+  <script src="ephone-memory.js?v=20261216c" defer="defer"></script>
+  <script src="ephone-rag.js?v=20261216c" defer="defer"></script>
+  <script src="ephone-graph.js?v=20261216c" defer="defer"></script>
+  <script src="ephone-taskq.js?v=20261216c" defer="defer"></script>
+  <script src="ephone-gateway.js?v=20261216c" defer="defer"></script>
 </head>
 <body>
 <!-- ===== ovoii 开屏：手绘字体 + 心电图进度 ===== -->
@@ -1367,7 +1380,6 @@
             <span class="action-btn" id="qq-social-hub-count"></span>
           </div>
           <div class="qq-soc-hub-body">
-            <div class="qq-soc-hub-intro">选择一个入口，看看大家都在聊什么</div>
             <div class="qq-soc-entry" id="qq-social-to-feed">
               <div class="qq-soc-entry-icon">📝</div>
               <div class="qq-soc-entry-main">
@@ -2488,8 +2500,11 @@
         <div id="xhsDmAvatar" class="nav-btn" style="padding: 0; border-radius: 50%; width: 30px; height: 30px; background-size: cover; background-position: center;"></div>
         <!-- 标题 -->
         <div class="nav-title" style="font-weight: 800; font-size: 17px;">私信</div>
-        <!-- 右侧：新建商务合作 + 刷新 -->
+        <!-- 右侧：管理删除 + 新建商务合作 + 刷新 -->
         <div class="nav-right-actions">
+            <button class="nav-btn" id="xhsDmManageBtn" onclick="toggleDmManageMode()" title="管理私信">
+                <i class="ri-delete-bin-line" style="color: #000; font-size: 20px;"></i>
+            </button>
             <button class="nav-btn" onclick="openXhsBusinessModal()" title="新建商务合作">
                 <i class="ri-briefcase-line" style="color: #000; font-size: 20px;"></i>
             </button>

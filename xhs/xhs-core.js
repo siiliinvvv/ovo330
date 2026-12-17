@@ -418,7 +418,8 @@
     kinds.forEach(function (kind) {
       const box = document.getElementById(kind + 'Timeline');
       if (!box) return;
-      const posts = S().posts.filter(function (p) { return p.category === kind; })
+      // 关注 tab：只显示已关注的发帖人 + char 的帖子（不看 category）
+      const posts = (kind === 'following' ? postsForFollowingTab() : S().posts.filter(function (p) { return p.category === kind; }))
         .sort(function (a, b) { return b.timestamp - a.timestamp; });
 
       const ids = posts.map(function (p) { return p.id; });
@@ -429,7 +430,7 @@
         if (box.dataset.sig !== '' || box.dataset.rendered !== '1') {
           const meta = {
             recommended: ['推荐里还没有内容', '让角色们先发几条，看看他们会聊些什么'],
-            following: ['关注的人还没发帖', '去「推荐」逛逛，或者让角色们发点内容'],
+            following: ['还没有关注的发帖人', '在帖子详情页点「关注」，关注的人与 char 的笔记会出现在这里'],
             gossip: ['暂时没有八卦', '让角色们聊聊最近的小道消息']
           }[kind] || ['还没有内容', '点下面的按钮试试'];
           box.innerHTML = '<div class="xhs-empty">' +
@@ -854,7 +855,7 @@
                 '<span class="post-handle">@' + esc(String(name).replace(/\s+/g, '')) + '</span>' +
               '</div>' +
             '</div>' +
-            '<button class="xhs-follow-btn">关注</button>' +
+            (isMe ? '' : '<button class="xhs-follow-btn' + (isFollowingAuthor(name) ? ' followed' : '') + '" data-author="' + esc(name) + '" onclick="toggleFollowAuthor(event,\'' + esc(name).replace(/'/g, "\\'") + '\')">' + (isFollowingAuthor(name) ? '已关注' : '关注') + '</button>') +
           '</div>' +
           '<div class="post-text" style="font-size:15px;line-height:1.6;margin:15px 0;white-space:pre-wrap;">' + esc(post.content).replace(/\n/g, '<br>') + '</div>' +
           (post.image ? '<img src="' + post.image + '" style="width:100%;border-radius:12px;margin-bottom:10px;">' : '') +
@@ -1577,9 +1578,78 @@
     updateXhsUnreadBadge();
   }
 
+  /* ============================ 关注发帖人 ============================ */
+  /* 关注列表存的是「发帖人昵称」集合（存 name，头像/charId 用时从帖子或角色现查）。
+   * 关注界面只展示这些人 + char 发的帖子；他们发新帖时推一条「更新」通知。 */
+  function followingAuthors() {
+    if (!Array.isArray(S().followingAuthors)) S().followingAuthors = [];
+    return S().followingAuthors;
+  }
+  function authorKey(name) { return String(name || '').trim(); }
+  function isFollowingAuthor(name) {
+    const k = authorKey(name);
+    if (!k) return false;
+    return followingAuthors().some(function (a) { return authorKey(a) === k || authorKey(a.name) === k; });
+  }
+  function findCharByName(name) {
+    const k = authorKey(name);
+    return (S().characters || []).find(function (c) { return authorKey(c.name) === k; }) || null;
+  }
+  // 判断某发帖人是否属于「char」（EPHONE 角色，非群聊、非“我”）
+  function isCharAuthor(name) {
+    return !!findCharByName(name) && authorKey(name) !== authorKey(myProfile().name);
+  }
+  function authorAvatar(name) {
+    const ch = findCharByName(name);
+    if (ch && ch.avatar) return ch.avatar;
+    const p = (S().posts || []).find(function (x) { return authorKey(x.authorName) === authorKey(name) && x.authorAvatar; });
+    return p ? p.authorAvatar : '';
+  }
+  function toggleFollowAuthor(e, name) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    const k = authorKey(name);
+    if (!k) return;
+    const list = followingAuthors();
+    const idx = list.findIndex(function (a) { return authorKey(a) === k || authorKey(a.name) === k; });
+    const btn = e && e.currentTarget;
+    if (idx >= 0) {
+      list.splice(idx, 1);
+      toast('已取消关注 ' + k);
+      if (btn) { btn.classList.remove('followed'); btn.textContent = '关注'; }
+    } else {
+      const ch = findCharByName(k);
+      list.push({ name: k, avatar: authorAvatar(k), charId: ch ? ch.id : '' });
+      toast('已关注 ' + k + '，TA 更新时会提醒你');
+      if (btn) { btn.classList.add('followed'); btn.textContent = '已关注'; }
+    }
+    persist();
+  }
+  // 某发帖人发布新帖时调用：若被关注则推一条更新提醒（每次发帖最多一条）
+  function notifyFollowedAuthorUpdate(post) {
+    if (!post) return;
+    const name = authorKey(post.authorName);
+    if (!name || !isFollowingAuthor(name)) return;
+    // char 自己发的帖子也算；给一条统一的「更新了新笔记」提醒
+    pushNotification(name, post.authorAvatar || authorAvatar(name), '发布了新笔记：' + String(post.content || '').slice(0, 24), post.id, { type: 'post' });
+    persist();
+  }
+  // 关注 tab 的帖子：只保留「已关注发帖人」或「char」发的
+  function postsForFollowingTab() {
+    const chars = (S().characters || []).map(function (c) { return authorKey(c.name); });
+    return (S().posts || []).filter(function (p) {
+      const n = authorKey(p.authorName);
+      if (!n) return false;
+      // 排除「我」自己
+      if (n === authorKey(myProfile().name) || p.authorId === 'me') return false;
+      return isFollowingAuthor(n) || chars.indexOf(n) >= 0;
+    });
+  }
+
   /* ============================ 私信 ============================ */
   let currentDmId = null;
   let dmTab = 'stranger';
+  let dmManageMode = false;
+  let dmSelected = {}; // { [dmId]: true }
 
   function renderXhsDMList() {
     const box = document.getElementById('dmRealListContent');
@@ -1591,19 +1661,32 @@
       avatar.style.backgroundColor = a ? '' : hashColor(myProfile().name);
       if (!a) avatar.textContent = (myProfile().name || '我').charAt(0);
     }
+    const manageBtn = document.getElementById('xhsDmManageBtn');
+    if (manageBtn) {
+      manageBtn.innerHTML = dmManageMode
+        ? '<i class="ri-checkbox-circle-line" style="color:#000;font-size:20px;"></i>'
+        : '<i class="ri-delete-bin-line" style="color:#000;font-size:20px;"></i>';
+      manageBtn.title = dmManageMode ? '完成管理' : '管理私信';
+    }
 
     const list = (S().dms || []).filter(function (d) { return (d.type || 'stranger') === dmTab; });
     if (!list.length) {
       const label = dmTab === 'friend' ? '好友' : (dmTab === 'business' ? '商务合作' : '陌生人');
       box.innerHTML = '<div style="text-align:center;padding:60px 20px;color:#888;font-size:13px;line-height:1.9;">' +
         '还没有' + label + '会话<br>' +
-        (dmTab === 'business' ? '点右上角公文包新建合作，或点 ↻ 生成' : '点右上角 ↻ 生成') + '</div>';
+        (dmTab === 'business' ? '点右上角公文包新建合作，或点 ↻ 生成' : '点右上角 ↻ 生成') + '</div>' + dmManageBarHtml();
       return;
     }
     box.innerHTML = '<div class="friend-list">' + list.map(function (d) {
       const last = (d.messages && d.messages.length) ? d.messages[d.messages.length - 1].content : '';
       const bizTag = d.type === 'business' ? '<span class="dm-business-tag">商务</span>' : '';
-      return '<div class="dm-list-item" onclick="openXhsDMDetail(\'' + d.id + '\')">' +
+      const checked = !!dmSelected[d.id];
+      const checkHtml = dmManageMode
+        ? '<label class="dm-del-check" onclick="event.stopPropagation();"><input type="checkbox" ' + (checked ? 'checked' : '') + ' onchange="toggleDmSelected(\'' + d.id + '\',this.checked)"></label>'
+        : '';
+      const onClick = dmManageMode ? '' : ' onclick="openXhsDMDetail(\'' + d.id + '\')"';
+      return '<div class="dm-list-item' + (dmManageMode ? ' manage' : '') + '"' + onClick + '>' +
+        checkHtml +
         '<div class="dm-avatar' + (d.type === 'business' ? ' business' : '') + '" style="' + (d.avatar ? 'background-image:url(\'' + d.avatar + '\')' : 'background-color:' + (d.type === 'business' ? '#ff2442' : hashColor(d.name))) + '">' +
           (d.avatar ? '' : (d.type === 'business' ? '商' : esc((d.name || '?').charAt(0)))) +
         '</div>' +
@@ -1615,12 +1698,83 @@
           '<div class="dm-handle">' + esc(d.handle || '@' + String(d.name).replace(/\s+/g, '')) + '</div>' +
           '<div class="dm-preview' + (d.unread ? ' unread' : '') + '">' + esc(String(last).slice(0, 40)) + '</div>' +
         '</div>' +
+        (dmManageMode ? '<button class="dm-del-one" onclick="event.stopPropagation();deleteSingleDm(\'' + d.id + '\')" title="删除">✕</button>' : '') +
       '</div>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' + dmManageBarHtml();
+  }
+
+  function dmManageBarHtml() {
+    if (!dmManageMode) return '';
+    const count = Object.keys(dmSelected).filter(function (k) { return dmSelected[k]; }).length;
+    return '<div class="dm-manage-bar">' +
+      '<button onclick="toggleSelectAllDm()">' + (count ? '取消全选' : '全选本类') + '</button>' +
+      '<button class="danger" onclick="deleteSelectedDms()"' + (count ? '' : ' disabled') + '>删除选中' + (count ? ' (' + count + ')' : '') + '</button>' +
+      '<button class="danger" onclick="deleteAllDms()">全部删除</button>' +
+      '</div>';
+  }
+
+  /* ---------- 私信删除：单条 / 批量 / 全部 ---------- */
+  function toggleDmManageMode() {
+    dmManageMode = !dmManageMode;
+    dmSelected = {};
+    renderXhsDMList();
+    toast(dmManageMode ? '已进入管理：勾选后可批量删除' : '已退出管理');
+  }
+  function toggleDmSelected(id, checked) {
+    if (checked) dmSelected[id] = true; else delete dmSelected[id];
+    // 只更新底部条，避免整列表重绘导致勾选框失焦
+    const box = document.getElementById('dmRealListContent');
+    if (!box) return;
+    const oldBar = box.querySelector('.dm-manage-bar');
+    if (oldBar) oldBar.outerHTML = dmManageBarHtml();
+  }
+  function toggleSelectAllDm() {
+    const list = (S().dms || []).filter(function (d) { return (d.type || 'stranger') === dmTab; });
+    const allChecked = list.length > 0 && list.every(function (d) { return dmSelected[d.id]; });
+    dmSelected = {};
+    if (!allChecked) list.forEach(function (d) { dmSelected[d.id] = true; });
+    renderXhsDMList();
+  }
+  function deleteSingleDm(id) {
+    const dm = (S().dms || []).find(function (d) { return d.id === id; });
+    if (!dm) return;
+    window.showConfirm('确定删除与「' + dm.name + '」的会话吗？', function (yes) {
+      if (!yes) return;
+      S().dms = (S().dms || []).filter(function (d) { return d.id !== id; });
+      delete dmSelected[id];
+      persist();
+      renderXhsDMList();
+      toast('会话已删除');
+    });
+  }
+  function deleteSelectedDms() {
+    const ids = Object.keys(dmSelected).filter(function (k) { return dmSelected[k]; });
+    if (!ids.length) return;
+    window.showConfirm('确定删除选中的 ' + ids.length + ' 个会话吗？', function (yes) {
+      if (!yes) return;
+      S().dms = (S().dms || []).filter(function (d) { return ids.indexOf(d.id) < 0; });
+      dmSelected = {};
+      persist();
+      renderXhsDMList();
+      toast('已删除 ' + ids.length + ' 个会话');
+    });
+  }
+  function deleteAllDms() {
+    const all = S().dms || [];
+    if (!all.length) return;
+    window.showConfirm('确定删除全部 ' + all.length + ' 个私信会话吗？此操作不可恢复。', function (yes) {
+      if (!yes) return;
+      S().dms = [];
+      dmSelected = {};
+      persist();
+      renderXhsDMList();
+      toast('已删除全部会话');
+    });
   }
 
   function switchDMTypeTab(type) {
     dmTab = type;
+    dmSelected = {};
     document.querySelectorAll('#xhs-app .dm-type-btn').forEach(function (b) { b.classList.remove('active'); });
     const map = { stranger: 0, friend: 1, business: 2 };
     const btns = document.querySelectorAll('#xhs-app .dm-type-btn');
@@ -2176,6 +2330,7 @@
       if (!posts.length) return;
       posts[0].timestamp = Date.now();
       S().posts.unshift(posts[0]);
+      notifyFollowedAuthorUpdate(posts[0]); // 被关注的人发新帖 → 提醒
       await persist();
       renderTimeline(true);
     } catch (e) {
@@ -3290,10 +3445,20 @@
     pushNotification: pushNotification,
     updateXhsUnreadBadge: updateXhsUnreadBadge,
     backToNotifications: backToNotifications,
+    toggleFollowAuthor: toggleFollowAuthor,
+    isFollowingAuthor: isFollowingAuthor,
+    notifyFollowedAuthorUpdate: notifyFollowedAuthorUpdate,
+    postsForFollowingTab: postsForFollowingTab,
     renderXhsDMList: renderXhsDMList,
     generateXhsDMs: generateXhsDMs,
     refreshXhsDMs: refreshXhsDMs,
     switchDMTypeTab: switchDMTypeTab,
+    toggleDmManageMode: toggleDmManageMode,
+    toggleDmSelected: toggleDmSelected,
+    toggleSelectAllDm: toggleSelectAllDm,
+    deleteSingleDm: deleteSingleDm,
+    deleteSelectedDms: deleteSelectedDms,
+    deleteAllDms: deleteAllDms,
     openXhsBusinessModal: openXhsBusinessModal,
     closeXhsBusinessModal: closeXhsBusinessModal,
     submitXhsBusinessContact: submitXhsBusinessContact,

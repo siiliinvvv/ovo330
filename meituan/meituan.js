@@ -750,38 +750,70 @@
     for (var i = 0; i < state.orders.length; i++) if (state.orders[i].id === id) return state.orders[i];
     return null;
   }
+  /* 订单追踪：5 段状态文案（对齐「订单进度」参考图，给出每一步的具体说明） */
+  var TRACK_STAGES = [
+    { t: '商家已接单', sub: '商家已收到你的订单' },
+    { t: '备餐中', sub: '后厨正在制作，请稍候' },
+    { t: '骑手赶往商家', sub: '骑手正赶往商家取餐' },
+    { t: '取餐等待', sub: '骑手到店，等待出餐' },
+    { t: '骑手已取餐', sub: '骑手已取餐，正在赶来' }
+  ];
   function renderTracking() {
     var o = orderById(ui.trackOrderId);
     if (!o) { toast('订单不存在'); mtGoOrders(); return; }
-    var st = STAGES[o.stage];
-    var labels = ['已接单', '制作中', '已取餐', '配送中', '已送达'];
-    var html = '<div class="mt-track-hero">' +
-      '<div class="mt-navbar"><span class="mt-back" onclick="mtBack()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></span><span class="mt-title">订单详情</span></div>' +
-      '<div class="mt-track-status">' + st.t + '</div><div class="mt-track-eta">' + st.sub + ' · 订单号 ' + o.id + '</div>' +
-      '<div class="mt-track-steps">';
-    labels.forEach(function (lb, i) {
-      html += '<div class="mt-track-step ' + (i < o.stage ? 'done' : (i === o.stage ? 'current' : '')) + '">' +
-        '<span class="mt-dot">' + (i < o.stage ? '✓' : i + 1) + '</span><span class="mt-step-label">' + lb + '</span></div>';
+    var st = TRACK_STAGES[Math.min(o.stage, TRACK_STAGES.length - 1)];
+    var html = '<div class="mt-page-nav mt-track-nav"><div class="mt-navbar">' +
+      '<span class="mt-back" onclick="mtBack()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></span>' +
+      '<span class="mt-title">订单进度</span>' +
+      '<span class="mt-nav-act" onclick="mtGoHome()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/></svg></span>' +
+      '</div></div>';
+
+    /* 顶部状态区：浅灰圆形购物车图标 + 状态文案 */
+    html += '<div class="mt-track2-hero">' +
+      '<div class="mt-track2-badge"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#9aa1a9" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M3 4h2.4l2.3 11h10.6l2.1-8H6.2"/></svg></div>' +
+      '<div class="mt-track2-title">' + st.t + '</div>' +
+      '<div class="mt-track2-sub">' + st.sub + '</div>' +
+      '<div class="mt-track2-meta">' + esc(o.shopName) + ' · 实付¥' + money(o.total) + ' · ' + (o.payLabel || '银行卡支付') + '</div>' +
+      '</div>';
+
+    /* 路线卡片：骑手距商家 + 折线路线 + 送达时间 */
+    html += '<div class="mt-track2-map">' +
+      '<div class="mt-track2-mapchip">骑手距商家 0.7 km</div>' +
+      '<svg class="mt-track2-route" viewBox="0 0 340 96" preserveAspectRatio="none">' +
+      '<rect width="340" height="96" fill="none"/>' +
+      '<path d="M18 62 H120 V36 H246 V22 H318" fill="none" stroke="#2f3237" stroke-width="3" stroke-linejoin="round"/>' +
+      '<circle cx="318" cy="22" r="9" fill="#2f3237"/>' +
+      '<text x="318" y="26" text-anchor="middle" font-size="10" fill="#fff">家</text>' +
+      '</svg>' +
+      '<div class="mt-track2-times"><span>约 48 分钟送达</span><span>全程约 48 分钟</span></div>' +
+      '</div>';
+
+    /* 纵向步骤时间轴 */
+    html += '<div class="mt-track2-timeline">';
+    TRACK_STAGES.forEach(function (s, i) {
+      var cls = i < o.stage ? 'done' : (i === o.stage ? 'current' : '');
+      html += '<div class="mt-track2-step ' + cls + '">' +
+        '<div class="mt-track2-rail"><span class="mt-track2-dot">' + (i < o.stage ? '✓' : i + 1) + '</span></div>' +
+        '<div class="mt-track2-body"><div class="mt-track2-step-title">' + s.t + '</div>' +
+        '<div class="mt-track2-step-sub">' + s.sub + (i === 0 ? ' · 约 0 分钟' : '') + '</div></div></div>';
     });
-    html += '</div></div>';
-    html += '<div class="mt-rider-card"><div class="mt-rider-avatar">🛵</div>' +
-      '<div class="mt-rider-info"><div class="mt-rider-name">' + (o.stage >= 2 ? esc(o.rider.name) : '骑手正在赶来') + '</div>' +
-      '<div class="mt-rider-sub">' + (o.stage >= 3 ? '距离你约 1.2km · 预计 8 分钟' : '接单后将显示骑手信息') + '</div></div>' +
-      '<div class="mt-rider-call" onclick="mtToast(\'模拟呼叫：' + esc(o.rider.phone) + '\')">📞 联系</div></div>';
-    html += '<div class="mt-order-card"><div class="mt-oc-head"><span class="mt-oc-shop">' + esc(o.shopName) + '</span>' +
+    html += '</div>';
+
+    /* 订单信息：商品与费用明细（保留完整功能） */
+    html += '<div class="mt-order-card mt-track2-info"><div class="mt-oc-head"><span class="mt-oc-shop">' + esc(o.shopName) + '</span>' +
       '<span class="mt-oc-status' + (o.stage >= 4 ? ' done' : '') + '">' + st.t + '</span></div>' +
       '<div class="mt-oc-goods">' + o.items.map(function (it) {
         return it.emoji + ' ' + esc(it.name) + ' ×' + it.qty;
       }).join('<br>') + '</div>' +
       '<div class="mt-oc-foot"><span>' + new Date(o.createdAt).toLocaleString() + ' 下单</span>' +
       '<span class="mt-oc-total">实付 <b>¥' + money(o.total) + '</b></span></div></div>';
-    html += '<div class="mt-order-card"><div style="font-size:12px;color:#888;line-height:1.9">' +
+    html += '<div class="mt-order-card mt-track2-info"><div style="font-size:12px;color:#888;line-height:1.9">' +
       '配送地址：' + esc(o.addr) + '<br>商品小计：¥' + money(o.subtotal) + '<br>配送费：¥' + money(o.fee) +
       (o.manjian ? '<br>店铺满减：-¥' + money(o.manjian) : '') +
       (o.discount ? '<br>优惠券减免：-¥' + money(o.discount) : '') +
-      '<br>支付方式：' + (o.payLabel || '微信支付') + '</div></div>';
+      '<br>支付方式：' + (o.payLabel || '银行卡支付') + '<br>订单号：' + o.id + '</div></div>';
     if (o.stage >= 4 && !state.ratings[o.id]) {
-      html += '<div style="padding:4px 12px 24px"><button class="mt-oc-btn primary" style="width:100%;padding:11px" onclick="mtRate(\'' + o.id + '\')">⭐ 评价这份订单</button></div>';
+      html += '<div style="padding:4px 12px 24px"><button class="mt-oc-btn primary" style="width:100%;padding:11px" onclick="mtRate(\'' + o.id + '\')">评价这份订单</button></div>';
     } else if (state.ratings[o.id]) {
       html += '<div style="text-align:center;color:#999;padding:16px;font-size:12px">已评价 ' + state.ratings[o.id] + ' 星 · 感谢反馈</div>';
     }
@@ -965,6 +997,18 @@
       '<span class="mt-title">' + title + '</span>' +
       '<span class="mt-nav-act"></span></div></div>';
   }
+  /* 订单进度页底栏：参考图 3 tab（首页 / 订单 / 我的） */
+  function trackTabbarHtml() {
+    var tabs = [['home', '首页', 'home'], ['orders', '订单', 'orders'], ['profile', '我的', 'profile']];
+    var HOME_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z"/></svg>';
+    var ORDER_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>';
+    var ME_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
+    var map = { home: HOME_ICO, orders: ORDER_ICO, profile: ME_ICO };
+    return '<div class="mt-tabbar mt-track-tabbar">' + tabs.map(function (t) {
+      return '<div class="mt-tab' + (t[1] === '订单' ? ' on' : '') + '" data-tab="' + t[0] + '" onclick="mtGoTab(\'' + t[0] + '\')">' +
+        '<span class="mt-tab-icon">' + map[t[0]] + '</span><span class="mt-tab-label">' + t[1] + '</span></div>';
+    }).join('') + '</div>';
+  }
 
   function buildScreen() {
     if ($('mt-screen')) return;
@@ -999,7 +1043,7 @@
       '<div class="mt-ck-submit" onclick="mtSubmitOrder()">提交订单</div></div>' +
       '</div>' +
       // 订单追踪
-      '<div class="mt-view" data-view="tracking"><div class="mt-scroll mt-tracking-scroll" id="mtTrackingScroll"></div></div>' +
+      '<div class="mt-view" data-view="tracking"><div class="mt-scroll mt-tracking-scroll" id="mtTrackingScroll"></div>' + trackTabbarHtml() + '</div>' +
       // 订单列表
       '<div class="mt-view" data-view="orders">' + navBar('我的订单') +
       '<div class="mt-scroll" id="mtOrdersScroll"></div>' + tabbarHtml('orders') + '</div>' +
