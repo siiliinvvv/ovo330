@@ -2303,6 +2303,19 @@
     color: var(--dao-accent) !important;
     border-radius: 8px !important;
   }
+  /* --- v2.9.49 历史日程 / 空状态 --- */
+  #life-schedule-panel .ls-hist-note,
+  #life-schedule-panel .ls-hist-places em {
+    background: var(--dao-paper) !important;
+    border-color: var(--dao-line) !important;
+    color: var(--dao-ink-2) !important;
+    box-shadow: var(--dao-hairline) !important;
+  }
+  #life-schedule-panel .ls-hist-day h3 { color: var(--dao-accent) !important; }
+  #life-schedule-panel .ls-hist-day h3 span { background: var(--dao-accent-bg) !important; color: var(--dao-accent) !important; }
+  #life-schedule-panel .ls-hist-item { border-bottom-color: var(--dao-line) !important; }
+  #life-schedule-panel .ls-empty-time,
+  #life-schedule-panel .ls-hist-empty { color: var(--dao-ink-2) !important; }
 }
 
 /* ================================================================== */

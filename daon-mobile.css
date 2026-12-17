@@ -3229,6 +3229,20 @@
   body.dark-mode #life-schedule-panel .ls-region-land,
   html.dark-mode #life-schedule-panel .ls-region-land { background-color: #33353C !important; box-shadow: none; }
 
+  /* --- v2.9.49 历史日程 / 空状态：Daon 纸片材质 --- */
+  #life-schedule-panel .ls-hist-note,
+  #life-schedule-panel .ls-hist-places em {
+    background-color: var(--daon-violet) !important;
+    border-color: rgba(255,255,255,.8) !important;
+    box-shadow: var(--inset-1);
+    color: var(--ls-ink) !important;
+  }
+  #life-schedule-panel .ls-hist-day h3 { color: var(--daon-accent-ink) !important; }
+  #life-schedule-panel .ls-hist-day h3 span { background-color: var(--daon-violet) !important; color: var(--daon-accent-ink) !important; }
+  #life-schedule-panel .ls-hist-item { border-bottom-color: rgba(255,255,255,.78) !important; }
+  #life-schedule-panel .ls-empty-time,
+  #life-schedule-panel .ls-hist-empty { color: var(--ls-sub) !important; }
+
 }
 
 /* ================================================================== */

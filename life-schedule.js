@@ -21,7 +21,8 @@
 
   var KEY = 'ovo330_life_schedule_v1';
   var SHOW_ME_KEY = 'ovo330_ls_show_me';
-  var VERSION = '20261217h';
+  var HISTORY_KEY = 'ovo330_ls_history_v1'; // v2.9.49：昨天/往日日程总结归档
+  var VERSION = '20261217i';
   var SCHEMA = 2; // 日程生成架构版本：2 = 按人设/生活习性差异化
   var state = {
     panel: null, activeId: '', profiles: {}, selected: 0, busy: false,
@@ -65,6 +66,87 @@
     try {
       localStorage.setItem(KEY, JSON.stringify({ activeId: state.activeId, profiles: state.profiles }));
     } catch (e) { console.warn('[life-schedule] save failed', e); }
+  }
+
+  /* ---------- 历史归档（v2.9.49）：每天首次打开，把昨天的日程总结存起来 ----------
+   * 结构：{ [YYYY-MM-DD]: [ { id, name, avatar, summary, places, span, count, archivedAt } ] }
+   * 只存摘要不存整条时间线，体积极小；同一天同一角色只归档一次，可反复打开不重复。
+   * ---------------------------------------------------------------------------- */
+  function dayKey(ts) {
+    var d = ts ? new Date(ts) : new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function shiftDay(key, delta) {
+    var a = String(key || dayKey()).split('-'), d = new Date(Number(a[0]), Number(a[1]) - 1, Number(a[2]));
+    d.setDate(d.getDate() + delta);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function loadHistory() {
+    try { var h = JSON.parse(localStorage.getItem(HISTORY_KEY) || '{}'); return h && typeof h === 'object' ? h : {}; }
+    catch (e) { return {}; }
+  }
+  function saveHistory(h) { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(h)); } catch (e) {} }
+  function summarizeStations(p, day) {
+    var st = Array.isArray(p && p.stations) ? p.stations : [];
+    var places = [], seen = {};
+    st.forEach(function (s) {
+      var k = String(s.place || '').split('·')[0].trim() || (s.map || '');
+      if (k && !seen[k]) { seen[k] = 1; places.push(k); }
+    });
+    var times = st.map(function (s) { return String(s.time || ''); }).filter(Boolean).sort();
+    var doings = st.map(function (s) { return String(s.doing || ''); }).filter(Boolean);
+    var summary;
+    if (!st.length) {
+      summary = day + ' 没有留下日程记录。';
+    } else {
+      summary = day + '，' + (p.name || '他') + '共 ' + st.length + ' 站，' +
+        (times.length ? times[0] + ' 出门，' + times[times.length - 1] + ' 收尾；' : '') +
+        '到过 ' + (places.length ? places.slice(0, 4).join('、') + (places.length > 4 ? ' 等 ' + places.length + ' 处' : '。') : '若干熟悉的地方。') +
+        (doings.length ? '这一天主要在：' + doings.slice(0, 2).join('；') + '。' : '');
+    }
+    return {
+      id: p.id, name: p.name || '', avatar: p.avatar || '', day: day,
+      summary: summary, places: places.slice(0, 8),
+      span: times.length ? times[0] + '—' + times[times.length - 1] : '',
+      count: st.length, archivedAt: Date.now()
+    };
+  }
+  function archiveProfilesTo(day) {
+    if (!day) return 0;
+    var h = loadHistory(), list = h[day] || [], added = 0;
+    Object.keys(state.profiles).forEach(function (id) {
+      var p = state.profiles[id];
+      if (!p || p.source === 'group' || !(Array.isArray(p.stations) && p.stations.length)) return;
+      for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return;
+      list.push(summarizeStations(p, day)); added++;
+    });
+    if (added) {
+      h[day] = list;
+      // 只保留最近 120 天，避免 localStorage 无限增长
+      var keys = Object.keys(h).sort().reverse();
+      if (keys.length > 120) keys.slice(120).forEach(function (k) { delete h[k]; });
+      saveHistory(h);
+    }
+    return added;
+  }
+  function archiveYesterdayIfNeeded() {
+    var today = dayKey(), h = loadHistory(), added = 0, marked = false;
+    Object.keys(state.profiles).forEach(function (id) {
+      var p = state.profiles[id];
+      if (!p || p.source === 'group' || !p.day || p.day >= today ||
+          !(Array.isArray(p.stations) && p.stations.length)) return;
+      var day = p.day, list = h[day] || [], found = false;
+      for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === id) { found = true; break; }
+      if (!found) { list.push(summarizeStations(p, day)); h[day] = list; added++; }
+      p.day = today; marked = true; // 只标记，本站时间线保留为「昨天」的回顾
+    });
+    if (added) {
+      var keys = Object.keys(h).sort().reverse();
+      if (keys.length > 120) keys.slice(120).forEach(function (k) { delete h[k]; });
+      saveHistory(h);
+    }
+    if (marked) save();
+    return added;
   }
   function seedFrom(s) {
     var h = 2166136261; s = String(s || '');
@@ -361,6 +443,11 @@
         if (p.name !== s.name || personaChanged || p.avatar !== (s.avatar || '')) {
           p.name = s.name; p.persona = s.persona || ''; p.avatar = s.avatar || ''; touched = true;
         }
+        // 老数据没有 day：按上次推演日期补记，明天打开时才会归档到正确的一天
+        if (!p.day) {
+          p.day = p.updatedAt ? dayKey(p.updatedAt) : dayKey();
+          touched = true;
+        }
       }
       // 人设 / 生活习性变了，或旧版统一模板生成的日程，都要重推，避免所有人雷同
       if (s.source !== 'group' && (
@@ -368,7 +455,7 @@
           ((p.gen || 0) < SCHEMA && p.source !== 'ai') ||
           (personaChanged && p.source === 'offline')
         )) {
-        p.stations = offlineGenerate(p); p.updatedAt = Date.now(); p.source = 'offline'; p.gen = SCHEMA; touched = true;
+        p.stations = offlineGenerate(p); p.updatedAt = Date.now(); p.source = 'offline'; p.gen = SCHEMA; p.day = dayKey(); touched = true;
       }
     });
     var ids = srcs.map(function (s) { return s.id; });
@@ -384,7 +471,10 @@
   function isGroupMember() { return !!(state.group && state.activeId !== state.group.id); }
   function viewStations() {
     var p = current(); if (!p) return [];
-    var st = Array.isArray(p.stations) ? p.stations.slice() : [];
+    var now = nowHM();
+    var st = (Array.isArray(p.stations) ? p.stations : []).filter(function (s) {
+      return !!s && String(s.time || '') <= now; // v2.9.49：未来站点不显示
+    });
     if (!isGroupAll()) st.reverse(); // 群成员 + 私聊（我 / 聊天角色）：统一倒序
     state.viewStations = st;
     return st;
@@ -400,7 +490,7 @@
     if (!p) return null;
     var st = Array.isArray(p.stations) ? p.stations : [], now = nowHM(), idx = -1;
     st.forEach(function (s, i) { if (String(s.time) <= now) idx = i; });
-    if (idx < 0) idx = 0;
+    if (idx < 0) return null; // 还没到今天的第一站：不展示未来站点
     return st[idx] || null;
   }
 
@@ -813,6 +903,7 @@
       '  </div>' +
       '  <div class="ls-menu" id="lsMenu">' +
       (state.group ? '' : '    <button type="button" data-act="toggle-me">' + EYE_ON + '<span>' + (state.showMe ? '隐藏「我」的头像' : '显示「我」的头像') + '</span></button>') +
+      '    <button type="button" data-act="history">▤ 历史日程</button>' +
       '    <button type="button" data-act="rededuce">↻ ' + (isGroupAll() ? '重新推演全员' : '重新推演') + '</button>' +
       '    <button type="button" data-act="close">✕ 关闭日程</button>' +
       '  </div>' +
@@ -921,6 +1012,24 @@
         '<div class="ls-map-hint">头像按所在城市分布 · 连线为直线距离</div>' +
         '</div>';
 
+      /* v2.9.49：全员同地区时改回小城区图，头像按黄金角分散排布，不再堆在一点 */
+      var cityKeys = {};
+      spots.forEach(function (sp) { cityKeys[sp.city.real || sp.city.label || '未标注'] = 1; });
+      var sameCity = Object.keys(cityKeys).length <= 1;
+      state._sameCity = sameCity;
+      if (sameCity && spots.length) {
+        regionMap = mapOpen + spots.map(function (sp, si) {
+          var ang = si * 2.39996, rad = 22 + (si % 3) * 12;
+          var px = Math.max(12, Math.min(88, 50 + Math.cos(ang) * rad * 1.35));
+          var py = Math.max(14, Math.min(86, 50 + Math.sin(ang) * rad));
+          sp.x = px; sp.y = py; // 详情距离计算用得到
+          var av = sp.mp && sp.mp.avatar ? sp.mp.avatar : sp.m.avatar;
+          return '<div class="ls-group-pin' + (si === state.selected ? ' on' : '') + '" data-i="' + sp.i + '" style="left:' + px + '%;top:' + py + '%;">' +
+            '<div class="ls-group-pin-av' + (av ? '' : ' noimg') + '" style="' + avatarStyle(av, sp.m.name) + '">' + (av ? '' : avatarText(sp.m.name)) + '</div>' +
+            '<div class="ls-group-pin-name">' + esc(sp.m.name) + '</div></div>';
+        }).join('') + mapClose;
+      }
+
       var rows = spots.map(function (sp) {
         var st = sp.st || {};
         return '<div class="ls-group-row' + (sp.i === state.selected ? ' on' : '') + '" data-i="' + sp.i + '">' +
@@ -938,7 +1047,7 @@
         regionMap +
         '</div>' +
         '<div class="ls-scroll" id="lsScroll">' +
-        '  <div class="ls-section-head"><h2>群成员此刻</h2><span>' + members.length + ' 人 · 跨 ' + Object.keys(cityCount).length + ' 座城市</span></div>' +
+        '  <div class="ls-section-head"><h2>群成员此刻</h2><span>' + members.length + ' 人 · ' + (sameCity ? '同在' + esc(spots[0] && spots[0].city.label || '同一地区') : '跨 ' + Object.keys(cityCount).length + ' 座城市') + '</span></div>' +
         '  <div class="ls-timeline ls-group-timeline">' + rows + '</div>' +
         '</div>' +
         '<div class="ls-footer"><span class="ls-footer-note">上次推演 ' + esc(ago(state.profiles[members[0] && members[0].id] ? state.profiles[members[0].id].updatedAt : 0)) + ' · 共 ' + members.length + ' 人</span>' +
@@ -979,8 +1088,9 @@
       mapClose +
       '</div>' +
       '<div class="ls-scroll" id="lsScroll">' +
-      '  <div class="ls-section-head"><h2>' + (isGroupMember() ? '全天日程 · 倒序' : '全天日程') + '</h2><span>' + stations.length + ' 站 · ' + (stations[0] ? stations[0].time : '--:--') + '—' + (stations[stations.length - 1] ? stations[stations.length - 1].time : '--:--') + '</span></div>' +
+      '  <div class="ls-section-head"><h2>' + (isGroupMember() ? '已过日程 · 倒序' : '已过日程') + '</h2><span>' + stations.length + ' 站' + (rawStations.length > stations.length ? ' · ' + (rawStations.length - stations.length) + ' 站未到时间' : '') + '</span></div>' +
       '  <div class="ls-timeline">' +
+      (stations.length ? '' : '<div class="ls-empty-time">现在 ' + esc(nowHM()) + '，今天还没有到时间的日程。<br>已生成的站点会在到点后自动出现在这里。</div>') +
       stations.map(function (s, i) {
         var isNow = i === currentIdx;
         return '<div class="ls-row' + (i === state.selected ? ' on' : '') + '" data-i="' + i + '">' +
@@ -1025,6 +1135,7 @@
           menu.classList.remove('show');
           var act = b.getAttribute('data-act');
           if (act === 'toggle-me') toggleMe();
+          else if (act === 'history') openHistory();
           else if (act === 'rededuce') rededuce();
           else if (act === 'close') close();
         };
@@ -1144,7 +1255,7 @@
     state.selected = i;
     var dlg = state.panel.querySelector('#lsDialog');
     var now = nowHM();
-    var isNow = String(s.time) <= now && (i === view.length - 1 || String(view[i + 1].time) > now);
+    var isNow = i === 0 && String(s.time) <= now; // 倒序视图：第一条即最近已过站点
     dlg.innerHTML =
       '<div class="ls-dlg-head">' +
       '  <div class="ls-dlg-av' + (p.avatar ? '' : ' noimg') + '" style="' + avatarStyle(p.avatar, p.name) + '">' + (p.avatar ? '' : avatarText(p.name)) + '</div>' +
@@ -1204,6 +1315,37 @@
       toast('已切换到 ' + m.name + ' 的日程（倒序）');
     };
   }
+  function openHistory() {
+    var dlg = state.panel && state.panel.querySelector('#lsDialog');
+    if (!dlg) return;
+    // 打开历史前，先把昨天/更早仍未归档的日程补存一次
+    archiveYesterdayIfNeeded();
+    var h = loadHistory(), days = Object.keys(h).filter(function (k) {
+      return Array.isArray(h[k]) && h[k].length;
+    }).sort().reverse();
+    var body = days.length ? days.map(function (day) {
+      var items = h[day].map(function (r) {
+        var av = r.avatar || fallbackAvatar(r.name || '他');
+        return '<div class="ls-hist-item">' +
+          '<span class="ls-hist-av' + (r.avatar ? '' : ' noimg') + '" style="' + avatarStyle(r.avatar, r.name) + '">' + (r.avatar ? '' : avatarText(r.name || '他')) + '</span>' +
+          '<div class="ls-hist-body"><b>' + esc(r.name || '他') + '</b>' +
+          '<span class="ls-hist-span">' + esc(r.span || '') + ' · ' + r.count + ' 站</span>' +
+          '<p>' + esc(r.summary || '') + '</p>' +
+          (r.places && r.places.length ? '<div class="ls-hist-places">' + r.places.map(function (pl) { return '<em>' + esc(pl) + '</em>'; }).join('') + '</div>' : '') +
+          '</div></div>';
+      }).join('');
+      return '<section class="ls-hist-day"><h3>' + esc(day) + (day === shiftDay(dayKey(), -1) ? '<span>昨天</span>' : (day === dayKey() ? '<span>今天</span>' : '')) + '</h3>' + items + '</section>';
+    }).join('') : '<div class="ls-hist-empty">还没有归档记录。<br>明早打开日程后，昨天的安排会自动总结存到这里。</div>';
+    dlg.innerHTML =
+      '<div class="ls-dlg-head"><div class="ls-dlg-name">历史日程</div>' +
+      '  <button type="button" class="ls-dlg-close" id="lsHistClose" aria-label="关闭">×</button></div>' +
+      '<div class="ls-hist-note">每天首次打开时自动把前一天的日程总结归档，按日期倒序保存；点开右上角「⋯」可随时查看。</div>' +
+      '<div class="ls-hist-list">' + body + '</div>';
+    var dim = state.panel.querySelector('#lsDim');
+    if (dim) dim.classList.add('show');
+    var x = dlg.querySelector('#lsHistClose');
+    if (x) x.onclick = closeDetail;
+  }
   function closeDetail() {
     var m = state.panel && state.panel.querySelector('#lsDim');
     if (m) m.classList.remove('show');
@@ -1224,7 +1366,7 @@
       var tp = targets[k];
       var stations = await aiGenerate(tp);
       if (!stations) { stations = offlineGenerate(tp, 'redo_' + Date.now()); source = 'offline'; }
-      tp.stations = stations; tp.updatedAt = Date.now(); tp.source = source; tp.gen = SCHEMA;
+      tp.stations = stations; tp.updatedAt = Date.now(); tp.source = source; tp.gen = SCHEMA; tp.day = dayKey();
     }
     state.selected = 0; save();
     state.busy = false;
@@ -1249,6 +1391,7 @@
     state.group = null;
     state.activeId = '';
     ensureProfiles(sources());
+    archiveYesterdayIfNeeded();
     close();
     var panel = document.createElement('div');
     panel.id = 'life-schedule-panel';
