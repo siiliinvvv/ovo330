@@ -1,11 +1,14 @@
 /* ==================================================================
- * life-schedule.js —— 角色「日程 SCHEDULE」界面（v2.9.42）
+ * life-schedule.js —— 角色「日程 SCHEDULE」界面（v2.9.43）
  *
  * 参考图复刻：顶栏（家/日程/...）· CITY 灰白手绘地图 + 命名点位 + 头像图钉
  *   · 「全天日程 N 站 · 08:00—22:40」时间轴（含「此刻」标签）
  *   · 点位/时间轴点击 → 详情弹窗：在做什么 / 没说出口的 / 关闭 / 重新推演
  *
- * 头像行（v2.9.42）：第 1 个 = 我（user），可显示/隐藏；第 2 个 = 当前聊天角色。
+ * 头像行（v2.9.43）：
+ *   · 群聊：第 1 个 =「群·全员」（所有人此刻的地理位置 + 各自此刻在做什么/想什么），
+ *            从第 2 个起 = 群内每个 char 的地图 + 日程时间线（时间线倒序 22:40→08:00）
+ *   · 单聊：第 1 个 = 我（可显示/隐藏），第 2 个 = 当前聊天角色（时间线正序）
  *   · 「日程 SCHEDULE」标题行已移除（顶栏已有「日程」）
  *   · 地图支持 +/- 按钮、滚轮、双指捏合缩放，放大后可拖动平移
  *
@@ -18,11 +21,11 @@
 
   var KEY = 'ovo330_life_schedule_v1';
   var SHOW_ME_KEY = 'ovo330_ls_show_me';
-  var VERSION = '20261217b';
+  var VERSION = '20261217c';
   var state = {
     panel: null, activeId: '', profiles: {}, selected: 0, busy: false,
-    showMe: true, chat: null, menuOpen: false,
-    zoom: 1, panX: 0, panY: 0, _setZoom: null, _applyZoom: null
+    showMe: true, chat: null, group: null, menuOpen: false,
+    zoom: 1, panX: 0, panY: 0, _setZoom: null, _applyZoom: null, viewStations: []
   };
 
   /* ---------- 工具 ---------- */
@@ -94,26 +97,60 @@
     if (img) avatar = img.getAttribute('src') || '';
     return { id: 'ls_char:' + name, name: name, avatar: avatar, persona: '', source: 'chat' };
   }
-  async function resolveChatInfo() {
+  function memberName(m) {
+    return String((m && (m.name || m.originalName || m.groupNickname)) || '').trim() || '群成员';
+  }
+  async function resolveContext() {
     var base = chatInfoSync();
+    var chat = null, group = null;
     try {
       if (window.db && window.db.chats) {
         var rows = await window.db.chats.toArray();
         var f = rows.find(function (c) { return c.name === base.name; });
         if (f) {
-          base.avatar = (f.settings && (f.settings.aiAvatar || f.settings.avatar)) ||
-            f.avatar || f.avatarUrl || f.avatarImage || base.avatar || '';
-          base.persona = (f.settings && f.settings.aiPersona) || f.persona || f.description || '';
+          if (f.isGroup) {
+            var members = (Array.isArray(f.members) ? f.members : []).map(function (m, i) {
+              if (!m) return null;
+              return {
+                id: 'ls_gm:' + String(f.id) + ':' + (m.id != null ? m.id : i),
+                name: memberName(m),
+                avatar: m.avatar || '',
+                persona: m.persona || '',
+                source: 'group-member'
+              };
+            }).filter(Boolean);
+            group = {
+              id: 'ls_group:' + String(f.id),
+              name: f.name || base.name || '群聊',
+              avatar: (f.settings && (f.settings.groupAvatar || f.settings.avatar)) || f.avatar || '',
+              members: members,
+              source: 'group'
+            };
+          } else {
+            chat = {
+              id: 'ls_char:' + String(f.id),
+              name: f.name || base.name,
+              avatar: (f.settings && (f.settings.aiAvatar || f.settings.avatar)) ||
+                f.avatar || f.avatarUrl || f.avatarImage || base.avatar || '',
+              persona: (f.settings && f.settings.aiPersona) || f.persona || f.description || ''
+            };
+          }
         }
       }
     } catch (e) { /* ignore */ }
-    return base;
+    if (!group && !chat) chat = base;
+    return { chat: chat, group: group, name: base.name };
   }
   function sources() {
-    var arr = [];
-    if (state.showMe) arr.push(meInfo());
-    if (state.chat) arr.push(state.chat);
-    return arr.length ? arr : [meInfo()];
+    if (state.group) {
+      var arr = [{ id: state.group.id, name: state.group.name + ' · 全员', avatar: state.group.avatar, persona: '', source: 'group' }];
+      state.group.members.forEach(function (m) { arr.push(m); });
+      return arr;
+    }
+    var a = [];
+    if (state.showMe) a.push(meInfo());
+    if (state.chat) a.push(state.chat);
+    return a.length ? a : [meInfo()];
   }
   function ensureProfiles(srcs) {
     var raw = load();
@@ -129,19 +166,42 @@
           p.name = s.name; p.persona = s.persona || ''; p.avatar = s.avatar || ''; touched = true;
         }
       }
-      if (!p.stations || !p.stations.length) {
+      if (s.source !== 'group' && (!p.stations || !p.stations.length)) {
         p.stations = offlineGenerate(p); p.updatedAt = Date.now(); p.source = 'offline'; touched = true;
       }
     });
     var ids = srcs.map(function (s) { return s.id; });
     if (!state.activeId || ids.indexOf(state.activeId) < 0) {
-      // 默认选中当前聊天角色；没有则选我
-      state.activeId = state.chat ? state.chat.id : ids[0];
+      // 群聊默认选中「群·全员」；单聊默认选中当前聊天角色，没有则选我
+      state.activeId = state.group ? state.group.id : (state.chat ? state.chat.id : ids[0]);
       touched = true;
     }
     if (touched) save();
   }
   function current() { return state.profiles[state.activeId] || null; }
+  function isGroupAll() { return !!(state.group && state.activeId === state.group.id); }
+  function isGroupMember() { return !!(state.group && state.activeId !== state.group.id); }
+  function viewStations() {
+    var p = current(); if (!p) return [];
+    var st = Array.isArray(p.stations) ? p.stations.slice() : [];
+    if (isGroupMember()) st.reverse(); // 群聊单个 char：时间线倒序
+    state.viewStations = st;
+    return st;
+  }
+  function nowViewIndex(view, raw) {
+    var now = nowHM(), ri = -1;
+    (raw || []).forEach(function (s, i) { if (String(s.time) <= now) ri = i; });
+    if (ri < 0) ri = 0;
+    var target = (raw || [])[ri], vi = target ? view.indexOf(target) : 0;
+    return vi < 0 ? 0 : vi;
+  }
+  function currentStation(p) {
+    if (!p) return null;
+    var st = Array.isArray(p.stations) ? p.stations : [], now = nowHM(), idx = -1;
+    st.forEach(function (s, i) { if (String(s.time) <= now) idx = i; });
+    if (idx < 0) idx = 0;
+    return st[idx] || null;
+  }
 
   /* ---------- 离线推演引擎 ---------- */
   var PLACE_SETS = [
@@ -409,36 +469,115 @@
 
   function render() {
     if (!state.panel) return;
-    var p = current();
-    if (!p) return;
     var shell = state.panel.querySelector('.ls-shell');
     if (!shell) return;
-    var stations = Array.isArray(p.stations) ? p.stations : [];
-    var updated = ago(p.updatedAt);
-    var now = nowHM();
-    var currentIdx = -1;
-    stations.forEach(function (s, i) { if (String(s.time) <= now) currentIdx = i; });
-    if (currentIdx < 0 && stations.length) currentIdx = 0;
-
-    /* 头像行：我（可隐藏） + 当前聊天角色 */
     var srcs = sources();
+    var p = current();
+    if (!p) return;
+
+    /* 头像行：群聊=「群·全员」+ 每位成员；单聊=我（可隐藏）+ 当前聊天角色 */
     var charsHtml = srcs.map(function (s) {
       var q = state.profiles[s.id] || s;
       var isMe = s.id === 'ls_me';
-      return '<button type="button" class="ls-char' + (s.id === state.activeId ? ' on' : '') + (isMe ? ' is-me' : '') + '" data-id="' + esc(s.id) + '" title="' + esc(q.name) + '">' +
+      var isAll = s.source === 'group';
+      return '<button type="button" class="ls-char' + (s.id === state.activeId ? ' on' : '') + (isMe ? ' is-me' : '') + (isAll ? ' is-all' : '') + '" data-id="' + esc(s.id) + '" title="' + esc(q.name) + '">' +
         '<span class="ls-char-av' + (q.avatar ? '' : ' noimg') + '" style="' + avatarStyle(q.avatar, q.name) + '">' + (q.avatar ? '' : avatarText(q.name)) + '</span>' +
-        '<span class="ls-char-name">' + (isMe ? '我 · ' : '') + esc(q.name) + '</span></button>';
+        '<span class="ls-char-name">' + (isAll ? '全员 · ' : (isMe ? '我 · ' : '')) + esc(isAll ? (state.group ? state.group.name : q.name) : q.name) + '</span></button>';
     }).join('');
-    charsHtml += '<button type="button" class="ls-me-toggle" id="lsMeToggle" title="' + (state.showMe ? '隐藏我的头像' : '显示我的头像') + '">' +
-      (state.showMe ? EYE_ON : EYE_OFF) + '<span>' + (state.showMe ? '隐藏我' : '显示我') + '</span></button>';
+    if (!state.group) {
+      charsHtml += '<button type="button" class="ls-me-toggle" id="lsMeToggle" title="' + (state.showMe ? '隐藏我的头像' : '显示我的头像') + '">' +
+        (state.showMe ? EYE_ON : EYE_OFF) + '<span>' + (state.showMe ? '隐藏我' : '显示我') + '</span></button>';
+    }
 
-    /* 地图点位：取不同 map 标签，最多 6 个 */
+    var headTitle = state.group
+      ? (isGroupAll() ? '群·生活地图' : '群·' + (current() ? current().name : '成员'))
+      : '日程';
+    var headHtml =
+      '<div class="ls-topbar">' +
+      '  <button type="button" class="ls-top-btn" id="lsHome" title="返回"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z"/></svg></button>' +
+      '  <span class="ls-top-title">' + esc(headTitle) + '</span>' +
+      '  <button type="button" class="ls-top-btn" id="lsMore" title="更多">···</button>' +
+      '  <div class="ls-menu" id="lsMenu">' +
+      (state.group ? '' : '    <button type="button" data-act="toggle-me">' + EYE_ON + '<span>' + (state.showMe ? '隐藏「我」的头像' : '显示「我」的头像') + '</span></button>') +
+      '    <button type="button" data-act="rededuce">↻ ' + (isGroupAll() ? '重新推演全员' : '重新推演') + '</button>' +
+      '    <button type="button" data-act="close">✕ 关闭日程</button>' +
+      '  </div>' +
+      '</div>';
+
+    var zoomHtml =
+      '    <div class="ls-map-chip">CITY · ' + (isGroupAll() ? '全员此刻' : '全天') + '</div>' +
+      '    <div class="ls-compass"><b>N</b><span>↑</span></div>' +
+      '    <div class="ls-zoom">' +
+      '      <button type="button" id="lsZoomIn" title="放大">＋</button>' +
+      '      <span id="lsZoomVal">' + Math.round(state.zoom * 100) + '%</span>' +
+      '      <button type="button" id="lsZoomOut" title="缩小">－</button>' +
+      '      <button type="button" id="lsZoomReset" title="重置">⟲</button>' +
+      '    </div>' +
+      '    <div class="ls-map-hint">点节点看详情 · 双指缩放</div>';
+
+    var mapOpen = '<div class="ls-map" id="lsMap"><div class="ls-map-stage" id="lsMapStage" style="transform:translate(' + state.panX + 'px,' + state.panY + 'px) scale(' + state.zoom + ')">' +
+      '<div class="ls-map-grid"></div>' +
+      '<div class="ls-map-block" style="left:6%;top:14%;width:32%;height:24%"></div>' +
+      '<div class="ls-map-block" style="left:56%;top:8%;width:36%;height:28%"></div>' +
+      '<div class="ls-map-block" style="left:14%;top:60%;width:30%;height:30%"></div>' +
+      '<div class="ls-map-block" style="left:60%;top:62%;width:32%;height:28%"></div>' +
+      '<div class="ls-road h"></div><div class="ls-road v"></div>';
+    var mapClose = '</div>' + zoomHtml + '</div>';
+
+    if (isGroupAll()) {
+      /* ===== 群·全员视图：地图显示所有人此刻位置，时间线显示各自此刻在做什么/想什么 ===== */
+      // 顶栏标题在 render 前已生成，群成员视图改为「群·成员名」，这里对全员保持原样
+      var members = state.group.members;
+      var spots = members.map(function (m, i) {
+        var mp = state.profiles[m.id], st = currentStation(mp);
+        var x = st && st.x != null ? st.x : 12 + (i * 17) % 76;
+        var y = st && st.y != null ? st.y : 22 + (i * 23) % 60;
+        return { m: m, mp: mp, st: st, x: x, y: y, i: i };
+      });
+      var avatarPins = spots.map(function (sp) {
+        var av = sp.mp && sp.mp.avatar ? sp.mp.avatar : sp.m.avatar;
+        return '<div class="ls-group-pin' + (sp.i === state.selected ? ' on' : '') + '" data-i="' + sp.i + '" style="left:' + sp.x + '%;top:' + sp.y + '%;">' +
+          '<div class="ls-group-pin-av' + (av ? '' : ' noimg') + '" style="' + avatarStyle(av, sp.m.name) + '">' + (av ? '' : avatarText(sp.m.name)) + '</div>' +
+          '<div class="ls-group-pin-name">' + esc(sp.m.name) + '</div></div>';
+      }).join('');
+
+      var rows = spots.map(function (sp) {
+        var st = sp.st || {};
+        return '<div class="ls-group-row' + (sp.i === state.selected ? ' on' : '') + '" data-i="' + sp.i + '">' +
+          '<span class="ls-group-row-av' + ((sp.mp && sp.mp.avatar) || sp.m.avatar ? '' : ' noimg') + '" style="' + avatarStyle((sp.mp && sp.mp.avatar) || sp.m.avatar, sp.m.name) + '">' + (((sp.mp && sp.mp.avatar) || sp.m.avatar) ? '' : avatarText(sp.m.name)) + '</span>' +
+          '<span class="ls-group-row-body"><span class="ls-group-row-head"><b>' + esc(sp.m.name) + '</b><em>' + esc(st.time || '') + ' · ' + esc(st.place || '') + '</em></span>' +
+          '<span class="ls-group-row-doing">' + esc(st.doing || '暂无推演') + '</span>' +
+          '<span class="ls-group-row-thought">' + esc(st.thought || '') + '</span></span></div>';
+      }).join('');
+
+      shell.innerHTML = headHtml +
+        '<div class="ls-scroll" id="lsScroll">' +
+        '  <div class="ls-chars">' + charsHtml + '</div>' +
+        mapOpen + avatarPins + mapClose +
+        '  <div class="ls-section-head"><h2>群成员此刻</h2><span>' + members.length + ' 人 · 各自在做什么 / 想什么</span></div>' +
+        '  <div class="ls-timeline ls-group-timeline">' + rows + '</div>' +
+        '</div>' +
+        '<div class="ls-footer"><span class="ls-footer-note">上次推演 ' + esc(ago(state.profiles[members[0] && members[0].id] ? state.profiles[members[0].id].updatedAt : 0)) + ' · 共 ' + members.length + ' 人</span>' +
+        '  <button type="button" class="ls-rededuce" id="lsRededuce">' + (state.busy ? '推演中…' : '↻ 重新推演全员') + '</button></div>' +
+        '<div class="ls-dim" id="lsDim"><div class="ls-dialog" id="lsDialog"></div></div>' +
+        '<div class="ls-toast"></div>';
+      bindUi();
+      return;
+    }
+
+    /* ===== 单人视图（单聊角色 / 群内某个 char，群内时间线倒序） ===== */
+    var stations = viewStations();
+    var rawStations = Array.isArray(p.stations) ? p.stations : [];
+    var updated = ago(p.updatedAt);
+    var currentIdx = nowViewIndex(stations, rawStations);
+    if (currentIdx < 0 && stations.length) currentIdx = 0;
+
     var seen = {}, pins = [];
     stations.forEach(function (s, i) {
       var label = s.map || (s.place || '').split('·')[0] || '地点';
-      if (seen[label]) { seen[label].last = i; return; }
-      var pin = { label: label, sub: s.time + ' · ' + (s.doing || '').slice(0, 7), i: i, x: s.x, y: s.y, last: i };
-      seen[label] = pin; pins.push(pin);
+      if (seen[label]) return;
+      seen[label] = 1;
+      pins.push({ label: label, sub: s.time + ' · ' + (s.doing || '').slice(0, 7), i: i, x: s.x, y: s.y });
     });
     pins = pins.slice(0, 6);
     var pinsHtml = pins.map(function (pin) {
@@ -448,41 +587,13 @@
     }).join('');
     var cur = stations[state.selected] || stations[0] || { x: 12, y: 74 };
 
-    shell.innerHTML =
-      '<div class="ls-topbar">' +
-      '  <button type="button" class="ls-top-btn" id="lsHome" title="返回"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z"/></svg></button>' +
-      '  <span class="ls-top-title">日程</span>' +
-      '  <button type="button" class="ls-top-btn" id="lsMore" title="更多">···</button>' +
-      '  <div class="ls-menu" id="lsMenu">' +
-      '    <button type="button" data-act="toggle-me">' + EYE_ON + '<span>' + (state.showMe ? '隐藏「我」的头像' : '显示「我」的头像') + '</span></button>' +
-      '    <button type="button" data-act="rededuce">↻ 重新推演</button>' +
-      '    <button type="button" data-act="close">✕ 关闭日程</button>' +
-      '  </div>' +
-      '</div>' +
+    shell.innerHTML = headHtml +
       '<div class="ls-scroll" id="lsScroll">' +
       '  <div class="ls-chars">' + charsHtml + '</div>' +
-      '  <div class="ls-map" id="lsMap">' +
-      '    <div class="ls-map-stage" id="lsMapStage" style="transform:translate(' + state.panX + 'px,' + state.panY + 'px) scale(' + state.zoom + ')">' +
-      '      <div class="ls-map-grid"></div>' +
-      '      <div class="ls-map-block" style="left:6%;top:14%;width:32%;height:24%"></div>' +
-      '      <div class="ls-map-block" style="left:56%;top:8%;width:36%;height:28%"></div>' +
-      '      <div class="ls-map-block" style="left:14%;top:60%;width:30%;height:30%"></div>' +
-      '      <div class="ls-map-block" style="left:60%;top:62%;width:32%;height:28%"></div>' +
-      '      <div class="ls-road h"></div><div class="ls-road v"></div>' +
-      pinsHtml +
+      mapOpen + pinsHtml +
       '      <div class="ls-me-pin' + (p.avatar ? '' : ' noimg') + '" id="lsMePin" style="left:' + cur.x + '%;top:' + cur.y + '%;' + avatarStyle(p.avatar, p.name) + '" title="' + esc(p.name) + '">' + (p.avatar ? '' : avatarText(p.name)) + '</div>' +
-      '    </div>' +
-      '    <div class="ls-map-chip">CITY · 全天</div>' +
-      '    <div class="ls-compass"><b>N</b><span>↑</span></div>' +
-      '    <div class="ls-zoom">' +
-      '      <button type="button" id="lsZoomIn" title="放大">＋</button>' +
-      '      <span id="lsZoomVal">' + Math.round(state.zoom * 100) + '%</span>' +
-      '      <button type="button" id="lsZoomOut" title="缩小">－</button>' +
-      '      <button type="button" id="lsZoomReset" title="重置">⟲</button>' +
-      '    </div>' +
-      '    <div class="ls-map-hint">点节点看详情 · 双指缩放</div>' +
-      '  </div>' +
-      '  <div class="ls-section-head"><h2>全天日程</h2><span>' + stations.length + ' 站 · ' + (stations[0] ? stations[0].time : '--:--') + '—' + (stations[stations.length - 1] ? stations[stations.length - 1].time : '--:--') + '</span></div>' +
+      mapClose +
+      '  <div class="ls-section-head"><h2>' + (isGroupMember() ? '全天日程 · 倒序' : '全天日程') + '</h2><span>' + stations.length + ' 站 · ' + (stations[0] ? stations[0].time : '--:--') + '—' + (stations[stations.length - 1] ? stations[stations.length - 1].time : '--:--') + '</span></div>' +
       '  <div class="ls-timeline">' +
       stations.map(function (s, i) {
         var isNow = i === currentIdx;
@@ -547,6 +658,13 @@
         var i = Number(el.getAttribute('data-i'));
         if (!isNaN(i)) { state.selected = i; openDetail(i); renderSelectionOnly(); }
         else openDetail(state.selected);
+      };
+    });
+    /* 群·全员：点头像图钉/成员行 → 详情弹窗展示该成员此刻在做什么/想什么 */
+    panel.querySelectorAll('.ls-group-pin, .ls-group-row').forEach(function (el) {
+      el.onclick = function () {
+        var i = Number(el.getAttribute('data-i'));
+        if (!isNaN(i)) { state.selected = i; openGroupMemberDetail(i); renderSelectionOnly(); }
       };
     });
     var rd = panel.querySelector('#lsRededuce');
@@ -618,7 +736,7 @@
 
   function renderSelectionOnly() {
     var panel = state.panel; if (!panel) return;
-    panel.querySelectorAll('.ls-pin, .ls-row').forEach(function (el) {
+    panel.querySelectorAll('.ls-pin, .ls-row, .ls-group-pin, .ls-group-row').forEach(function (el) {
       el.classList.toggle('on', Number(el.getAttribute('data-i')) === state.selected);
     });
   }
@@ -635,11 +753,12 @@
 
   function openDetail(i) {
     var p = current(); if (!p) return;
-    var s = (p.stations || [])[i]; if (!s) return;
+    var view = state.viewStations && state.viewStations.length ? state.viewStations : (p.stations || []);
+    var s = view[i]; if (!s) return;
     state.selected = i;
     var dlg = state.panel.querySelector('#lsDialog');
     var now = nowHM();
-    var isNow = String(s.time) <= now && (i === (p.stations || []).length - 1 || String(p.stations[i + 1].time) > now);
+    var isNow = String(s.time) <= now && (i === view.length - 1 || String(view[i + 1].time) > now);
     dlg.innerHTML =
       '<div class="ls-dlg-head">' +
       '  <div class="ls-dlg-av' + (p.avatar ? '' : ' noimg') + '" style="' + avatarStyle(p.avatar, p.name) + '">' + (p.avatar ? '' : avatarText(p.name)) + '</div>' +
@@ -659,6 +778,34 @@
     dlg.querySelector('#lsDlgCancel').onclick = closeDetail;
     dlg.querySelector('#lsDlgRedo').onclick = function () { closeDetail(); rededuce(); };
   }
+  function openGroupMemberDetail(i) {
+    if (!state.group) return;
+    var m = state.group.members[i]; if (!m) return;
+    var mp = state.profiles[m.id], s = currentStation(mp);
+    var av = (mp && mp.avatar) || m.avatar;
+    var dlg = state.panel.querySelector('#lsDialog');
+    dlg.innerHTML =
+      '<div class="ls-dlg-head">' +
+      '  <div class="ls-dlg-av' + (av ? '' : ' noimg') + '" style="' + avatarStyle(av, m.name) + '">' + (av ? '' : avatarText(m.name)) + '</div>' +
+      '  <div class="ls-dlg-name">' + esc(m.name) + '<span class="ls-now-tag">此刻</span></div>' +
+      '  <button type="button" class="ls-dlg-close" id="lsDlgClose" aria-label="关闭">×</button>' +
+      '</div>' +
+      '<div class="ls-dlg-place">' + esc((s && s.place) || '暂无推演') + ' · ' + esc((s && s.time) || nowHM()) + '</div>' +
+      '<div class="ls-dlg-label">此刻在做什么</div>' +
+      '<div class="ls-dlg-doing">' + esc((s && s.doing) || '暂时没有推演结果，点「重新推演全员」试试。') + '</div>' +
+      '<div class="ls-dlg-label">没说出口的</div>' +
+      '<blockquote class="ls-dlg-quote">' + esc((s && s.thought) || '……') + '</blockquote>' +
+      '<div class="ls-dlg-note">群聊「' + esc(state.group.name) + '」内依据 ' + esc(m.name) + ' 的人设与世界书推演，独立保存，不写进聊天记录。</div>' +
+      '<div class="ls-dlg-actions"><button type="button" class="ghost" id="lsDlgCancel">关闭</button>' +
+      '  <button type="button" class="primary" id="lsDlgSingle">看 TA 的日程</button></div>';
+    state.panel.querySelector('#lsDim').classList.add('show');
+    dlg.querySelector('#lsDlgClose').onclick = closeDetail;
+    dlg.querySelector('#lsDlgCancel').onclick = closeDetail;
+    dlg.querySelector('#lsDlgSingle').onclick = function () {
+      closeDetail(); state.activeId = m.id; state.selected = 0; save(); rerenderKeepScroll();
+      toast('已切换到 ' + m.name + ' 的日程（倒序）');
+    };
+  }
   function closeDetail() {
     var m = state.panel && state.panel.querySelector('#lsDim');
     if (m) m.classList.remove('show');
@@ -670,15 +817,21 @@
     state.busy = true;
     var rd = state.panel && state.panel.querySelector('#lsRededuce');
     if (rd) { rd.textContent = '推演中…'; rd.disabled = true; }
-    toast('正在依据人设与世界书推演…');
-    var stations = await aiGenerate(p);
+    toast(isGroupAll() ? '正在为全员推演各自此刻…' : '正在依据人设与世界书推演…');
+    var targets = isGroupAll() && state.group
+      ? state.group.members.map(function (m) { return state.profiles[m.id]; }).filter(Boolean)
+      : [p];
     var source = 'ai';
-    if (!stations) { stations = offlineGenerate(p, 'redo_' + Date.now()); source = 'offline'; }
-    p.stations = stations; p.updatedAt = Date.now(); p.source = source;
+    for (var k = 0; k < targets.length; k++) {
+      var tp = targets[k];
+      var stations = await aiGenerate(tp);
+      if (!stations) { stations = offlineGenerate(tp, 'redo_' + Date.now()); source = 'offline'; }
+      tp.stations = stations; tp.updatedAt = Date.now(); tp.source = source;
+    }
     state.selected = 0; save();
     state.busy = false;
     rerenderKeepScroll();
-    toast(source === 'ai' ? '日程已重新推演（AI）' : '日程已重新推演（离线）');
+    toast(isGroupAll() ? '全员的此刻已重新推演' : (source === 'ai' ? '日程已重新推演（AI）' : '日程已重新推演（离线）'));
   }
 
   /* ---------- 面板生命周期 ---------- */
@@ -694,6 +847,8 @@
     state.showMe = ls(SHOW_ME_KEY) !== '0';
     state.zoom = 1; state.panX = 0; state.panY = 0; state.menuOpen = false;
     state.chat = chatInfoSync();
+    state.group = null;
+    state.activeId = '';
     ensureProfiles(sources());
     close();
     var panel = document.createElement('div');
@@ -702,22 +857,31 @@
     document.body.appendChild(panel);
     state.panel = panel;
     render();
-    // 异步补全当前聊天角色的头像与人设（单一数据源：db.chats）
-    resolveChatInfo().then(function (ch) {
-      if (!state.panel || !ch) return;
-      var old = state.chat; state.chat = ch;
-      var p = state.profiles[ch.id];
-      if (p && (p.name !== ch.name || p.avatar !== ch.avatar || p.persona !== ch.persona)) {
-        p.name = ch.name; p.avatar = ch.avatar || ''; p.persona = ch.persona || '';
-        save(); rerenderKeepScroll();
-      } else if (old && old.avatar !== ch.avatar) {
-        rerenderKeepScroll();
+    // 异步补全当前聊天上下文（单一数据源：db.chats）：群聊→全员+成员；单聊→当前角色
+    resolveContext().then(function (ctx) {
+      if (!state.panel || !ctx) return;
+      var prevGroup = state.group;
+      state.group = ctx.group;
+      state.chat = ctx.chat || state.chat;
+      if (ctx.group) {
+        // 合并新成员到角色表（含头像/人设），并生成各自日程
+        ensureProfiles(sources());
+        if (!prevGroup || prevGroup.id !== ctx.group.id) {
+          state.activeId = ctx.group.id; state.selected = 0;
+        }
+      } else {
+        var p = state.profiles[state.chat.id];
+        if (p && (p.name !== state.chat.name || p.avatar !== state.chat.avatar || p.persona !== state.chat.persona)) {
+          p.name = state.chat.name; p.avatar = state.chat.avatar || ''; p.persona = state.chat.persona || '';
+        }
       }
+      save(); rerenderKeepScroll();
     });
   }
   function close() {
     if (state.panel) { state.panel.remove(); state.panel = null; }
     state.busy = false; state._setZoom = null; state._applyZoom = null;
+    state.viewStations = [];
   }
 
   /* ---------- 入口：拦截生活地图按钮（capture，先于 life-map.js 的冒泡监听） ---------- */
@@ -729,6 +893,29 @@
       e.preventDefault();
       open();
     }, true);
+    // life-map.js 会在群聊时隐藏入口按钮；本模块支持群聊，需要强制显示（含标题变化后重判）
+    function revealBtn() {
+      try {
+        var btn = document.getElementById('open-life-map-btn');
+        if (btn && btn.style.display === 'none') btn.style.display = '';
+      } catch (err) {}
+    }
+    var btnObserver = null;
+    function watchBtn() {
+      var btn = document.getElementById('open-life-map-btn');
+      if (!btn || !window.MutationObserver) return;
+      if (btnObserver) return;
+      revealBtn();
+      btnObserver = new MutationObserver(function () { revealBtn(); });
+      btnObserver.observe(btn, { attributes: true, attributeFilter: ['style'] });
+    }
+    watchBtn();
+    var t = setInterval(function () {
+      watchBtn();
+      if (document.getElementById('open-life-map-btn')) revealBtn();
+    }, 400);
+    setTimeout(function () { clearInterval(t); }, 20000);
+    document.addEventListener('click', function () { setTimeout(revealBtn, 140); }, true);
   }
 
   window.LifeSchedule = {
