@@ -1,5 +1,5 @@
 /* ==================================================================
- * life-schedule.js —— 角色「日程 SCHEDULE」界面（v2.9.43）
+ * life-schedule.js —— 角色「日程 SCHEDULE」界面（v2.9.44）
  *
  * 参考图复刻：顶栏（家/日程/...）· CITY 灰白手绘地图 + 命名点位 + 头像图钉
  *   · 「全天日程 N 站 · 08:00—22:40」时间轴（含「此刻」标签）
@@ -21,7 +21,7 @@
 
   var KEY = 'ovo330_life_schedule_v1';
   var SHOW_ME_KEY = 'ovo330_ls_show_me';
-  var VERSION = '20261217c';
+  var VERSION = '20261217d';
   var state = {
     panel: null, activeId: '', profiles: {}, selected: 0, busy: false,
     showMe: true, chat: null, group: null, menuOpen: false,
@@ -492,11 +492,21 @@
     var headTitle = state.group
       ? (isGroupAll() ? '群·生活地图' : '群·' + (current() ? current().name : '成员'))
       : '日程';
+    var statusTime = '';
+    try { statusTime = (document.getElementById('status-bar-time') || {}).textContent || ''; } catch (e) {}
+    if (!statusTime) statusTime = nowHM();
+    var statusIcons =
+      '<svg viewBox="0 0 24 14" width="17" height="11" fill="currentColor"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/></svg>' +
+      '<svg viewBox="0 0 20 14" width="16" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1 4.5C5 1 15 1 19 4.5"/><path d="M4 7.5C7 5 13 5 16 7.5"/><path d="M7 10.5C9 9 11 9 13 10.5"/><circle cx="10" cy="13" r="0.7" fill="currentColor"/></svg>' +
+      '<span class="ls-battery"><i></i></span>';
     var headHtml =
       '<div class="ls-topbar">' +
-      '  <button type="button" class="ls-top-btn" id="lsHome" title="返回"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z"/></svg></button>' +
-      '  <span class="ls-top-title">' + esc(headTitle) + '</span>' +
-      '  <button type="button" class="ls-top-btn" id="lsMore" title="更多">···</button>' +
+      '  <div class="ls-statusbar"><span class="ls-status-time">' + esc(statusTime) + '</span><span class="ls-status-icons">' + statusIcons + '</span></div>' +
+      '  <div class="ls-navrow">' +
+      '    <button type="button" class="ls-back" id="lsHome" title="返回">‹</button>' +
+      '    <span class="ls-top-title">' + esc(headTitle) + '</span>' +
+      '    <button type="button" class="ls-more" id="lsMore" title="更多"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>' +
+      '  </div>' +
       '  <div class="ls-menu" id="lsMenu">' +
       (state.group ? '' : '    <button type="button" data-act="toggle-me">' + EYE_ON + '<span>' + (state.showMe ? '隐藏「我」的头像' : '显示「我」的头像') + '</span></button>') +
       '    <button type="button" data-act="rededuce">↻ ' + (isGroupAll() ? '重新推演全员' : '重新推演') + '</button>' +

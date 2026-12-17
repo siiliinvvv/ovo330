@@ -32,20 +32,48 @@
   }
 }
 
-/* 顶栏 */
+/* 顶栏：与主 App .header 对齐（状态栏 + ‹ 返回 + 居中标题 + 右侧操作按钮） */
 .ls-topbar {
-  position: relative; flex: 0 0 auto; min-height: calc(52px + env(safe-area-inset-top, 0px));
-  padding: env(safe-area-inset-top, 0px) 12px 0;
-  display: flex; align-items: center; justify-content: space-between;
+  position: relative; flex: 0 0 auto;
+  padding: 0 20px 15px;
   background: var(--ls-card); border-bottom: 1px solid var(--ls-line);
 }
-.ls-top-btn {
-  width: 40px; height: 40px; border: 0; background: transparent; cursor: pointer;
-  color: var(--ls-ink); display: flex; align-items: center; justify-content: center;
-  border-radius: 12px; font-size: 20px; padding: 0;
+/* 模拟系统状态栏，与其它界面 header 的 45px 顶部留白一致 */
+.ls-statusbar {
+  height: 45px; margin: 0 -20px; padding: env(safe-area-inset-top, 0px) 20px 0;
+  display: flex; align-items: center; justify-content: space-between;
+  box-sizing: border-box;
+  color: var(--ls-ink); font-size: 13px; font-weight: 600; letter-spacing: .2px;
 }
-.ls-top-btn:active { background: var(--ls-soft); }
-.ls-top-title { font-size: 16px; font-weight: 700; letter-spacing: .5px; }
+.ls-statusbar .ls-status-time { font-variant-numeric: tabular-nums; }
+.ls-status-icons { display: flex; align-items: center; gap: 5px; color: var(--ls-ink); }
+.ls-battery {
+  position: relative; display: inline-block; width: 22px; height: 11px;
+  border: 1.3px solid currentColor; border-radius: 3px; padding: 1.3px; box-sizing: border-box;
+}
+.ls-battery::after {
+  content: ''; position: absolute; right: -3.5px; top: 3px; width: 2px; height: 5px;
+  background: currentColor; border-radius: 0 1px 1px 0;
+}
+.ls-battery i { display: block; height: 100%; width: 78%; background: currentColor; border-radius: 1px; }
+/* 导航行：与 .header 内容区一致（高度 24px 视觉中线） */
+.ls-navrow { position: relative; display: flex; align-items: center; justify-content: space-between; height: 30px; }
+.ls-back {
+  width: 30px; height: 34px; border: 0; background: transparent; cursor: pointer;
+  color: var(--ls-ink); display: flex; align-items: center; justify-content: flex-start;
+  font-size: 30px; line-height: 1; padding: 0; margin-left: -5px;
+}
+.ls-back:active { opacity: .55; }
+.ls-more {
+  width: 30px; height: 34px; border: 0; background: transparent; cursor: pointer;
+  color: var(--ls-ink); display: flex; align-items: center; justify-content: flex-end; padding: 0;
+}
+.ls-more:active { opacity: .55; }
+.ls-top-title {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  font-size: 17px; font-weight: 600; letter-spacing: .3px;
+  max-width: 62%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .ls-menu {
   position: absolute; right: 10px; top: calc(100% + 6px); z-index: 30;
   min-width: 168px; background: var(--ls-card); border: 1px solid var(--ls-line);

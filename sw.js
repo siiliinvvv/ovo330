@@ -2,7 +2,7 @@
 // 依赖已全部本地化到 vendor/，这里只缓存同源资源，不再依赖外部 CDN。
 
 // 缓存版本号（每次发布核心文件有更新时 +1，会触发旧缓存清理）
-const CACHE_VERSION = 'v2.9.43';
+const CACHE_VERSION = 'v2.9.44';
 const CACHE_NAME = `ephone-cache-${CACHE_VERSION}`;
 
 // 安装时预缓存：只放体积小、首屏必需的文件
@@ -29,8 +29,8 @@ const PRECACHE = [
   './avatar-upload-fix.js?v=20261212v293',
   './life-map.js?v=20261212v299',
   './life-map-view.js?v=20261216a',
-  './life-schedule.js?v=20261217c',
-  './life-schedule.css?v=20261217c',
+  './life-schedule.js?v=20261217d',
+  './life-schedule.css?v=20261217d',
   './worldmap-data.js?v=20261212v294',
   './theme-switcher.js?v=20261215e',
   './cloud-backup.js?v=20261214f',
