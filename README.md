@@ -551,3 +551,11 @@ assets/               图标与演示图
   - **Daon 双端美化**：历史弹窗/条目 chip/空状态在手机雾灰与桌面白纸两套主题下取色，深色模式兼容。
   - 验证：无头 Chrome 端到端 15/15（同城小地图/头像分散、跨城区域图+距离、私聊与群成员未来站点过滤、历史归档+弹窗、历史入口）+ Daon 17/17，零 JS 错误；截图 `_shots/ls_v2.9.49_samecity.png`（手机/桌面）。
   - 资源：`life-schedule.js?v=20261217i`、`life-schedule.css`、`index.html`、`sw.js`（SW 升 v2.9.49）、`daon-mobile.css` / `daon-desktop.css`。
+
+- **2026-12-21（桌面聊天左列回归 + 群聊生活地图时间线错开，v2.9.50）**：
+  - **桌面聊天「不适配」根因修复**：打开任意会话（含群聊 / 旁观群聊）时脚本会把 `#chat-list-screen` 的 `.active` 摘给聊天屏，命中基础样式 `.screen:not(.active){display:none}`，左列（rail + 会话列表）整块消失，而聊天列仍从 `left:var(--dao-shell)` 起步，左侧只剩一大片页面灰底、内容整体右偏。`daon-desktop.css` 第 2 节补 `body:has(#chat-interface-screen.active) #chat-list-screen{display:flex !important}` 把左列拉回；宽屏模式（`body.desk-chat-wide`）仍有更高特异性的 `display:none` 正常收起左列。
+  - **返回按键恢复**：桌面端原规则 `#chat-interface-screen #back-to-list-btn{display:none!important}` 把返回键永久隐藏，左列一旦不可用就完全出不去。现恢复显示（32px 圆角按钮 + hover 反馈，标题仍绝对居中）；宽屏模式下同样可见，点按回到会话列表。
+  - **宽屏模式铺满整屏**：原宽屏模式隐藏 `#chat-list-screen`（rail 也在其中）却仍让聊天列从 `left:var(--dao-rail)` 起步，左侧白留 76px 灰边。改为 `left:0;width:100%` 真正铺满，内容仍限宽 860 居中。
+  - **群聊生活地图不同角色时间线雷同**：三处根因一起修——① 成员人设只读 `m.persona`，真实数据常放在 `m.settings.aiPersona / description` 等字段，`recPersona()` 也只认 `settings.aiPersona`；现抽出 `memberPersona()` 统一兜底，并在 `resolveContext` 用原名 / 别名多路匹配角色记录；② 所有人共用同一组 `TIMES`（08:00 / 08:45 / 09:30…），即使地点不同时间也一字不差；新增 `jitterTimes()` 按身份种子在基准时刻上做 ±20 分钟（首末站 ±10、5 分钟粒度）浮动并保证严格递增，每人独立时间表；③ 无人设 / 同原型成员只在 3 套备用模板里选、地点顺序容易撞；`DEFAULT_ALT` 扩到 8 套，新增 `SCENE_ALTS` 弹性站点替换（咖啡店↔书店、健身房↔公园等，避开人设主线与相邻重复），爱好场景已出现则不再硬塞造成同一地点连刷。`SCHEMA` 升 3，旧版离线日程自动重推，AI 生成结果保留。
+  - 验证：无头 Chrome 1440×810 桌面 Daon + 390×844 手机 Daon 双端——左列 437/rail 76/聊天列 1004、返回键 32×32 可见且点击回到全宽列表、宽屏模式聊天列 0→1440 且返回键仍在；群聊 5 名成员（含仅 `settings.aiPersona` 与完全无人设各 1 人）生活地图「群成员此刻」5 条互不相同、每人 10 站时间地点序列 5/5 唯一、gen=3，零 JS 错误；截图确认桌面双栏/宽屏/群生活地图与手机聊天正常。
+  - 资源：`life-schedule.js?v=20261217j`、`daon-desktop.css?v=20261217f`、`theme-switcher.js?v=20261217f`、`index.html`、`sw.js`（SW 升 v2.9.50）。

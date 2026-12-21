@@ -68,8 +68,13 @@
 /* ================================================================== */
 
 @media (min-width: 1024px) {
-  /* ① 聊天态下，列表屏保持在左列可见（四个属性原样拉回） */
+  /* ① 聊天态下，列表屏保持在左列可见（四个属性原样拉回）
+     v2.9.50：openChat 会把 #chat-list-screen 的 .active 摘掉交给聊天屏，
+     命中基础样式 .screen:not(.active){display:none}，左列直接消失、
+     聊天列被 left:var(--dao-shell) 顶到中间，左侧只剩一大片灰底（不适配）。
+     这里补 display:flex 把左列拉回来；宽屏模式另有更高特异性的 display:none 覆盖。 */
   body:has(#chat-interface-screen.active) #chat-list-screen {
+    display: flex !important;
     opacity: 1 !important;
     visibility: visible !important;
     pointer-events: auto !important;
@@ -240,9 +245,25 @@
     font-size: 12px;
     color: var(--dao-ink-2);
   }
-  /* 双栏下列表常驻，返回键的语义消失，直接隐藏 */
+  /* v2.9.50：返回键不再隐藏。群聊/旁观模式下左列被宽屏模式收起时，
+     没有返回键就完全无法回到会话列表（用户反馈「返回按键不见了」）。 */
   #chat-interface-screen #back-to-list-btn {
-    display: none !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin-left: -4px;
+    border-radius: 8px;
+    font-size: 26px;
+    line-height: 1;
+    color: var(--dao-ink-2);
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease;
+  }
+  #chat-interface-screen #back-to-list-btn:hover {
+    background-color: var(--dao-hover);
+    color: var(--dao-ink);
   }
   #chat-interface-screen > .header .action-btn {
     width: 32px;
@@ -2032,18 +2053,20 @@
   /* 顶栏右侧给按钮留位：action 组整体左移 38px */
   #chat-interface-screen > .header .header-actions { margin-right: 38px !important; }
 
-  /* ---- 11.4 宽屏模式：聊天铺满 rail 右侧，内容居中限宽 ---- */
+  /* ---- 11.4 宽屏模式：聊天铺满整屏，内容居中限宽 ---- */
   /* 注意特异性：第 9 节有 body:has(#chat-interface-screen.active)
      #chat-interface-screen.active {left:var(--dao-shell)}，比普通 body.class
      选择器更高。这里统一用 body.desk-chat-wide:has(...) #chat-interface-screen.active
-     （两个 :has 段叠加）确保压过第 9 节。 */
+     （两个 :has 段叠加）确保压过第 9 节。
+     v2.9.50：原来宽屏模式隐藏 #chat-list-screen（rail 也在里面），聊天列却仍从
+     left:var(--dao-rail) 起步，左侧白留 76px 灰边。改为从 0 铺满整屏，返回键已恢复可见。 */
   body.desk-chat-wide:has(#chat-interface-screen.active) #chat-list-screen {
     display: none !important;
   }
   body.desk-chat-wide:has(#chat-interface-screen.active) #chat-interface-screen.active,
   body.desk-chat-wide #chat-interface-screen.active {
-    left: var(--dao-rail) !important;
-    width: calc(100% - var(--dao-rail)) !important;
+    left: 0 !important;
+    width: 100% !important;
   }
   body.desk-chat-wide #chat-interface-screen > .header { padding: 0 24px !important; }
   body.desk-chat-wide #chat-interface-screen #chat-messages,

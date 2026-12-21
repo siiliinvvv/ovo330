@@ -22,8 +22,8 @@
   var KEY = 'ovo330_life_schedule_v1';
   var SHOW_ME_KEY = 'ovo330_ls_show_me';
   var HISTORY_KEY = 'ovo330_ls_history_v1'; // v2.9.49：昨天/往日日程总结归档
-  var VERSION = '20261217i';
-  var SCHEMA = 2; // 日程生成架构版本：2 = 按人设/生活习性差异化
+  var VERSION = '20261217j';
+  var SCHEMA = 3; // 日程生成架构版本：2 = 按人设差异化；3 = 同原型/无人设也强制错开时间与弹性站点
   var state = {
     panel: null, activeId: '', profiles: {}, selected: 0, busy: false,
     showMe: true, chat: null, group: null, menuOpen: false,
@@ -310,7 +310,16 @@
   }
   function recPersona(r) {
     if (!r) return '';
-    return String(r.settings && r.settings.aiPersona || r.persona || r.description || r.profile || '');
+    var st = r.settings || {};
+    return String(st.aiPersona || st.persona || r.persona || r.aiPersona || r.description || r.profile || '');
+  }
+  /* v2.9.50：群聊成员的资料结构不统一——有的存 m.persona，有的只在 m.settings.aiPersona /
+     description 里。之前只认 m.persona，抓不到就退化成「无人设」，多人撞同一条默认时间线。 */
+  function memberPersona(m) {
+    if (!m) return '';
+    var st = m.settings || {};
+    return String(m.persona || st.aiPersona || st.persona || m.aiPersona ||
+      m.description || m.profile || m.characterCard || m.personaText || '').trim();
   }
   async function peopleIndex() {
     if (state._people) return state._people;
@@ -370,7 +379,10 @@
     try {
       if (window.db && window.db.chats) {
         var rows = await window.db.chats.toArray();
-        var f = rows.find(function (c) { return c.name === base.name; });
+        var wantName = String(base.name || '').trim();
+        var f = rows.find(function (c) {
+          return c && (String(c.name || '').trim() === wantName || String(c.originalName || '').trim() === wantName);
+        });
         if (f) {
           if (f.isGroup) {
             var members = (Array.isArray(f.members) ? f.members : []).map(function (m, i) {
@@ -380,8 +392,9 @@
                 id: 'ls_gm:' + String(f.id) + ':' + String(refId),
                 refId: refId,
                 name: memberName(m),
+                alias: String(m.originalName || m.name || '').trim(),
                 avatar: cleanUrl(m.avatar) || '',
-                persona: m.persona || '',
+                persona: memberPersona(m),
                 source: 'group-member'
               };
             }).filter(Boolean);
@@ -407,7 +420,8 @@
       for (var i = 0; i < group.members.length; i++) {
         var m = group.members[i];
         var rec = recById(idx.chats, m.refId) || recById(idx.npcs, m.refId) ||
-          recByName(idx.chats, m.name) || recByName(idx.npcs, m.name);
+          recByName(idx.chats, m.name) || recByName(idx.npcs, m.name) ||
+          recByName(idx.chats, m.alias) || recByName(idx.npcs, m.alias);
         m.avatar = firstUrl([m.avatar, recAvatar(rec), avatarFromDom(m.name)]) || fallbackAvatar(m.name);
         m.persona = m.persona || recPersona(rec);
         try { m.city = cityInfo(m, rec); } catch (e) {}
@@ -705,11 +719,41 @@
     { key: 'traveler', match: /旅行|出游|摄影|徒步|骑行|户外/, order: ['home','river','cafe','museum','park','river','restaurant','rooftop','desk','sleep'] },
     { key: 'default',  match: /(?:)/, order: ['home','metro','office','cafe','canteen','gym','market','living','desk','sleep'] }
   ];
+  /* v2.9.50：备用日模板从 3 套扩到 8 套，没抓到人设 / 人设无关键词的成员不再几个人挤同一条 */
   var DEFAULT_ALT = [
     ['home','bus','campus','library','canteen','park','market','restaurant','desk','sleep'],
     ['home','metro','studio','cafe','museum','river','market','living','rooftop','sleep'],
-    ['home','park','office','cafe','kitchen','gym','market','cinema','desk','sleep']
+    ['home','park','office','cafe','kitchen','gym','market','cinema','desk','sleep'],
+    ['home','metro','office','canteen','library','river','restaurant','market','living','sleep'],
+    ['home','bus','cafe','bookstore','market','park','kitchen','desk','rooftop','sleep'],
+    ['home','metro','campus','canteen','studio','gym','restaurant','market','desk','sleep'],
+    ['home','park','market','cafe','office','pet','river','restaurant','living','sleep'],
+    ['home','bus','gym','cafe','library','park','kitchen','market','cinema','sleep']
   ];
+  /* v2.9.50：弹性站点备选——同一原型（甚至同一套模板）的人，也会在非关键时段
+     换成同类去处（咖啡店↔书店、健身房↔公园…），保留职业主线，又不会撞出同一张表。
+     办公室 / 校园 / 医院 / 诊所 / 工作室 / 家 / 床 这些定义人设的站点不进备选池。 */
+  var SCENE_ALTS = {
+    metro: ['bus', 'cafe', 'river'],
+    bus: ['metro', 'park', 'cafe'],
+    cafe: ['bookstore', 'park', 'library', 'studio'],
+    bookstore: ['library', 'cafe', 'museum'],
+    library: ['bookstore', 'cafe', 'museum'],
+    museum: ['bookstore', 'park', 'library'],
+    gym: ['park', 'river'],
+    park: ['river', 'rooftop', 'pet'],
+    river: ['park', 'rooftop'],
+    market: ['restaurant', 'cafe', 'pet'],
+    restaurant: ['market', 'cafe', 'bar'],
+    living: ['desk', 'rooftop', 'kitchen'],
+    desk: ['living', 'rooftop'],
+    rooftop: ['living', 'park'],
+    cinema: ['living', 'desk'],
+    canteen: ['cafe', 'restaurant', 'bookstore'],
+    kitchen: ['market', 'restaurant', 'cafe'],
+    pet: ['market', 'park'],
+    bar: ['restaurant', 'living', 'rooftop']
+  };
   var HABITS = [
     { re: /读书|阅读|看书|书/, scene: 'bookstore', thought: '「书翻到哪一页，就把今天停在哪里。」' },
     { re: /咖啡|拿铁|咖啡店/, scene: 'cafe', thought: '「这一杯喝完，就继续正事。」' },
@@ -737,23 +781,62 @@
     m = Math.max(0, Math.min(1439, m));
     return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   }
+  /* v2.9.50：给每个人一张独立的时间表。
+     以前所有人共用同一组 TIMES，群聊里 4 个人即使地点不同，时间也一字不差
+     （08:00 / 08:45 / 09:30 …），看起来还是「同一条时间线」。
+     现在按「身份」做种子在基准时刻上做 ±20 分钟的 5 分钟粒度浮动（首末站 ±10），
+     并保证严格递增、间隔 ≥ 20 分钟、落在 06:00–23:50 之间。 */
+  function jitterTimes(times, vary, early, night) {
+    var mins = times.map(function (t, i) {
+      var p = String(t).split(':');
+      var m = (Number(p[0]) || 0) * 60 + (Number(p[1]) || 0);
+      if (early && i < 4) m -= 30;
+      if (night && i >= 7) m += 45;
+      var span = (i === 0 || i === times.length - 1) ? 10 : 20;
+      m += Math.round((vary() * 2 - 1) * span / 5) * 5;
+      return Math.max(6 * 60, Math.min(23 * 60 + 50, m));
+    });
+    for (var i = 1; i < mins.length; i++) if (mins[i] < mins[i - 1] + 20) mins[i] = mins[i - 1] + 20;
+    for (var k = mins.length - 1; k >= 0; k--) {
+      var cap = k === mins.length - 1 ? 23 * 60 + 50 : mins[k + 1] - 20;
+      if (mins[k] > cap) mins[k] = cap;
+    }
+    return mins.map(function (m) {
+      return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    });
+  }
   function offlineGenerate(profile, salt) {
-    var rnd = seedFrom((profile.name || '') + '|' + (profile.persona || '') + '|' + (salt || 'day'));
+    var daySalt = salt || 'day';
+    var rnd = seedFrom((profile.name || '') + '|' + (profile.persona || '') + '|' + daySalt);
+    // 独立于措辞的第二颗种子：只由身份决定，用来错开时间与替换弹性站点
+    var vary = seedFrom(String(profile.id || profile.name || '') + '|' + (profile.name || '') + '|vary|' + daySalt);
     var persona = String(profile.persona || '');
     var isRabbit = /兔|耳朵|胡萝卜|毛茸/.test(persona);
     var arch = isRabbit ? ARCHETYPES[0] : pickArchetype(persona, rnd);
     var order = arch.order.slice();
-    if (arch.key === 'default') order = DEFAULT_ALT[Math.floor(rnd() * DEFAULT_ALT.length)].slice();
+    if (arch.key === 'default') order = DEFAULT_ALT[Math.floor(vary() * DEFAULT_ALT.length) % DEFAULT_ALT.length].slice();
+    // 弹性站点替换：不碰首末站，不碰人设主线场景；替换结果不能和当天已有/相邻站点重复
+    if (arch.key !== 'rabbit') {
+      for (var si = 1; si < order.length - 1; si++) {
+        var alts = SCENE_ALTS[order[si]];
+        if (!alts || vary() >= 0.5) continue;
+        var cur = order[si], prevK = order[si - 1], nextK = order[si + 1];
+        var avail = alts.filter(function (x) {
+          return x !== cur && x !== prevK && x !== nextK && order.indexOf(x) < 0;
+        });
+        if (avail.length) order[si] = avail[Math.floor(vary() * avail.length) % avail.length];
+      }
+    }
     var habits = HABITS.filter(function (h) { return h.re.test(persona); }).slice(0, 2);
     habits.forEach(function (h, k) {
       var at = k === 0 ? 4 : 7;
-      if (order[at] !== h.scene) order[at] = h.scene;
+      // 当天已经去过这个场景就不再硬塞，避免同一地点在时间线里连着一串
+      if (order.indexOf(h.scene) < 0) order[at] = h.scene;
     });
     var early = /早起|晨跑|早睡/.test(persona), night = /夜猫|熬夜|晚睡|夜班/.test(persona);
+    var times = jitterTimes(TIMES, vary, early, night);
     return order.map(function (key, i) {
-      var time = TIMES[i];
-      if (early && i < 4) time = shiftTime(time, -30);
-      if (night && i >= 7) time = shiftTime(time, 45);
+      var time = times[i];
       if (arch.key === 'rabbit') {
         var ps = PLACE_SETS[i] || PLACE_SETS[0];
         var posR = MAP_XY[i] || { x: 50, y: 50 };
