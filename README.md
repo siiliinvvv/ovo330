@@ -573,3 +573,10 @@ assets/               图标与演示图
   - **顶栏状态栏缓存 + 节流**：`chat-status-sense.js` 加会话缓存（4s TTL，避免每次 click/标题变化都 `db.chats.toArray()` 全表读）、档案 JSON.parse 缓存（4s TTL）、refresh 节流（700ms 合并多重触发）、心跳 30s→60s；移除生成日程后的额外 `setTimeout(refresh,120)` 重叠刷新。
   - 验证：无头 Chrome 1440×810 首屏 DCL 850ms / 传输 95KB / 101 资源；生活地图雨特效 18 粒子、天气芯片正常；角色自我感应、顶栏状态、群聊 5 成员时间线三功能零回归、零 JS 错误；首屏可见头像加载正常。
   - 资源：`index.html`、`life-schedule.js?v=20261222b`、`chat-status-sense.js?v=20261222b`、`sw.js`（v2.9.52）。
+
+- **2026-12-22（聊天卡死修复 + 顶栏状态精简防误触 + 图片失败占位，v2.9.53）**：
+  - **聊天界面完全卡死修复**：根因是 `interaction-guard.js` 的 `neutralizeOverlays()` 把全屏、透明背景、铺满屏幕的 `#chat-messages` 滚动容器误判成「遮罩层」，每 2 秒巡检时给它写 `pointer-events:none`，导致聊天区滑不动、点不动、退不出。修复为白名单豁免（消息区/输入区/激活屏幕/可滚动容器一律放行），并加 `healChatScroll()` 每次巡检自愈清除残留的 `pointer-events:none`。
+  - **顶栏状态太长易误触**：`chat-status-sense.js` 精简文案——单聊只留「此刻 地点 → 时间 下一站」（去掉整句 doing，如「此刻 宠物店 → 17:30 健身房」），群聊最多列 2 人。`daon-mobile.css` / `daon-desktop.css` 给状态栏加 `pointer-events:none !important` + 单行省略，`chat-status-sense.js` 再加行内样式双保险，点击穿透到下层按钮，不再遮挡返回键/功能键。
+  - **图片消息失败占位**：`img-fallback.js` 对 `#chat-messages` 内加载失败的图片改用内联 SVG「图片加载失败」占位（带图片图标 + 文字），不再显示容易误解成邮件附件的信封图标。
+  - 验证：CDP 无头 Chrome 390×844 复现——连续 3 次 `ephoneRepair()` 后 `#chat-messages` 仍 `pointer-events:auto`、可滚动；状态栏文案 19 字单行、点击命中下层 `header`；坏图显示「图片加载失败」；零 JS 错误。
+  - 资源：`interaction-guard.js?v=20261222c`、`chat-status-sense.js?v=20261222c`、`img-fallback.js?v=20261222c`、`theme-switcher.js?v=20261222c`、`index.html`、`daon-mobile.css?v=20261222c`、`daon-desktop.css?v=20261222c`、`sw.js`（v2.9.53）。

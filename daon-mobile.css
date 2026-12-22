@@ -444,7 +444,19 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    pointer-events: auto;
+    /* v2.9.53：状态栏纯展示，绝不接收点击——避免长文案盖住返回键/功能键造成误触 */
+    pointer-events: none !important;
+    max-width: 100%;
+  }
+  /* v2.9.53：文案单行省略，超出以 … 收尾，绝不折行撑高或横向溢出 */
+  #phone-screen #chat-header-status .status-text {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none !important;
   }
   #phone-screen #chat-header-title.typing-status {
     font-size: 0;

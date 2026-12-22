@@ -17,7 +17,7 @@
   if (window.__chatStatusSenseLoaded) return;
   window.__chatStatusSenseLoaded = true;
 
-  var V = '20261222b';
+  var V = '20261222c';
   // v2.9.52 性能：加会话缓存 + 档案缓存 + refresh 节流，避免每次点击/标题变化
   // 都全表读 IndexedDB 并重复 JSON.parse 同一份档案。
   var state = {
@@ -112,7 +112,8 @@
           var st = stationAt(x.p);
           if (st) parts.push(x.name + '·' + (st.place || '').split('·')[0]);
         });
-        return parts.length ? '此刻 ' + parts.slice(0, 3).join(' / ') + (parts.length > 3 ? ' 等' + parts.length + '人' : '') : '';
+        // v2.9.53：群聊最多列 2 人，避免长串折行遮挡顶部按钮
+        return parts.length ? '此刻 ' + parts.slice(0, 2).join(' / ') + (parts.length > 2 ? ' 等' + parts.length + '人' : '') : '';
       }
       var id = 'ls_char:' + String(chat.id);
       var p = all[id] || (chat.name ? all['ls_char:' + String(chat.name)] : null);
@@ -121,8 +122,10 @@
       if (!cur) return '';
       var next = nextStation(p);
       var place = (cur.place || '').split('·')[0];
-      var doing = (cur.doing || '').slice(0, 12);
-      var txt = '此刻 ' + place + ' · ' + doing;
+      // v2.9.53：顶栏状态只留「此刻地点 + 下一站」，不再拼整句 doing。
+      // 原来的「此刻 宠物店·蹲在橱窗前看了半天那只橘猫 → 17:30 健身房」太长，
+      // 在窄屏会折成两行、横跨顶栏遮挡返回键与按钮，导致误触。
+      var txt = '此刻 ' + place;
       if (next) txt += ' → ' + (next.time || '') + ' ' + (next.place || '').split('·')[0];
       return txt;
     } catch (e) { return ''; }
@@ -154,6 +157,10 @@
       txtEl.title = txt;
       state.last = txt;
     }
+    // v2.9.53：双保险——即使旧 CSS 缓存未刷新，也用行内样式保证状态栏不接收点击，
+    // 避免长文案（或群聊摘要）盖住返回键/功能键造成误触。
+    box.style.pointerEvents = 'none';
+    txtEl.style.pointerEvents = 'none';
     box.classList.remove('busy');
   }
 

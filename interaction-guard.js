@@ -41,6 +41,23 @@
   // ---------- 2) 遮罩中和 ----------
   // 已存在的公告修复样式由 notice-interaction-fix.js 负责；这里做通用兜底：
   // 凡是「全屏 + 透明/半透明 + 非 active 屏」且挡在最上层的层，禁掉指针。
+  /* v2.9.53：合法的全屏「内容/滚动容器」白名单——它们虽然铺满屏幕、背景透明、
+     但必须保持可交互（聊天消息区尤其如此：一旦被中和成 pointer-events:none，
+     就会出现「聊天界面完全卡住、滑不动、点不动」的严重故障。 */
+  function isLegitContentLayer(el) {
+    if (!el || el.nodeType !== 1) return false;
+    var id = el.id || '';
+    var cls = (typeof el.className === 'string') ? el.className : '';
+    // 消息滚动区 / 输入区 / 整个聊天屏 / 手机主屏 —— 一律豁免
+    if (/^(chat-messages|chat-input-area|chat-interface-screen|phone-screen)$/.test(id)) return true;
+    // 任何「已激活的屏幕」都是正常内容容器，不是遮罩
+    if (/(^|\s)screen(\s|$)/.test(cls) && /(^|\s)active(\s|$)/.test(cls)) return true;
+    // 可滚动的内容容器（overflow-y:auto/scroll）也绝不是遮罩
+    var c = cs(el);
+    if (c && /^(auto|scroll)$/.test(c.overflowY || '')) return true;
+    return false;
+  }
+
   function neutralizeOverlays() {
     var host = $('phone-screen') || document.body;
     if (!host) return;
@@ -49,6 +66,8 @@
     // 采样中心点，看命中的是不是一个可疑全屏层
     var hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     if (!hit) return;
+    // v2.9.53：合法内容层直接放行，绝不中和其指针事件
+    if (isLegitContentLayer(hit)) return;
     var c = cs(hit);
     if (!c) return;
     var coversMost = hit.offsetWidth >= r.width * 0.9 && hit.offsetHeight >= r.height * 0.9;
@@ -80,6 +99,19 @@
     try { console.warn('[交互守卫] 检测到初始化可能被截断（showScreen 未就绪）。已强制撤掉开屏；建议硬刷新一次。'); } catch (e) {}
   }
 
+  /* v2.9.53：聊天消息区自愈。旧版本守卫会误把全屏透明的 #chat-messages
+     当成遮罩而写入 pointer-events:none，导致「聊天界面滑不动、点不动、完全卡住」。
+     这里每次巡检都确保聊天激活时消息区恢复可交互（幂等，只清这个具体行内样式）。 */
+  function healChatScroll() {
+    var m = $('chat-messages');
+    var scr = $('chat-interface-screen');
+    if (m && scr && scr.classList && scr.classList.contains('active')) {
+      if (m.style && m.style.pointerEvents === 'none') {
+        m.style.removeProperty('pointer-events');
+      }
+    }
+  }
+
   // ---------- 4) 综合修复入口 ----------
   var repairPending = false;
   function repair(forceReport) {
@@ -88,6 +120,7 @@
     try {
       killSplash();
       neutralizeOverlays();
+      healChatScroll();
       repairBootStrip();
       // 公告层：复用现成的关闭入口
       if (typeof window.noticeFixClose === 'function') window.noticeFixClose();

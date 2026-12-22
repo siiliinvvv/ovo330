@@ -244,6 +244,20 @@
     margin-top: 0;
     font-size: 12px;
     color: var(--dao-ink-2);
+    /* v2.9.53：状态栏纯展示，不接收指针事件，避免误触顶栏按钮 */
+    pointer-events: none !important;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #chat-interface-screen #chat-header-status .status-text {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   /* v2.9.50：返回键不再隐藏。群聊/旁观模式下左列被宽屏模式收起时，
      没有返回键就完全无法回到会话列表（用户反馈「返回按键不见了」）。 */

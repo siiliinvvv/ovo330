@@ -2,7 +2,7 @@
 // 依赖已全部本地化到 vendor/，这里只缓存同源资源，不再依赖外部 CDN。
 
 // 缓存版本号（每次发布核心文件有更新时 +1，会触发旧缓存清理）
-const CACHE_VERSION = 'v2.9.52';
+const CACHE_VERSION = 'v2.9.53';
 const CACHE_NAME = `ephone-cache-${CACHE_VERSION}`;
 
 // 安装时预缓存：只放体积小、首屏必需的文件
@@ -19,9 +19,9 @@ const PRECACHE = [
   './auto-refresh.js',
   // v2.9.34 长久机制：兼容节点托管 + 交互自愈守卫
   './legacy-compat.js?v=20261216a',
-  './interaction-guard.js?v=20261216a',
+  './interaction-guard.js?v=20261222c',
   './lazy-apps.js',
-  './img-fallback.js',
+  './img-fallback.js?v=20261222c',
   './empty-state.js',
   './avatar-initial.js',
   // v2.9.1 新增：带 ?v= 的 URL 走缓存优先，这里预缓存版本号 URL 保证离线可用
@@ -29,14 +29,14 @@ const PRECACHE = [
   './avatar-upload-fix.js?v=20261212v293',
   './life-map.js?v=20261212v299',
   './life-map-view.js?v=20261216a',
-  './chat-status-sense.js?v=20261222b',
+  './chat-status-sense.js?v=20261222c',
   './life-schedule.js?v=20261222b',
   './life-schedule.css?v=20261222b',
   './worldmap-data.js?v=20261212v294',
-  './theme-switcher.js?v=20261217f',
+  './theme-switcher.js?v=20261222c',
   './cloud-backup.js?v=20261214f',
-  './daon-mobile.css?v=20261217f',
-  './daon-desktop.css?v=20261217f',
+  './daon-mobile.css?v=20261222c',
+  './daon-desktop.css?v=20261222c',
   './gr-cleanup.js',
   './chat-group.js?v=20261215v2928',
   './fanqie-bridge.css?v=20261216a',

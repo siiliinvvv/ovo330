@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="vendor/remixicon/remixicon.css?v=20261210b">
   <link rel="stylesheet" href="xhs/xhs-app.css?v=20261216a">
   <link rel="stylesheet" href="meituan/meituan.css?v=20261217a">
-  <script src="img-fallback.js?v=20261211b"></script>
+  <script src="img-fallback.js?v=20261222c"></script>
   <!-- ovoii 开屏：字体与样式 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -54,7 +54,7 @@
        浏览器与其余资源并行下载，首屏即可带上美化。theme-switcher.js 后续会复用这些 link。 -->
   <script>
   (function () {
-    var KEY = 'ephone-builtin-theme', VER = '20261217f';
+    var KEY = 'ephone-builtin-theme', VER = '20261222c';
     var AMP = { none: [], auto: ['mobile','desktop'], mobile: ['mobile'], desktop: ['desktop'] };
     var v = 'none';
     try { v = localStorage.getItem(KEY) || 'none'; } catch (e) {}
@@ -176,7 +176,7 @@
   <script src="legacy-compat.js?v=20261216a" defer="defer"></script>
   <script src="script.js?v=20261211v286" defer="defer"></script>
   <!-- v2.9.34 长久机制②：交互自愈守卫（开屏硬超时/遮罩中和/初始化完整性/定时巡检） -->
-  <script src="interaction-guard.js?v=20261216a" defer="defer"></script>
+  <script src="interaction-guard.js?v=20261222c" defer="defer"></script>
   <!-- 美团外卖：覆盖原黑市入口 openAuctionScreen()，必须在 script.js 之后加载 -->
   <script src="meituan/meituan.js?v=20261217a" defer="defer"></script>
   <!-- 强制自动刷新：防浏览器/SW 缓存导致更新后仍是旧文件 -->
@@ -195,7 +195,7 @@
   <!-- v2.9.1：全局操作反馈（Toast/忙碌态），必须晚于 xhs-bridge 才能覆盖它的 showToast -->
   <script src="ui-feedback.js?v=20261212v292" defer="defer"></script>
   <!-- v2.9.1：内置美化（Daon UI）开关，默认关闭 -->
-  <script src="theme-switcher.js?v=20261217f" defer="defer"></script>
+  <script src="theme-switcher.js?v=20261222c" defer="defer"></script>
   <!-- v2.9.3：主页头像/组件图片上传修复（label 原生手势，避免 await 后 click 失效） -->
   <script src="avatar-upload-fix.js?v=20261212v293" defer="defer"></script>
   <!-- v2.9.4：内嵌世界地图数据（离线，保留兼容） -->
@@ -222,8 +222,8 @@
   <script src="npc-relations.js?v=20261215e" defer="defer"></script>
   <!-- v2.9.27：QQ 每个角色自定义「实际日期感应」开关（现实年月日 + 按出生年份算自己与“我”的年龄） -->
   <script src="role-time-sense.js?v=20261222a" defer="defer"></script>
-  <!-- v2.9.51：聊天顶栏状态栏跟随生活地图日程实时刷新 -->
-  <script src="chat-status-sense.js?v=20261222b" defer="defer"></script>
+  <!-- v2.9.51：聊天顶栏状态栏跟随生活地图日程实时刷新 / v2.9.53：文案精简 + 防误触 -->
+  <script src="chat-status-sense.js?v=20261222c" defer="defer"></script>
   <script src="app-usage-sense.js?v=20261216a" defer="defer"></script>
   <script src="npc-extract.js?v=20261216a" defer="defer"></script>
   <script src="desk-chat-layout.js?v=20261216a" defer="defer"></script>

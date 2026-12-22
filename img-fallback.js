@@ -18,6 +18,19 @@
 
   var PLACEHOLDER = BASE + 'assets/demo/placeholder.svg';
 
+  /* v2.9.53：聊天消息里的图片加载失败时，显示明确的「图片加载失败」占位，
+     不再用容易误解成邮件附件的信封图标。用内联 SVG，避免新增资源文件。 */
+  var CHAT_IMG_FALLBACK = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160">' +
+    '<rect width="240" height="160" rx="12" fill="#f2f1ef"/>' +
+    '<g fill="none" stroke="#bbb7b0" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">' +
+    '<rect x="52" y="34" width="136" height="92" rx="10"/>' +
+    '<path d="M62 108 l30-30 22 22 18-18 46 46"/>' +
+    '<circle cx="92" cy="62" r="8"/></g>' +
+    '<text x="120" y="150" text-anchor="middle" font-size="16" fill="#9a968f" ' +
+    'font-family="sans-serif">图片加载失败</text></svg>'
+  );
+
   // 已知失效的图床：按用途映射到本地同风格资源，避免统一变成灰色占位
   var RULES = [
     { test: /default-cover/i, src: BASE + 'assets/demo/photo-window.svg' },
@@ -34,6 +47,10 @@
   function pick(url, el) {
     // 先看元素用途：头像/封面用对应风格的本地图，观感更自然
     const hint = ((el && el.id ? el.id : '') + ' ' + (el && el.className ? el.className : '')).toLowerCase();
+    // v2.9.53：聊天消息区内的图片失败 → 明确的「图片加载失败」占位
+    try {
+      if (el && typeof el.closest === 'function' && el.closest('#chat-messages')) return CHAT_IMG_FALLBACK;
+    } catch (e) {}
     if (/qzone-avatar-img/.test(hint)) return FIXED_QZONE_AVATAR;
     if (/qzone-banner-img/.test(hint)) return FIXED_QZONE_BANNER;
     if (/avatar|头像/.test(hint)) return BASE + 'assets/demo/avatar-a.svg';
