@@ -26,6 +26,11 @@
     fuseThreshold: 4,        // 连续失败熔断阈值
     fuseCooldown: 20000      // 熔断冷却（毫秒）
   };
+  // 破限模式：解除并发/重试上限
+  if (window.NoLimit) {
+    CFG.maxConcurrent = window.NoLimit.get('gatewayMaxConcurrent', CFG.maxConcurrent);
+    CFG.retries = window.NoLimit.get('gatewayRetries', CFG.retries);
+  }
 
   var running = 0;
   var queue = [];

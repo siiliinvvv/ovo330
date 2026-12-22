@@ -25,6 +25,12 @@
     var saved = JSON.parse(localStorage.getItem(CFG_KEY) || 'null');
     if (saved && typeof saved === 'object') Object.assign(CFG, saved);
   } catch (e) {}
+  // 破限模式：解除记忆窗口/字符/回忆概率的上限（关闭时保持原值）
+  if (window.NoLimit) {
+    CFG.window = window.NoLimit.get('memoryWindow', CFG.window);
+    CFG.maxChars = window.NoLimit.get('memoryMaxChars', CFG.maxChars);
+    CFG.recallChance = window.NoLimit.get('memoryRecallChance', CFG.recallChance);
+  }
 
   var state = { activeChatId: null };
   var chatCache = { at: 0, list: null };
@@ -33,6 +39,7 @@
   function sameId(a, b) { return normId(a) === normId(b) && normId(a) !== ''; }
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
   function esc(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+  function snippetCap() { return window.NoLimit ? window.NoLimit.get('slice40', 40) : 40; }
 
   function cfg() { return CFG; }
   function setCfg(patch) {
@@ -80,7 +87,8 @@
     var hist = (chat.history || []).filter(function (m) { return m && !m.isHidden && m.content; });
     if (!hist.length) return '';
 
-    var k = Math.max(2, Math.min(CFG.window, 6));
+    var winCap = window.NoLimit && window.NoLimit.enabled() ? 100000 : 6;
+    var k = Math.max(2, Math.min(CFG.window, winCap));
     var recent = hist.slice(-k);
     var older = hist.slice(0, Math.max(0, hist.length - k));
     var lines = [];
@@ -91,7 +99,7 @@
     var pool = recent.slice(-take);
     if (pool.length) {
       var snippets = pool.map(function (m) {
-        return speakerOf(m, chat) + '：' + esc(m.content).slice(0, 40);
+        return speakerOf(m, chat) + '：' + esc(m.content).slice(0, snippetCap());
       });
       lines.push('最近的对话片段（仅作事实参考）：' + snippets.join(' / '));
     }
@@ -99,7 +107,7 @@
     // ② 概率性回忆：像人一样"偶尔想起"更早的事，而不是每次都翻旧账
     if (older.length && Math.random() < CFG.recallChance) {
       var r = pick(older.slice(-Math.min(older.length, 12)));
-      lines.push('忽然想起的更早的一句话：' + speakerOf(r, chat) + '：' + esc(r.content).slice(0, 40));
+      lines.push('忽然想起的更早的一句话：' + speakerOf(r, chat) + '：' + esc(r.content).slice(0, snippetCap()));
     }
 
     if (!lines.length) return '';

@@ -29,6 +29,12 @@
     var saved = JSON.parse(localStorage.getItem(CFG_KEY) || 'null');
     if (saved && typeof saved === 'object') Object.assign(CFG, saved);
   } catch (e) {}
+  // 破限模式：解除 RAG 片段数/字符/跳过概率的上限
+  if (window.NoLimit) {
+    CFG.maxChunks = window.NoLimit.get('ragMaxChunks', CFG.maxChunks);
+    CFG.maxChars = window.NoLimit.get('ragMaxChars', CFG.maxChars);
+    CFG.skipChance = window.NoLimit.get('ragSkipChance', CFG.skipChance);
+  }
 
   var state = { activeChatId: null };
   var chatCache = { at: 0, list: null };
@@ -66,16 +72,17 @@
   /* 把人设/NPC 资料切成句子级片段 */
   function chunkText(text, maxLen) {
     maxLen = maxLen || 90;
+    var hardCap = window.NoLimit && window.NoLimit.enabled() ? 2000 : 200;
     var parts = String(text || '').split(/(?<=[。！？；\n])|(?<=[.!?;])\s/).filter(function (s) { return esc(s).length >= 4; });
     var out = [];
     parts.forEach(function (p) {
       p = esc(p);
       if (p.length <= maxLen) out.push(p);
       else {
-        for (var i = 0; i < p.length && out.length < 200; i += maxLen) out.push(p.slice(i, i + maxLen));
+        for (var i = 0; i < p.length && out.length < hardCap; i += maxLen) out.push(p.slice(i, i + maxLen));
       }
     });
-    return out.slice(0, 200);
+    return out.slice(0, hardCap);
   }
 
   /* 极简中文/英文关键词打分：按字/词交集覆盖度，够用且零依赖 */

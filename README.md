@@ -580,3 +580,9 @@ assets/               图标与演示图
   - **图片消息失败占位**：`img-fallback.js` 对 `#chat-messages` 内加载失败的图片改用内联 SVG「图片加载失败」占位（带图片图标 + 文字），不再显示容易误解成邮件附件的信封图标。
   - 验证：CDP 无头 Chrome 390×844 复现——连续 3 次 `ephoneRepair()` 后 `#chat-messages` 仍 `pointer-events:auto`、可滚动；状态栏文案 19 字单行、点击命中下层 `header`；坏图显示「图片加载失败」；零 JS 错误。
   - 资源：`interaction-guard.js?v=20261222c`、`chat-status-sense.js?v=20261222c`、`img-fallback.js?v=20261222c`、`theme-switcher.js?v=20261222c`、`index.html`、`daon-mobile.css?v=20261222c`、`daon-desktop.css?v=20261222c`、`sw.js`（v2.9.53）。
+- **2026-12-22（破限模式：解除应用层数值上限，v2.9.54）**：
+  - 新增 `no-limit.js`：集中管理两套 AI 链路的所有数值上限，`window.NoLimit.get(key, original)` 统一入口，默认开启、localStorage(`ephone-no-limit-cfg`) 持久化、父页面与 fanqie iframe 同源共享。只解除应用层上限，不碰安全/格式铁律。
+  - 覆盖上限：会话记忆窗口 4→40 / 字符 700→12000 / 回忆概率 0.55→1、RAG 片段 2→12 / 字符 420→8000 / 跳过概率 0.35→0、网关并发 3→16 / 重试 1→4、聊天记忆 20→500、总结 token 1万→20万、群游戏记忆 20→500、情书字数 100→4096、朋友圈注入 3~5→30、单片段截断 40→400。
+  - 接入点：`ephone-memory.js`、`ephone-rag.js`、`ephone-gateway.js`（父页面，加载时读 CFG）、`fanqie/js/02-chat-ai.js`、`17-games.js`、`14-lovers-letter.js`（iframe，运行时读 get）。关闭模式时全部回退原默认值，行为不变。
+  - UI：API 设置页「参数设置」区加「破限模式」开关（`no-limit-ui.js` 接线），切换后写状态并重载页面使 CFG 类改动生效。
+  - 资源：新增 `no-limit.js?v=20261222d`、`no-limit-ui.js?v=20261222d`；`ephone-memory/rag/gateway.js?v=20261222d`、`fanqie/js/02-chat-ai/14-lovers-letter/17-games.js?v=20261222d`、`index.html`、`fanqie/index.html`、`sw.js`（v2.9.54）。

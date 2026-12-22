@@ -220,6 +220,9 @@
   <script src="notice-interaction-fix.js?v=20261215f" defer="defer"></script>
   <!-- v2.9.22：NPC 管理「以角色为主」的人物关联视图（角色分组 / 关系图） -->
   <script src="npc-relations.js?v=20261215e" defer="defer"></script>
+  <!-- v2.9.54：破限模式（解除应用层数值上限，默认开启；须在所有读取模块之前加载） -->
+  <script src="no-limit.js?v=20261222d" defer="defer"></script>
+  <script src="no-limit-ui.js?v=20261222d" defer="defer"></script>
   <!-- v2.9.27：QQ 每个角色自定义「实际日期感应」开关（现实年月日 + 按出生年份算自己与“我”的年龄） -->
   <script src="role-time-sense.js?v=20261222a" defer="defer"></script>
   <!-- v2.9.51：聊天顶栏状态栏跟随生活地图日程实时刷新 / v2.9.53：文案精简 + 防误触 -->
@@ -230,11 +233,11 @@
   <!-- v2.9.40：纯前端架构能力层（P0 缓存/网关 → P1 工具 → P2 记忆/RAG → P3 状态图/任务队列）；网关最后引入以兜住整条 fetch 链 -->
   <script src="ephone-cache.js?v=20261216c" defer="defer"></script>
   <script src="ephone-tools.js?v=20261216c" defer="defer"></script>
-  <script src="ephone-memory.js?v=20261216c" defer="defer"></script>
-  <script src="ephone-rag.js?v=20261216c" defer="defer"></script>
+  <script src="ephone-memory.js?v=20261222d" defer="defer"></script>
+  <script src="ephone-rag.js?v=20261222d" defer="defer"></script>
   <script src="ephone-graph.js?v=20261216c" defer="defer"></script>
   <script src="ephone-taskq.js?v=20261216c" defer="defer"></script>
-  <script src="ephone-gateway.js?v=20261216c" defer="defer"></script>
+  <script src="ephone-gateway.js?v=20261222d" defer="defer"></script>
 </head>
 <body>
 <!-- ===== ovoii 开屏：手绘字体 + 心电图进度 ===== -->
@@ -957,6 +960,17 @@
                 <div class="settings-right" style="width: 50%;">
                     <input type="range" id="api-temperature-slider" min="0" max="2" step="0.1" value="0.8">
                 </div>
+            </div>
+            <!-- v2.9.54：破限模式 —— 解除应用层数值上限（记忆条数/字数/并发等） -->
+            <div class="settings-item">
+                <div>
+                    <label>破限模式</label>
+                    <div class="settings-desc">解除记忆条数、字数、并发等应用层上限（默认开启）</div>
+                </div>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="no-limit-switch" checked>
+                    <span class="slider"></span>
+                </label>
             </div>
         </div>
 
