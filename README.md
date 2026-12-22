@@ -566,3 +566,10 @@ assets/               图标与演示图
   - **③ 生活地图天气特效**：`life-schedule.js` 用 Open-Meteo 免密钥接口按角色所在城市经纬度请求当前天气 + 当日最高/低温，30 分钟本地缓存（`ovo330_ls_weather_v1`），失败静默降级。地图左上角出现天气芯片（如「🌧 上海 12° · 8~15°」），并叠加 6 类特效：晴（暖光晕）/ 多云 / 雾（双层白纱）/ 雨（46 条确定性斜雨）/ 雪（34 片飘雪）/ 雷雨（雨 + 偶发闪电）；特效层 `pointer-events:none` 不挡图钉交互，遵循 prefers-reduced-motion。群·全员视图按选中成员城市显示。
   - 验证：无头 Chrome 1440×810 + 390×844 双端——单聊 senseBlock 10 站、群聊 3 成员 30 站且各不相同；顶栏状态文案随日程刷新（「此刻 公司 · … → 12:20 公司」）；天气芯片与雨特效 46 粒子正常渲染；零 JS 错误。
   - 资源：`life-schedule.js?v=20261222a`、`chat-status-sense.js?v=20261222a`（新增）、`role-time-sense.js?v=20261222a`、`life-schedule.css?v=20261222a`、`index.html`、`sw.js`（SW 升 v2.9.51）。
+
+- **2026-12-22（性能梳理：首屏减负 + 运行时节流，v2.9.52）**：
+  - **首屏传输量 -98%**：`index.html` 的 67 张静态图片加 `loading="lazy" decoding="async"`，其中 4 张动态填充头像（notification-avatar / island-album-art / music-player-cover / product-image-preview）保留 `auto` 避免首屏头像缺失。首屏图片请求 52→22、传输量 5888KB→95KB，加载耗时 1850ms→约 1100ms（DCL 1515→850ms）。线上 SW 有缓存，老用户几乎无感，首次访问收益最大。
+  - **天气特效粒子 -60%**：`life-schedule.js` 的 `wxFx()` 雨 46→18、雪 34→14，配合略提不透明度维持观感；地图动画 DOM 从 80 降到 32，降低低端机持续重绘压力。
+  - **顶栏状态栏缓存 + 节流**：`chat-status-sense.js` 加会话缓存（4s TTL，避免每次 click/标题变化都 `db.chats.toArray()` 全表读）、档案 JSON.parse 缓存（4s TTL）、refresh 节流（700ms 合并多重触发）、心跳 30s→60s；移除生成日程后的额外 `setTimeout(refresh,120)` 重叠刷新。
+  - 验证：无头 Chrome 1440×810 首屏 DCL 850ms / 传输 95KB / 101 资源；生活地图雨特效 18 粒子、天气芯片正常；角色自我感应、顶栏状态、群聊 5 成员时间线三功能零回归、零 JS 错误；首屏可见头像加载正常。
+  - 资源：`index.html`、`life-schedule.js?v=20261222b`、`chat-status-sense.js?v=20261222b`、`sw.js`（v2.9.52）。

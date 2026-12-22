@@ -23,7 +23,7 @@
   var SHOW_ME_KEY = 'ovo330_ls_show_me';
   var HISTORY_KEY = 'ovo330_ls_history_v1'; // v2.9.49：昨天/往日日程总结归档
   var WEATHER_KEY = 'ovo330_ls_weather_v1'; // v2.9.51：城市天气缓存（30 分钟）
-  var VERSION = '20261222a';
+  var VERSION = '20261222b';
   var SCHEMA = 3; // 日程生成架构版本：2 = 按人设差异化；3 = 同原型/无人设也强制错开时间与弹性站点
   var state = {
     panel: null, activeId: '', profiles: {}, selected: 0, busy: false,
@@ -596,13 +596,15 @@
     var rnd = seedFrom('wx|' + wx.city + '|' + kind);
     var i, n;
     if (kind === 'rain' || kind === 'thunder') {
-      n = 46;
+      // v2.9.52 性能：粒子数 46→18，配合加粗雨丝保持观感，动画 DOM 减少 60%
+      n = 18;
       for (i = 0; i < n; i++) {
         var rx = (rnd() * 110 - 5).toFixed(1), rd = (0.5 + rnd() * 0.7).toFixed(2), rdel = (-rnd() * 1.6).toFixed(2);
-        inner += '<i class="ls-rain" style="left:' + rx + '%;animation-duration:' + rd + 's;animation-delay:' + rdel + 's;opacity:' + (0.25 + rnd() * 0.5).toFixed(2) + '"></i>';
+        inner += '<i class="ls-rain" style="left:' + rx + '%;animation-duration:' + rd + 's;animation-delay:' + rdel + 's;opacity:' + (0.3 + rnd() * 0.5).toFixed(2) + '"></i>';
       }
     } else if (kind === 'snow') {
-      n = 34;
+      // v2.9.52 性能：粒子数 34→14
+      n = 14;
       for (i = 0; i < n; i++) {
         var sx = (rnd() * 104).toFixed(1), sd = (3 + rnd() * 4).toFixed(2), sdel = (-rnd() * 6).toFixed(2), ss = (2 + rnd() * 4).toFixed(0);
         inner += '<i class="ls-snow" style="left:' + sx + '%;animation-duration:' + sd + 's;animation-delay:' + sdel + 's;width:' + ss + 'px;height:' + ss + 'px;opacity:' + (0.5 + rnd() * 0.5).toFixed(2) + '"></i>';

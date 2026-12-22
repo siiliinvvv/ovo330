@@ -17,8 +17,15 @@
   if (window.__chatStatusSenseLoaded) return;
   window.__chatStatusSenseLoaded = true;
 
-  var V = '20261222a';
-  var state = { chatId: null, name: '', timer: null, last: '' };
+  var V = '20261222b';
+  // v2.9.52 性能：加会话缓存 + 档案缓存 + refresh 节流，避免每次点击/标题变化
+  // 都全表读 IndexedDB 并重复 JSON.parse 同一份档案。
+  var state = {
+    chatId: null, name: '', timer: null, last: '',
+    _chatCache: null, _chatCacheId: null, _chatCacheAt: 0,
+    _allCache: null, _allCacheAt: 0, _lastRun: 0, _throttleT: null
+  };
+  var CHAT_TTL = 4000, ALL_TTL = 4000, THROTTLE_MS = 700, TICK_MS = 60000;
 
   function el(id) { return document.getElementById(id); }
   function nowHM() {
@@ -27,29 +34,53 @@
   }
   function clean(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
 
-  /* 从顶栏标题 + db 找到当前会话（复用 role-time-sense 记录的 activeChatId 优先） */
+  /* 从顶栏标题 + db 找到当前会话（复用 role-time-sense 记录的 activeChatId 优先）
+   * v2.9.52：同一会话 4 秒内直接复用缓存，不再每次全表 toArray。 */
   async function currentChat() {
     var id = null;
     try { id = window.roleTimeSense && window.roleTimeSense._state && window.roleTimeSense._state.activeChatId; } catch (e) {}
+    var name = clean((el('chat-header-title') || {}).textContent || '');
+    var key = (id != null ? 'id:' + id : 'name:' + name);
+    var now = Date.now();
+    if (state._chatCache && state._chatCacheId === key && (now - state._chatCacheAt) < CHAT_TTL) {
+      return state._chatCache;
+    }
     var list = [];
     try { if (window.db && window.db.chats) list = await window.db.chats.toArray(); } catch (e) {}
-    if (id != null) {
-      var hit = list.filter(function (c) { return String(c.id) === String(id); })[0];
-      if (hit) return hit;
+    var hit = null;
+    if (id != null) hit = list.filter(function (c) { return String(c.id) === String(id); })[0];
+    if (!hit && name && name !== '聊天对象') {
+      hit = list.filter(function (c) { return clean(c.name || c.originalName) === name; })[0];
     }
-    var name = clean((el('chat-header-title') || {}).textContent || '');
-    if (!name || name === '聊天对象') return null;
-    return list.filter(function (c) { return clean(c.name || c.originalName) === name; })[0] || null;
+    state._chatCache = hit || null;
+    state._chatCacheId = key;
+    state._chatCacheAt = now;
+    return state._chatCache;
   }
+
+  /* v2.9.52：档案 JSON.parse 缓存，同一份原始串 4 秒内复用解析结果 */
+  function loadAll() {
+    var raw = localStorage.getItem('ovo330_life_schedule_v1') || '{}';
+    var now = Date.now();
+    if (state._allCache && state._allCacheRaw === raw && (now - state._allCacheAt) < ALL_TTL) {
+      return state._allCache;
+    }
+    var o;
+    try { o = JSON.parse(raw); } catch (e) { o = {}; }
+    state._allCache = o.profiles || {};
+    state._allCacheRaw = raw;
+    state._allCacheAt = now;
+    return state._allCache;
+  }
+  function invalidateAll() { state._allCache = null; state._allCacheRaw = null; state._allCacheAt = 0; }
 
   /* 生成状态文案：此刻站点 + 下一站；群聊取全员摘要 */
   function statusText(chat) {
     if (!chat || !window.LifeSchedule) return '';
     var profiles = [];
     try {
-      // 通过公开的 senseBlock 拿不到结构化数据；直接读 localStorage 档案
-      var o = JSON.parse(localStorage.getItem('ovo330_life_schedule_v1') || '{}');
-      var all = o.profiles || {};
+      // v2.9.52：用缓存的档案解析结果，避免每次刷新重复 JSON.parse
+      var all = loadAll();
       // 首次打开某会话时还没有日程档案：借 senseBlock 即时按人设生成并落盘，
       // 这样顶栏状态与 AI 的「自我感应」用的是同一份时间线，不会各说各话。
       var missing = false;
@@ -64,10 +95,9 @@
       }
       if (missing) {
         window.LifeSchedule.senseBlock(chat);
-        o = JSON.parse(localStorage.getItem('ovo330_life_schedule_v1') || '{}');
-        all = o.profiles || {};
-        // 下一拍再刷一次，确保文案用的是刚生成的时间线
-        setTimeout(refresh, 120);
+        invalidateAll();
+        all = loadAll();
+        // v2.9.52：不再 setTimeout(refresh,120) 造成额外刷新；节流会合并在下一拍统一刷新
       }
       if (chat.isGroup && Array.isArray(chat.members)) {
         chat.members.forEach(function (m, i) {
@@ -127,21 +157,39 @@
     box.classList.remove('busy');
   }
 
+  /* v2.9.52：节流包装——THROTTLE_MS 内的多次触发合并为一次，
+   * 保证标题 MutationObserver + click + 定时器叠加时也只跑一次。 */
+  function throttled() {
+    var now = Date.now();
+    var wait = THROTTLE_MS - (now - state._lastRun);
+    if (wait <= 0) {
+      state._lastRun = now;
+      refresh();
+      return;
+    }
+    if (state._throttleT) clearTimeout(state._throttleT);
+    state._throttleT = setTimeout(function () {
+      state._throttleT = null;
+      state._lastRun = Date.now();
+      refresh();
+    }, wait);
+  }
+
   function install() {
     if (state.timer) return;
-    state.timer = setInterval(refresh, 30000); // 每 30 秒 + 事件触发
-    // 打开会话 / 切换 tab / 状态栏被主脚本改写后，用微任务补刷
+    state.timer = setInterval(throttled, TICK_MS); // v2.9.52：60 秒 + 事件触发（原 30 秒）
+    // 打开会话 / 切换 tab / 状态栏被主脚本改写后，用节流补刷
     document.addEventListener('click', function (e) {
       var t = e.target;
       if (!t || typeof t.closest !== 'function') return;
       if (t.closest('.chat-list-item') || t.closest('#back-to-list-btn') || t.closest('.ls-char')) {
-        setTimeout(refresh, 400);
+        throttled();
       }
     }, true);
-    // 监听标题变化：主脚本写完标题后立刻刷新
+    // 监听标题变化：主脚本写完标题后节流刷新（不再每次 setTimeout 独立触发）
     var title = el('chat-header-title');
     if (title && window.MutationObserver) {
-      var mo = new MutationObserver(function () { setTimeout(refresh, 120); });
+      var mo = new MutationObserver(throttled);
       mo.observe(title, { childList: true, characterData: true, subtree: true });
     }
     refresh();
