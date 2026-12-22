@@ -14,6 +14,7 @@
   window.__roleTimeSenseLoaded = true;
 
   var MARK = '现实日期与年龄感应';
+  var SCHED_MARK = '生活日程自我感应';
   var state = {
     activeChatId: null,
     editingChatId: null,
@@ -181,7 +182,9 @@
       chat.members.forEach(function (m) {
         if (!m) return;
         add(m.persona, 28);
+        add(m.settings && m.settings.aiPersona, 28); // v2.9.51：群成员人设常存这里
         add(m.name, 8);
+        add(m.originalName, 8);
         add(m.groupNickname, 8);
       });
     }
@@ -213,17 +216,28 @@
     return chatCache.list;
   }
 
-  async function pickChat(sysText) {
+  /* v2.9.51：日程自我感应块——不依赖「实际日期感应」开关，所有角色默认注入 */
+  function buildScheduleBlock(chat) {
+    if (!chat) return '';
+    try {
+      if (window.LifeSchedule && typeof window.LifeSchedule.senseBlock === 'function') {
+        return window.LifeSchedule.senseBlock(chat) || '';
+      }
+    } catch (e) {}
+    return '';
+  }
+
+  async function pickChat(sysText, requireEnabled) {
     var sysNorm = String(sysText || '').replace(/\s+/g, '');
     if (!sysNorm) return null;
     if (state.activeChatId != null) {
       var ac = await getChatById(state.activeChatId);
-      if (ac && getRds(ac).enabled && chatMatchesSystem(ac, sysNorm)) return ac;
+      if (ac && (!requireEnabled || getRds(ac).enabled) && chatMatchesSystem(ac, sysNorm)) return ac;
     }
     var list = await allChats();
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
-      if (!c || !getRds(c).enabled) continue;
+      if (!c || (requireEnabled && !getRds(c).enabled)) continue;
       if (chatMatchesSystem(c, sysNorm)) {
         state.activeChatId = c.id;
         return c;
@@ -250,18 +264,25 @@
           sysText = p0.text; ref = { kind: 'gem', obj: p0 };
         }
       }
-      if (ref && sysText && sysText.indexOf(MARK) === -1) {
-        var chat = await pickChat(sysText);
-        if (chat) {
-          var block = buildBlock(chat, getSettings(chat).timeZone);
-          if (block) {
-            if (ref.kind === 'oai') ref.obj.content = sysText + block;
-            else ref.obj.text = sysText + block;
-            nextInit = {};
-            for (var k in init) {
-              if (Object.prototype.hasOwnProperty.call(init, k)) nextInit[k] = init[k];
+      if (ref && sysText) {
+        var needDate = sysText.indexOf(MARK) === -1;
+        var needSched = sysText.indexOf(SCHED_MARK) === -1;
+        if (needDate || needSched) {
+          // 日程块对所有角色注入；日期/年龄块只对开了「实际日期感应」的角色注入
+          var chat = await pickChat(sysText, needDate && !needSched);
+          if (chat) {
+            var block = '';
+            if (needDate && getRds(chat).enabled) block += buildBlock(chat, getSettings(chat).timeZone);
+            if (needSched) block += buildScheduleBlock(chat);
+            if (block) {
+              if (ref.kind === 'oai') ref.obj.content = sysText + block;
+              else ref.obj.text = sysText + block;
+              nextInit = {};
+              for (var k in init) {
+                if (Object.prototype.hasOwnProperty.call(init, k)) nextInit[k] = init[k];
+              }
+              nextInit.body = JSON.stringify(json);
             }
-            nextInit.body = JSON.stringify(json);
           }
         }
       }
@@ -606,6 +627,7 @@
   window.roleTimeSense = {
     parseBirthYear: parseBirthYear,
     buildBlock: buildBlock,
+    buildScheduleBlock: buildScheduleBlock,
     nowDateInfo: nowDateInfo,
     _state: state,
     refreshEditingFromDom: refreshEditingFromDom

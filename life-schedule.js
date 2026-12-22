@@ -22,7 +22,8 @@
   var KEY = 'ovo330_life_schedule_v1';
   var SHOW_ME_KEY = 'ovo330_ls_show_me';
   var HISTORY_KEY = 'ovo330_ls_history_v1'; // v2.9.49：昨天/往日日程总结归档
-  var VERSION = '20261217j';
+  var WEATHER_KEY = 'ovo330_ls_weather_v1'; // v2.9.51：城市天气缓存（30 分钟）
+  var VERSION = '20261222a';
   var SCHEMA = 3; // 日程生成架构版本：2 = 按人设差异化；3 = 同原型/无人设也强制错开时间与弹性站点
   var state = {
     panel: null, activeId: '', profiles: {}, selected: 0, busy: false,
@@ -234,6 +235,70 @@
       label: known ? ((home ? home + ' · ' : '') + realName) : (home || '未标注地区')
     };
   }
+
+  /* ---------- 城市天气（v2.9.51）：Open-Meteo 免密钥 + 30 分钟本地缓存 ----------------
+   * 用 cityInfo 解析出来的真实城市经纬度请求当前天气 + 当日预报；只取电流天气与
+   * 最高/最低温，映射到 6 类地图特效：clear / cloudy / fog / rain / snow / thunder。
+   * 跨域请求由 SW 放行（sw.js 里只拦截同源），失败时安静降级为无特效，不影响日程。
+   * ---------------------------------------------------------------------------- */
+  var WX_LABEL = {
+    0: '晴', 1: '多云', 2: '多云', 3: '阴', 45: '雾', 48: '雾凇',
+    51: '毛毛雨', 53: '毛毛雨', 55: '毛毛雨', 56: '冻雨', 57: '冻雨',
+    61: '小雨', 63: '中雨', 65: '大雨', 66: '冻雨', 67: '冻雨',
+    71: '小雪', 73: '中雪', 75: '大雪', 77: '米雪', 80: '阵雨', 81: '阵雨', 82: '暴雨',
+    85: '阵雪', 86: '阵雪', 95: '雷雨', 96: '雷雨伴冰雹', 99: '雷雨伴冰雹'
+  };
+  function wxKind(code) {
+    var c = Number(code);
+    if (c === 0 || c === 1) return 'clear';
+    if (c === 2 || c === 3) return 'cloudy';
+    if (c === 45 || c === 48) return 'fog';
+    if ((c >= 51 && c <= 57) || (c >= 80 && c <= 82)) return 'rain';
+    if (c >= 61 && c <= 67) return 'rain';
+    if ((c >= 71 && c <= 77) || c === 85 || c === 86) return 'snow';
+    if (c >= 95) return 'thunder';
+    return 'cloudy';
+  }
+  function loadWeather() {
+    try { var o = JSON.parse(localStorage.getItem(WEATHER_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; }
+    catch (e) { return {}; }
+  }
+  function saveWeather(o) { try { localStorage.setItem(WEATHER_KEY, JSON.stringify(o)); } catch (e) {} }
+  function weatherCacheKey(city) { return String(city && (city.real || city.label) || '?'); }
+  function cachedWeather(city) {
+    var w = loadWeather()[weatherCacheKey(city)];
+    if (w && w.ts && Date.now() - w.ts < 30 * 60 * 1000) return w;
+    return null;
+  }
+  async function fetchWeather(city) {
+    if (!city || !Array.isArray(city.geo)) return null;
+    var lat = city.geo[0], lon = city.geo[1];
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon +
+      '&current=weather_code,temperature_2m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min' +
+      '&timezone=Asia%2FShanghai&forecast_days=1';
+    try {
+      var ctl = new AbortController();
+      var tm = setTimeout(function () { ctl.abort(); }, 7000);
+      var res = await fetch(url, { signal: ctl.signal });
+      clearTimeout(tm);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var j = await res.json();
+      var cur = j.current || {};
+      var dly = j.daily || {};
+      var code = cur.weather_code != null ? cur.weather_code : (dly.weather_code && dly.weather_code[0]);
+      var w = {
+        city: weatherCacheKey(city), code: code, kind: wxKind(code),
+        label: WX_LABEL[code] || '天气', temp: Math.round(Number(cur.temperature_2m) || 0),
+        isDay: cur.is_day !== 0,
+        max: dly.temperature_2m_max ? Math.round(dly.temperature_2m_max[0]) : null,
+        min: dly.temperature_2m_min ? Math.round(dly.temperature_2m_min[0]) : null,
+        ts: Date.now()
+      };
+      var all = loadWeather(); all[w.city] = w; saveWeather(all);
+      return w;
+    } catch (e) { return null; }
+  }
+  function weatherForCity(city) { return cachedWeather(city) || null; }
 
   /* ---------- 头像解析（v2.9.46）：优先取角色/NPC 真实头像 ----------
    * 原实现只读 #chat-header-avatar（该节点并不存在），结果头像永远是空的，
@@ -506,6 +571,56 @@
     st.forEach(function (s, i) { if (String(s.time) <= now) idx = i; });
     if (idx < 0) return null; // 还没到今天的第一站：不展示未来站点
     return st[idx] || null;
+  }
+
+  /* v2.9.51：当前查看对象所在城市（群·全员取选中成员；单聊取当前角色；兜底按姓名散列） */
+  function currentCity() {
+    if (state.group) {
+      var m = state.group.members[state.selected] || state.group.members[0];
+      return (m && m.city) || cityInfo(m);
+    }
+    var srcs = sources();
+    var s = srcs.filter(function (x) { return x.id === state.activeId; })[0] || srcs[0];
+    if (s && s.city) return s.city;
+    var p = current();
+    return cityInfo(null, { id: state.activeId, name: p && p.name });
+  }
+  function wxIcon(kind) {
+    return { clear: '☀', cloudy: '☁', fog: '🌫', rain: '🌧', snow: '❄', thunder: '⛈' }[kind] || '☁';
+  }
+  /* 地图天气特效层：粒子用确定性种子，避免每次 render 抖动位置。
+   * rain/snow 用多层 CSS 动画（斜雨 / 飘雪），fog 用渐变雾，thunder 叠加闪电。 */
+  function wxFx(wx) {
+    if (!wx) return '';
+    var kind = wx.kind, inner = '';
+    var rnd = seedFrom('wx|' + wx.city + '|' + kind);
+    var i, n;
+    if (kind === 'rain' || kind === 'thunder') {
+      n = 46;
+      for (i = 0; i < n; i++) {
+        var rx = (rnd() * 110 - 5).toFixed(1), rd = (0.5 + rnd() * 0.7).toFixed(2), rdel = (-rnd() * 1.6).toFixed(2);
+        inner += '<i class="ls-rain" style="left:' + rx + '%;animation-duration:' + rd + 's;animation-delay:' + rdel + 's;opacity:' + (0.25 + rnd() * 0.5).toFixed(2) + '"></i>';
+      }
+    } else if (kind === 'snow') {
+      n = 34;
+      for (i = 0; i < n; i++) {
+        var sx = (rnd() * 104).toFixed(1), sd = (3 + rnd() * 4).toFixed(2), sdel = (-rnd() * 6).toFixed(2), ss = (2 + rnd() * 4).toFixed(0);
+        inner += '<i class="ls-snow" style="left:' + sx + '%;animation-duration:' + sd + 's;animation-delay:' + sdel + 's;width:' + ss + 'px;height:' + ss + 'px;opacity:' + (0.5 + rnd() * 0.5).toFixed(2) + '"></i>';
+      }
+    } else if (kind === 'fog') {
+      inner = '<i class="ls-fog a"></i><i class="ls-fog b"></i>';
+    } else if (kind === 'clear') {
+      inner = '<i class="ls-sun"></i>';
+    }
+    if (kind === 'thunder') inner += '<i class="ls-lightning"></i>';
+    return '<div class="ls-wx-fx wx-' + kind + '" aria-hidden="true">' + inner + '</div>';
+  }
+  async function refreshWeatherInView() {
+    if (!state.panel) return;
+    var city = currentCity();
+    if (!city || !Array.isArray(city.geo)) return;
+    var w = await fetchWeather(city);
+    if (w && state.panel) rerenderKeepScroll();
   }
 
   /* ---------- 离线推演引擎 ---------- */
@@ -992,8 +1107,15 @@
       '  </div>' +
       '</div>';
 
+    var wx = weatherForCity(currentCity());
+    var wxChip = wx
+      ? '<div class="ls-wx-chip wx-' + wx.kind + '" title="' + esc(wx.city + ' · 今日 ' + wx.label) + '">' +
+        '<span class="ls-wx-ico">' + wxIcon(wx.kind) + '</span>' +
+        '<span class="ls-wx-txt">' + esc(wx.city) + ' ' + esc(wx.temp) + '°' + (wx.max != null ? ' · ' + esc(wx.min) + '~' + esc(wx.max) + '°' : '') + '</span></div>'
+      : '';
     var zoomHtml =
       '    <div class="ls-map-chip">CITY · ' + (isGroupAll() ? '全员此刻' : '全天') + '</div>' +
+      wxChip +
       '    <div class="ls-compass"><b>N</b><span>↑</span></div>' +
       '    <div class="ls-zoom">' +
       '      <button type="button" id="lsZoomIn" title="放大">＋</button>' +
@@ -1010,7 +1132,7 @@
       '<div class="ls-map-block" style="left:14%;top:60%;width:30%;height:30%"></div>' +
       '<div class="ls-map-block" style="left:60%;top:62%;width:32%;height:28%"></div>' +
       '<div class="ls-road h"></div><div class="ls-road v"></div>';
-    var mapClose = '</div>' + zoomHtml + '</div>';
+    var mapClose = '</div>' + wxFx(wx) + zoomHtml + '</div>';
 
     if (isGroupAll()) {
       /* ===== 群·全员视图：大范围区域地图，成员按 life-map 所在城市分布，标注彼此距离 ===== */
@@ -1084,6 +1206,7 @@
             '<div class="ls-group-pin-name">' + esc(sp.m.name) + '</div></div>';
         }).join('') + '</div>' +
         '</div>' +
+        wxFx(wx) +
         '<div class="ls-map-chip">区域图 · ' + Object.keys(cityCount).length + ' 座城市</div>' +
         '<div class="ls-compass"><b>N</b><span>↑</span></div>' +
         '<div class="ls-zoom">' +
@@ -1482,6 +1605,13 @@
     document.body.appendChild(panel);
     state.panel = panel;
     render();
+    // v2.9.51：天气未缓存时异步拉取，拿到后只重绘一次；并每 30 分钟刷新一次
+    if (!weatherForCity(currentCity())) refreshWeatherInView();
+    if (state.wxTimer) clearInterval(state.wxTimer);
+    state.wxTimer = setInterval(function () {
+      if (!state.panel) { clearInterval(state.wxTimer); state.wxTimer = null; return; }
+      refreshWeatherInView();
+    }, 30 * 60 * 1000);
     // 异步补全当前聊天上下文（单一数据源：db.chats）：群聊→全员+成员；单聊→当前角色
     resolveContext().then(function (ctx) {
       if (!state.panel || !ctx) return;
@@ -1503,10 +1633,12 @@
         }
       }
       save(); rerenderKeepScroll();
+      if (!weatherForCity(currentCity())) refreshWeatherInView();
     });
   }
   function close() {
     if (state.panel) { state.panel.remove(); state.panel = null; }
+    if (state.wxTimer) { clearInterval(state.wxTimer); state.wxTimer = null; }
     state.busy = false; state._setZoom = null; state._applyZoom = null;
     state.viewStations = [];
   }
@@ -1545,9 +1677,73 @@
     document.addEventListener('click', function () { setTimeout(revealBtn, 140); }, true);
   }
 
+  /* ---------- v2.9.51：给 AI 的「自我日程感应」提示块 ----------------------------
+   * 角色必须清楚自己今天的时间线，才能正确回答「你现在在做什么 / 几点在做什么」。
+   * 这里从已保存的日程档案里取出当前聊天（含群成员）各自的站点，拼成一段高优先级
+   * 提示，由 role-time-sense.js 的 fetch 钩子注入到 system 提示词最前面。
+   * 若还没有推演过，则按人设即时离线生成一份并落盘，保证第一次问也有答案。
+   * -------------------------------------------------------------------------- */
+  function profilesForChat(chat) {
+    if (!chat) return [];
+    var raw = load(), profiles = raw.profiles || {}, out = [];
+    if (chat.isGroup && Array.isArray(chat.members)) {
+      chat.members.forEach(function (m, i) {
+        if (!m) return;
+        var refId = m.id != null ? m.id : (m.npcId != null ? m.npcId : i);
+        var id = 'ls_gm:' + String(chat.id) + ':' + String(refId);
+        var p = profiles[id];
+        if (!p) {
+          p = { id: id, name: memberName(m), persona: memberPersona(m), stations: offlineGenerate({ name: memberName(m), persona: memberPersona(m) }), updatedAt: Date.now(), source: 'offline', gen: SCHEMA, day: dayKey() };
+          profiles[id] = p;
+        }
+        out.push(p);
+      });
+    } else {
+      var id = 'ls_char:' + String(chat.id);
+      var p = profiles[id];
+      if (!p && chat.name) p = profiles['ls_char:' + String(chat.name)];
+      if (!p) {
+        var persona = recPersona(chat) || (chat.settings && chat.settings.aiPersona) || '';
+        var name = chat.name || chat.originalName || '角色';
+        p = { id: id, name: name, persona: persona, stations: offlineGenerate({ name: name, persona: persona }), updatedAt: Date.now(), source: 'offline', gen: SCHEMA, day: dayKey() };
+        profiles[id] = p;
+      }
+      out.push(p);
+    }
+    // 落盘：直接写 localStorage（不能用 save()，面板未打开时 state.profiles 为空会冲掉档案）
+    try { localStorage.setItem(KEY, JSON.stringify({ activeId: raw.activeId || '', profiles: profiles })); } catch (e) {}
+    return out;
+  }
+  function senseBlock(chat) {
+    try {
+      var ps = profilesForChat(chat);
+      if (!ps.length) return '';
+      var d = nowHM();
+      var lines = [];
+      lines.push('');
+      lines.push('# 【生活日程自我感应（实时注入，优先级高于旧记忆）】');
+      lines.push('- 现实中的今天是 ' + dayKey() + '，当前时刻 ' + d + '。你清楚自己今天完整的时间线，也清楚此刻正在做什么。');
+      lines.push('- 当用户问「你现在在做什么 / 现在在哪 / 今天几点的时候在做什么 / 上午或下午某时刻你在干嘛」时，必须严格按下表回答，不要说不知道，也不要编造与时间线矛盾的内容。');
+      ps.forEach(function (p) {
+        var st = Array.isArray(p.stations) ? p.stations : [];
+        if (!st.length) return;
+        lines.push('- 你扮演的「' + (p.name || '角色') + '」今天的时间线（HH:MM 地点：在做什么）——');
+        st.forEach(function (s) {
+          lines.push('  · ' + s.time + ' ' + (s.place || '') + '：' + (s.doing || '') + (s.thought ? '（心里想着：' + s.thought + '）' : ''));
+        });
+        var cur = currentStation(p);
+        if (cur) lines.push('  → 按当前时刻 ' + d + '，' + (p.name || '你') + '此刻正在「' + (cur.place || '') + '」，' + (cur.doing || '') + '。');
+      });
+      lines.push('- 回答某时刻的事：取该时刻所在的那一段（若还没到该时刻，按时间线里最接近的后续安排温和说明）；群聊里扮演多名成员时，各成员只按自己的时间线回答，不要串台。');
+      return lines.join('\n');
+    } catch (e) { return ''; }
+  }
+
   window.LifeSchedule = {
     open: open, close: close, rededuce: rededuce,
-    toggleMe: toggleMe, VERSION: VERSION
+    toggleMe: toggleMe, VERSION: VERSION,
+    senseBlock: senseBlock, weatherForCity: weatherForCity, fetchWeather: fetchWeather,
+    currentCity: currentCity, wxKind: wxKind
   };
   window.openLifeSchedule = open;
   window.closeLifeSchedule = close;
