@@ -596,3 +596,7 @@ assets/               图标与演示图
   - 完整板块：分类信息流（10 类 + 自定义标签管理）、作品/帖子详情与评论、书架与批量管理、书籍目录与章节阅读、发布作品（标题/正文/作者有话说/标签/分类/字数）、热度/新作/收藏三榜、我的资料与 CP 管理、同人梗筛选弹窗；移除源项目的 R18 越狱内容。
   - 新增 `fanqie-native.css` / `fanqie-native.js`（全部选择器与 ID 以 `#fanqie-screen` / `fq-` 隔离，数据存 `ovo330_fanqie_v1`）；主屏左下新增橙红番茄图标入口，`ephone-tools.js` 恢复 `fanqie_open` 工具，`sw.js` 升 v2.9.56 并预缓存两文件。
   - 验证：390×844 与 1440×900 双视口贴合手机框、零横向溢出；分类筛选/点赞/评论/书架/阅读/发布/排行/资料/CP/返回主屏全链路通过，零 JS 错误。
+- **2026-12-24（番茄小说移动端安全区适配，v2.9.57）**：
+  - 真机移动端 `viewport-fit=cover` + 系统状态栏/手势条覆盖番茄顶栏与底栏，导致返回键、搜索/刷新不可见以及底部五个功能按钮无法点击。
+  - `fanqie-native.css`：`.fq-topbar` 高度与 padding-top 加 `env(safe-area-inset-top, 0px)`；`.fq-bottom-nav` 高度与 padding-bottom 加 `env(safe-area-inset-bottom, 0px)`；`.fq-toast` 底部位置同步避开手势区。
+  - `index.html`（`fanqie-native.css/js?v=20261224b`）、`sw.js`（v2.9.57）；模拟 iPhone 安全区（上 47px / 下 34px）下顶栏与底栏按钮命中及点击全部通过。
