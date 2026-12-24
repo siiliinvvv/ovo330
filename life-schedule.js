@@ -23,8 +23,8 @@
   var SHOW_ME_KEY = 'ovo330_ls_show_me';
   var HISTORY_KEY = 'ovo330_ls_history_v1'; // v2.9.49：昨天/往日日程总结归档
   var WEATHER_KEY = 'ovo330_ls_weather_v1'; // v2.9.51：城市天气缓存（30 分钟）
-  var VERSION = '20261222b';
-  var SCHEMA = 3; // 日程生成架构版本：2 = 按人设差异化；3 = 同原型/无人设也强制错开时间与弹性站点
+  var VERSION = '20261224f';
+  var SCHEMA = 4; // v2.9.66：4 = 每天独立时间线（同一作息主线 + 按日期变化的时间/弹性站点/措辞/周末模式）
   var state = {
     panel: null, activeId: '', profiles: {}, selected: 0, busy: false,
     showMe: true, chat: null, group: null, menuOpen: false,
@@ -130,22 +130,40 @@
     }
     return added;
   }
+  /* v2.9.66：归档单条角色旧的一天的日程摘要（同一天同角色只归档一次） */
+  function archiveOne(p, day) {
+    if (!p || !day || p.source === 'group' || !(Array.isArray(p.stations) && p.stations.length)) return 0;
+    var h = loadHistory(), list = h[day] || [];
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === p.id) return 0;
+    list.push(summarizeStations(p, day));
+    h[day] = list;
+    var keys = Object.keys(h).sort().reverse();
+    if (keys.length > 120) keys.slice(120).forEach(function (k) { delete h[k]; });
+    saveHistory(h);
+    return 1;
+  }
+  /* v2.9.66：跨天后把角色日程滚到「今天」——先归档旧的一天，再按今天日期生成新时间线。
+     以前只标记 p.day 却沿用旧站点，导致面板里每天看到的是同一张时间表。 */
+  function rollToToday(p, today) {
+    if (!p || p.source === 'group') return false;
+    today = today || dayKey();
+    if (!p.day || p.day >= today) return false;
+    try { archiveOne(p, p.day); } catch (e) {}
+    p.stations = offlineGenerate(p, today);
+    p.updatedAt = Date.now(); p.source = 'offline'; p.gen = SCHEMA; p.day = today;
+    return true;
+  }
   function archiveYesterdayIfNeeded() {
     var today = dayKey(), h = loadHistory(), added = 0, marked = false;
     Object.keys(state.profiles).forEach(function (id) {
       var p = state.profiles[id];
-      if (!p || p.source === 'group' || !p.day || p.day >= today ||
-          !(Array.isArray(p.stations) && p.stations.length)) return;
-      var day = p.day, list = h[day] || [], found = false;
-      for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === id) { found = true; break; }
-      if (!found) { list.push(summarizeStations(p, day)); h[day] = list; added++; }
-      p.day = today; marked = true; // 只标记，本站时间线保留为「昨天」的回顾
+      if (!p || p.source === 'group' || !p.day || p.day >= today) return;
+      if (Array.isArray(p.stations) && p.stations.length) archiveOne(p, p.day);
+      // 新的一天：按今天日期重排时间线（同一作息主线，具体站点/时间/措辞随日期变化）
+      p.stations = offlineGenerate(p, today);
+      p.updatedAt = Date.now(); p.source = 'offline'; p.gen = SCHEMA; p.day = today;
+      marked = true;
     });
-    if (added) {
-      var keys = Object.keys(h).sort().reverse();
-      if (keys.length > 120) keys.slice(120).forEach(function (k) { delete h[k]; });
-      saveHistory(h);
-    }
     if (marked) save();
     return added;
   }
@@ -528,13 +546,19 @@
           touched = true;
         }
       }
-      // 人设 / 生活习性变了，或旧版统一模板生成的日程，都要重推，避免所有人雷同
-      if (s.source !== 'group' && (
+      // v2.9.66：跨天先归档旧的一天，再按今天日期重新推演（每天的时间线不再一模一样）
+      var todayKey = dayKey();
+      if (s.source !== 'group' && p.day && p.day < todayKey) {
+        rollToToday(p, todayKey);
+        touched = true;
+      } else if (s.source !== 'group' && (
+          // 人设 / 生活习性变了，或旧版统一模板 / 旧版重复日程生成的，都要重推，避免所有人雷同
           !p.stations || !p.stations.length ||
           ((p.gen || 0) < SCHEMA && p.source !== 'ai') ||
+          (p.gen || 0) < 4 ||
           (personaChanged && p.source === 'offline')
         )) {
-        p.stations = offlineGenerate(p); p.updatedAt = Date.now(); p.source = 'offline'; p.gen = SCHEMA; p.day = dayKey(); touched = true;
+        p.stations = offlineGenerate(p, todayKey); p.updatedAt = Date.now(); p.source = 'offline'; p.gen = SCHEMA; p.day = todayKey; touched = true;
       }
     });
     var ids = srcs.map(function (s) { return s.id; });
@@ -903,12 +927,13 @@
      （08:00 / 08:45 / 09:30 …），看起来还是「同一条时间线」。
      现在按「身份」做种子在基准时刻上做 ±20 分钟的 5 分钟粒度浮动（首末站 ±10），
      并保证严格递增、间隔 ≥ 20 分钟、落在 06:00–23:50 之间。 */
-  function jitterTimes(times, vary, early, night) {
+  function jitterTimes(times, vary, early, night, weekend) {
     var mins = times.map(function (t, i) {
       var p = String(t).split(':');
       var m = (Number(p[0]) || 0) * 60 + (Number(p[1]) || 0);
       if (early && i < 4) m -= 30;
       if (night && i >= 7) m += 45;
+      if (weekend) { if (i === 0) m += 70; else if (i <= 3) m += 40; }
       var span = (i === 0 || i === times.length - 1) ? 10 : 20;
       m += Math.round((vary() * 2 - 1) * span / 5) * 5;
       return Math.max(6 * 60, Math.min(23 * 60 + 50, m));
@@ -922,36 +947,122 @@
       return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
     });
   }
-  function offlineGenerate(profile, salt) {
-    var daySalt = salt || 'day';
+  /* v2.9.66：星期与周末判定（让日程有「工作日/周末」的阶段性节奏） */
+  function dayDow(dk) {
+    var a = String(dk || dayKey()).split('-');
+    if (a.length !== 3) return new Date().getDay();
+    return new Date(Number(a[0]), Number(a[1]) - 1, Number(a[2])).getDay();
+  }
+  function isWeekendDay(dk) { var w = dayDow(dk); return w === 0 || w === 6; }
+
+  var JOB_SCENES = { office: 1, company: 1, campus: 1, hospital: 1, clinic: 1, canteen: 1 };
+  var WEEKEND_POOL = ['cafe', 'park', 'bookstore', 'museum', 'market', 'cinema', 'restaurant', 'pet', 'rooftop', 'living', 'river', 'gym', 'kitchen', 'studio', 'bookstore', 'cafe'];
+
+  /* v2.9.66：按「日期种子」生成一天的时间线
+     · 同一作息主线（家 → 通勤/工作或学习 → 吃饭/休息 → 回家 → 睡）保持不变，允许阶段性两点一线/三点一线；
+     · 每天的时间抖动、弹性站点替换、doing/thought 措辞都随日期变化；
+     · 周末换成休闲去处、起床更晚；并避免与上一天的时间线完全重复（profile.sig）。 */
+  function buildDayStations(profile, daySalt) {
     var rnd = seedFrom((profile.name || '') + '|' + (profile.persona || '') + '|' + daySalt);
-    // 独立于措辞的第二颗种子：只由身份决定，用来错开时间与替换弹性站点
+    // 独立于措辞的第二颗种子：只由身份 + 日期决定，用来错开时间与替换弹性站点
     var vary = seedFrom(String(profile.id || profile.name || '') + '|' + (profile.name || '') + '|vary|' + daySalt);
     var persona = String(profile.persona || '');
     var isRabbit = /兔|耳朵|胡萝卜|毛茸/.test(persona);
     var arch = isRabbit ? ARCHETYPES[0] : pickArchetype(persona, rnd);
     var order = arch.order.slice();
     if (arch.key === 'default') order = DEFAULT_ALT[Math.floor(vary() * DEFAULT_ALT.length) % DEFAULT_ALT.length].slice();
-    // 弹性站点替换：不碰首末站，不碰人设主线场景；替换结果不能和当天已有/相邻站点重复
-    if (arch.key !== 'rabbit') {
-      for (var si = 1; si < order.length - 1; si++) {
-        var alts = SCENE_ALTS[order[si]];
-        if (!alts || vary() >= 0.5) continue;
-        var cur = order[si], prevK = order[si - 1], nextK = order[si + 1];
-        var avail = alts.filter(function (x) {
-          return x !== cur && x !== prevK && x !== nextK && order.indexOf(x) < 0;
-        });
-        if (avail.length) order[si] = avail[Math.floor(vary() * avail.length) % avail.length];
-      }
-    }
+
+    var dk = /^\d{4}-\d{2}-\d{2}/.test(String(daySalt || '')) ? String(daySalt).slice(0, 10) : dayKey();
+    var weekend = isWeekendDay(dk);
+
     var habits = HABITS.filter(function (h) { return h.re.test(persona); }).slice(0, 2);
     habits.forEach(function (h, k) {
       var at = k === 0 ? 4 : 7;
       // 当天已经去过这个场景就不再硬塞，避免同一地点在时间线里连着一串
-      if (order.indexOf(h.scene) < 0) order[at] = h.scene;
+      if (order.indexOf(h.scene) < 0 && order[at] !== h.scene && order[at - 1] !== h.scene && order[at + 1] !== h.scene) {
+        order[at] = h.scene;
+      }
     });
+
+    if (arch.key !== 'rabbit') {
+      if (weekend) {
+        // 周末：保留首末站，把上班/上学类站点换成休闲去处；起床时间也整体后移
+        var pool = WEEKEND_POOL.slice();
+        // 用 vary 做 Fisher-Yates 洗牌（确定性：同一天稳定，不同天不同）
+        for (var a = pool.length - 1; a > 0; a--) {
+          var j = Math.floor(vary() * (a + 1)) % (a + 1);
+          var tmp = pool[a]; pool[a] = pool[j]; pool[j] = tmp;
+        }
+        var pi = 0;
+        for (var wi = 1; wi < order.length - 1; wi++) {
+          if (!JOB_SCENES[order[wi]]) continue;
+          for (var t = 0; t < pool.length; t++) {
+            var cand = pool[(pi + t) % pool.length];
+            if (cand && cand !== order[wi - 1] && cand !== order[wi + 1] && order.indexOf(cand) < 0) {
+              order[wi] = cand; pi = (pi + t + 1) % pool.length; break;
+            }
+          }
+        }
+        // 有些周末干脆宅在附近（家 → 客厅/书桌/厨房…，中途出去一趟咖啡馆/公园/超市再回家）
+        if (vary() < 0.32) {
+          var outings = ['cafe', 'park', 'market', 'bookstore', 'pet', 'museum'];
+          var outing = outings[Math.floor(vary() * outings.length) % outings.length];
+          var homePool = ['living', 'desk', 'kitchen', 'home_eve', 'rooftop', 'living', 'desk'];
+          var oi = 3 + (Math.floor(vary() * 3) % 3); // 出门点落在第 3~5 站
+          for (var wj = 1; wj < order.length - 1; wj++) {
+            if (wj === oi) { order[wj] = outing; continue; }
+            var hk = homePool[(wj + Math.floor(vary() * 2)) % homePool.length];
+            if (wj > 1 && hk === order[wj - 1]) hk = (hk === 'living' ? 'desk' : 'living');
+            order[wj] = hk;
+          }
+          order[0] = 'home';
+          order[order.length - 1] = 'sleep';
+        }
+      } else {
+        // 工作日：弹性站点替换（不碰首末站，不碰人设主线场景）
+        for (var si = 1; si < order.length - 1; si++) {
+          var alts = SCENE_ALTS[order[si]];
+          if (!alts || vary() >= 0.55) continue;
+          var cur = order[si], prevK = order[si - 1], nextK = order[si + 1];
+          var avail = alts.filter(function (x) {
+            return x !== cur && x !== prevK && x !== nextK && order.indexOf(x) < 0;
+          });
+          if (avail.length) order[si] = avail[Math.floor(vary() * avail.length) % avail.length];
+        }
+        // 约 1/4 的工作日走「两点一线 / 三点一线」：家 → 通勤 → 上班/上学（中间吃顿午饭）→ 回家 → 睡
+        if (vary() < 0.28 && order.length >= 8) {
+          var jobKey = '';
+          for (var q = 1; q < order.length - 1; q++) {
+            if (JOB_SCENES[order[q]]) { jobKey = order[q]; break; }
+          }
+          if (!jobKey) {
+            // 非坐班原型（画手/健身/夜猫…）：取当天出现最多的主线去处
+            var kc = {}, bestN = 0;
+            for (var qi = 1; qi < order.length - 1; qi++) {
+              var kk = order[qi];
+              if (kk === 'home' || kk === 'sleep') continue;
+              kc[kk] = (kc[kk] || 0) + 1;
+              if (kc[kk] > bestN) { bestN = kc[kk]; jobKey = kk; }
+            }
+            if (!jobKey) jobKey = arch.order[2] || 'office';
+          }
+          var isOfficeLike = /^(office|company|campus|hospital|clinic)$/.test(jobKey);
+          // 通勤站：坐班原型保留地铁/公交；其它原型保留原来的第一站
+          if (isOfficeLike) order[1] = (order[1] === 'bus' ? 'bus' : 'metro');
+          for (var li = 2; li < order.length - 2; li++) order[li] = jobKey;
+          // 中间插一顿午饭/咖啡（两点一线里的第三点）
+          var lunchKey = isOfficeLike ? 'canteen' : (jobKey === 'studio' ? 'cafe' : 'cafe');
+          order[Math.min(4, order.length - 4)] = lunchKey;
+          order[order.length - 3] = 'home_eve';
+          order[order.length - 2] = 'living';
+          order[0] = 'home'; order[order.length - 1] = 'sleep';
+        }
+      }
+    }
+
     var early = /早起|晨跑|早睡/.test(persona), night = /夜猫|熬夜|晚睡|夜班/.test(persona);
-    var times = jitterTimes(TIMES, vary, early, night);
+    var times = jitterTimes(TIMES, vary, early, night, weekend);
+
     return order.map(function (key, i) {
       var time = times[i];
       if (arch.key === 'rabbit') {
@@ -964,9 +1075,32 @@
       var doing = pick(rnd, sc.doing), thought = pick(rnd, sc.thought);
       var habit = habits.filter(function (h) { return h.scene === key; })[0];
       if (habit && rnd() > .4) thought = habit.thought;
+      // 周末第一个「家」的站点：直接写成赖床/慢起身，贴合晚起的时刻
+      if (weekend && i === 0 && key === 'home') {
+        doing = (vary() < 0.5 ? '周末不用赶时间，赖了会儿床才慢慢起身拉开窗帘' : '睡到自然醒，靠在床头发了会儿呆才下床');
+      }
       return { id: uid(), time: time, place: sc.name, map: sc.map,
         doing: doing, thought: thought, x: sc.x, y: sc.y };
     });
+  }
+  function stationSig(st) {
+    return (st || []).map(function (s) {
+      return String(s.time || '').replace(':', '') + '|' + String(s.place || '').split('·')[0] + '|' + String(s.doing || '').slice(0, 10);
+    }).join(';');
+  }
+  function offlineGenerate(profile, salt) {
+    var baseSalt = salt || dayKey();
+    var prevSig = profile && profile.sig ? String(profile.sig) : '';
+    var out = null, sig = '', tries = 0;
+    while (tries < 5) {
+      var attemptSalt = baseSalt + (tries ? '#' + tries : '');
+      out = buildDayStations(profile || {}, attemptSalt);
+      sig = stationSig(out);
+      if (sig !== prevSig || (salt && tries > 0)) break;
+      tries++;
+    }
+    if (profile && typeof profile === 'object') profile.sig = sig;
+    return out;
   }
 
   /* ---------- AI 推演（可选） ---------- */
@@ -1695,9 +1829,9 @@
         var id = 'ls_gm:' + String(chat.id) + ':' + String(refId);
         var p = profiles[id];
         if (!p) {
-          p = { id: id, name: memberName(m), persona: memberPersona(m), stations: offlineGenerate({ name: memberName(m), persona: memberPersona(m) }), updatedAt: Date.now(), source: 'offline', gen: SCHEMA, day: dayKey() };
+          p = { id: id, name: memberName(m), persona: memberPersona(m), stations: offlineGenerate({ name: memberName(m), persona: memberPersona(m) }, dayKey()), updatedAt: Date.now(), source: 'offline', gen: SCHEMA, day: dayKey() };
           profiles[id] = p;
-        }
+        } else if (rollToToday(p)) { /* 跨天：已归档旧日程并生成今天的新时间线 */ }
         out.push(p);
       });
     } else {
@@ -1707,9 +1841,9 @@
       if (!p) {
         var persona = recPersona(chat) || (chat.settings && chat.settings.aiPersona) || '';
         var name = chat.name || chat.originalName || '角色';
-        p = { id: id, name: name, persona: persona, stations: offlineGenerate({ name: name, persona: persona }), updatedAt: Date.now(), source: 'offline', gen: SCHEMA, day: dayKey() };
+        p = { id: id, name: name, persona: persona, stations: offlineGenerate({ name: name, persona: persona }, dayKey()), updatedAt: Date.now(), source: 'offline', gen: SCHEMA, day: dayKey() };
         profiles[id] = p;
-      }
+      } else if (rollToToday(p)) { /* 跨天：已归档旧日程并生成今天的新时间线 */ }
       out.push(p);
     }
     // 落盘：直接写 localStorage（不能用 save()，面板未打开时 state.profiles 为空会冲掉档案）
@@ -1746,7 +1880,8 @@
     open: open, close: close, rededuce: rededuce,
     toggleMe: toggleMe, VERSION: VERSION,
     senseBlock: senseBlock, weatherForCity: weatherForCity, fetchWeather: fetchWeather,
-    currentCity: currentCity, wxKind: wxKind
+    currentCity: currentCity, wxKind: wxKind,
+    _offlineGenerate: offlineGenerate, _buildDayStations: buildDayStations
   };
   window.openLifeSchedule = open;
   window.closeLifeSchedule = close;

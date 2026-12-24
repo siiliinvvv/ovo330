@@ -2,7 +2,7 @@
 // 依赖已全部本地化到 vendor/，这里只缓存同源资源，不再依赖外部 CDN。
 
 // 缓存版本号（每次发布核心文件有更新时 +1，会触发旧缓存清理）
-const CACHE_VERSION = 'v2.9.65';
+const CACHE_VERSION = 'v2.9.66';
 const CACHE_NAME = `ephone-cache-${CACHE_VERSION}`;
 
 // 安装时预缓存：只放体积小、首屏必需的文件
@@ -29,9 +29,9 @@ const PRECACHE = [
   './avatar-upload-fix.js?v=20261212v293',
   './life-map.js?v=20261212v299',
   './life-map-view.js?v=20261216a',
-  './chat-status-sense.js?v=20261222c',
-  './life-schedule.js?v=20261222b',
-  './life-schedule.css?v=20261222b',
+  './chat-status-sense.js?v=20261224b',
+  './life-schedule.js?v=20261224f',
+  './life-schedule.css?v=20261224f',
   './worldmap-data.js?v=20261212v294',
   './theme-switcher.js?v=20261222c',
   './cloud-backup.js?v=20261214f',
@@ -60,7 +60,7 @@ const PRECACHE = [
   './npc-relations.js?v=20261215e',
   './no-limit.js?v=20261222d',
   './no-limit-ui.js?v=20261222d',
-  './role-time-sense.js?v=20261222a',
+  './role-time-sense.js?v=20261224e',
   './app-usage-sense.js?v=20261216a',
   './npc-extract.js?v=20261216a',
   './desk-chat-layout.js?v=20261216a',
@@ -81,9 +81,10 @@ const PRECACHE = [
   './header-scroll-fix.css?v=20261224a',
   './api-doctor.js?v=20261224d',
   './chat-quick-menu.css?v=20261224a',
-  './chat-quick-menu.js?v=20261224a',
-  './memory-table.css?v=20261224d',
-  './memory-table.js?v=20261224b',
+  './chat-quick-menu.js?v=20261224e',
+  './memory-table.css?v=20261224f',
+  './memory-table.js?v=20261224f',
+  './linked-memory-bridge.js?v=20261224b',
   './group-chat-404-fix.js?v=20261224a',
   './xhs/xhs-icon.svg',
   './vendor/remixicon/remixicon.css',

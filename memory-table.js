@@ -277,8 +277,21 @@
       return '<span class="mt-chip" title="' + esc(x) + '">' + esc(truncate(x, 14)) + '</span>';
     }).join('');
   }
+  /* 表格内「事情」概括：取第一个分句，最多 16 字（超出截断加省略号）；
+     完整内容保留在浮窗里（tr._whatFull / tr._raw） */
+  function briefWhat(what, raw) {
+    var t = stripPunct(norm(what || raw || '')).replace(/[“”"「」『』]/g, '');
+    if (!t) return '';
+    var first = t.split(/[，,；;。！？!?\n]/)[0] || t;
+    first = stripPunct(first);
+    var chars = Array.from(first);
+    if (chars.length > 16) chars = chars.slice(0, 15).concat('…');
+    return chars.join('');
+  }
+
   function renderStruct(tr, s, raw, owner) {
     s = s || {};
+    tr._s = s;
     var who = toArr(s.who), where = toArr(s.where), gain = toArr(s.gain), mood = toArr(s.mood);
     var what = stripPunct(String(s.what || ''));
     if (what === '—' || what === '-') what = '';
@@ -296,12 +309,100 @@
     if (tdWhat) {
       var w = tdWhat.querySelector('.mt-what');
       if (w) {
-        w.textContent = truncate(what, 170);
-        w.title = raw || what;
+        // v2.9.66：表格里只放概括性的短句，完整内容点开浮窗查看
+        w.textContent = briefWhat(what, raw);
+        w.title = '点击查看完整记忆';
       }
+      tr._whatFull = what;
+      tr._raw = raw;
     }
     var date = tr.getAttribute('data-date') || '';
     tr.setAttribute('data-text', [who.join(' '), where.join(' '), what, gain.join(' '), mood.join(' '), raw, owner, date].join(' ').toLowerCase());
+  }
+
+  /* ---------------- 记忆详情浮窗（点击「事情」查看完整内容） ---------------- */
+  var detailEl = null;
+  function closeDetail() {
+    if (detailEl && detailEl.parentNode) detailEl.parentNode.removeChild(detailEl);
+    detailEl = null;
+  }
+  function detailRow(label, cls, vals, emptyText) {
+    var arr = vals || [];
+    var body;
+    if (!arr.length) {
+      body = '<span class="mt-detail-dash">' + esc(emptyText || '—') + '</span>';
+    } else if (cls === 'what') {
+      body = '<div class="mt-detail-what">' + esc(arr[0]) + '</div>';
+    } else {
+      body = '<div class="mt-detail-chips">' + arr.map(function (x) {
+        return '<span class="mt-detail-chip ' + esc(cls) + '">' + esc(x) + '</span>';
+      }).join('') + '</div>';
+    }
+    return '<div class="mt-detail-row"><div class="mt-detail-k">' + esc(label) + '</div><div class="mt-detail-v">' + body + '</div></div>';
+  }
+  function openDetail(tr) {
+    if (!tr) return;
+    closeDetail();
+    var owner = tr.getAttribute('data-owner') || tr._owner || '角色';
+    var date = tr.getAttribute('data-date') || '';
+    var raw = tr._raw || tr.getAttribute('data-raw') || '';
+    var s = tr._s;
+    if (!s) { try { s = heuristic(raw, owner); } catch (e) { s = {}; } }
+    s = s || {};
+    var who = toArr(s.who), where = toArr(s.where), gain = toArr(s.gain), mood = toArr(s.mood);
+    var whatFull = stripPunct(String(s.what || ''));
+    if (!whatFull || whatFull === '—' || whatFull === '-') whatFull = raw;
+    if (!whatFull) whatFull = tr._whatFull || '';
+
+    var mask = document.createElement('div');
+    mask.className = 'mt-detail-mask';
+    mask.setAttribute('role', 'presentation');
+    mask.innerHTML =
+      '<div class="mt-detail" role="dialog" aria-modal="true" aria-label="记忆详情">' +
+        '<div class="mt-detail-head">' +
+          '<div class="mt-detail-title"><span class="mt-detail-owner">' + esc(owner) + '</span><span class="mt-detail-tag">记忆详情</span></div>' +
+          '<button type="button" class="mt-detail-close" aria-label="关闭">×</button>' +
+        '</div>' +
+        (date ? '<div class="mt-detail-time">' + esc(date) + '</div>' : '') +
+        '<div class="mt-detail-sec">' +
+          '<div class="mt-detail-sec-t">完整记忆</div>' +
+          '<div class="mt-detail-raw">' + esc(raw || whatFull) + '</div>' +
+        '</div>' +
+        '<div class="mt-detail-sec">' +
+          '<div class="mt-detail-sec-t">五维结构</div>' +
+          '<div class="mt-detail-grid">' +
+            detailRow('人物', 'who', who) +
+            detailRow('地点', 'where', where) +
+            detailRow('事情', 'what', whatFull ? [whatFull] : []) +
+            detailRow('收获', 'gain', gain) +
+            detailRow('心情', 'mood', mood) +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(mask);
+    detailEl = mask;
+    var closeBtn = mask.querySelector('.mt-detail-close');
+    if (closeBtn) closeBtn.addEventListener('click', closeDetail);
+    mask.addEventListener('click', function (e) { if (e.target === mask) closeDetail(); });
+    var keyHandler = function (e) {
+      if (e.key === 'Escape') { closeDetail(); document.removeEventListener('keydown', keyHandler); }
+    };
+    document.addEventListener('keydown', keyHandler);
+  }
+  function installDetailEvents() {
+    if (window.__mtDetailBound) return;
+    window.__mtDetailBound = true;
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t && t.classList && t.classList.contains('mt-detail-close')) { closeDetail(); return; }
+      if (t === detailEl) { closeDetail(); return; }
+      if (!t || typeof t.closest !== 'function') return;
+      var cell = t.closest('#mt-boards td.mt-c-what');
+      if (!cell) return;
+      if (t.closest('.memory-action-btn')) return;
+      var row = cell.closest('tr.mt-row');
+      if (row) openDetail(row);
+    }, true);
   }
 
   /* ---------------- 板块与表格骨架 ---------------- */
@@ -339,7 +440,7 @@
           '<button type="button" id="mt-sort" class="mt-sort" title="切换时间排序">最新 ▾</button>' +
           '<button type="button" id="mt-ai-btn" class="mt-ai-btn" title="用主 API 把每条记忆拆成 人物/地点/事情/收获/心情 五列（结果缓存在本机，可随时关闭）">AI 精修 开</button>' +
         '</div>' +
-        '<div class="mt-hint">每个会话 / 角色一个专属板块 · 每行按「人物 · 地点 · 事情 · 收获 · 心情」结构化展示</div>' +
+        '<div class="mt-hint">每个会话 / 角色一个专属板块 · 每行按「人物 · 地点 · 事情 · 收获 · 心情」结构化展示 · 点「事情」看完整记忆</div>' +
       '</div>' +
       '<div class="mt-boards" id="mt-boards"></div>';
     c.appendChild(wrap);
@@ -596,7 +697,7 @@
   var SYS_PROMPT = '你是长期记忆结构化助手。把每条记忆拆成五列：\n' +
     '- who：涉及的人（多人用顿号分隔，没有就填"—"）\n' +
     '- where：地点（多个用顿号分隔，没有就填"—"）\n' +
-    '- what：发生了什么事 / 做了什么（简洁一句话，保留关键动作）\n' +
+    '- what：概括发生了什么 / 做了什么（用于表格展示，必须精炼，8~14 个字以内，不要复述整段、不要超过 16 字）\n' +
     '- gain：得到了什么（物品、礼物、承诺、帮助、认知、教训等，没有就填"—"）\n' +
     '- mood：感受 / 心情（多个用顿号分隔，没有就填"—"）\n' +
     '要求：忠于原文，不要编造；每条都要输出。只输出 JSON 数组，不要任何解释或代码块标记。\n' +
@@ -789,6 +890,7 @@
   function boot() {
     var c = document.getElementById(CONTAINER);
     if (!c) return;
+    installDetailEvents();
     process();
     var obs = new MutationObserver(function () { process(); });
     obs.observe(c, { childList: true });
