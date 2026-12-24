@@ -74,7 +74,7 @@
     if (log.length > 600) log = log.slice(-600);
     saveLog(log);
   }
-  // 供第三方面板（番茄/晋江等）主动记录
+  // 供第三方面板（晋江等）主动记录
   window.recordAppUsage = pushUse;
   window.getAppUsageLog = loadLog;
 

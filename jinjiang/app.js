@@ -204,7 +204,7 @@
     if (b.id) { state.progress[b.id] = Math.max(state.progress[b.id] || 0, Math.round((readIdx + 1) / b.chapters.length * 100)); save(); }
   }
 
-  /* ==================== 创作中心（复刻番茄创作流程 · 晋江风格） ==================== */
+  /* ==================== 创作中心（晋江风格） ==================== */
   var WRITE_GENRES = ['古言', '现言', '幻言', '纯爱', '悬疑', '科幻', '同人', '轻小说'];
   var TROPE_PRESETS = ['先婚后爱', '破镜重圆', '追妻火葬场', '穿书', '暗恋成真', '强取豪夺', '种田', '无限流'];
   var writeCfg = { mode: 'free', genre: '古言', trope: '', count: 2, wtab: 'works' };

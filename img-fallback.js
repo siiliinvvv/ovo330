@@ -9,7 +9,7 @@
  * ============================================================ */
 (function () {
   'use strict';
-  // 以脚本自身位置为基准，主页与 fanqie 子页都能正确找到资源
+  // 以脚本自身位置为基准，主页与各子页都能正确找到资源
   var BASE = (function () {
     var s = document.currentScript && document.currentScript.src;
     if (!s) return '';

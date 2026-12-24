@@ -3,7 +3,7 @@
  * 设计：
  *   - 默认【开启】（用户要求"增加破限"）；可随时关闭，关闭后所有上限回到原默认值。
  *   - window.NoLimit.get(key, original) —— 各读取点统一入口：开启时返回破限值，关闭时返回 original。
- *   - 同源 localStorage 持久化，父页面与 fanqie iframe 共享同一状态。
+ *   - 同源 localStorage 持久化，跨标签页同步。
  *   - 只解除"应用层上限"，不碰安全/格式铁律，也不强改 API 服务商侧的硬限制。
  */
 (function () {
@@ -22,14 +22,7 @@
     ragMaxChars: 8000,       // RAG 注入字符上限（原 420）
     ragSkipChance: 0,        // RAG 跳过注入概率（原 0.35）
     gatewayMaxConcurrent: 16,// AI 网关并发上限（原 3）
-    gatewayRetries: 4,       // 网关重试次数（原 1）
-    // — fanqie 链路（iframe）—
-    chatHistory: 500,        // 聊天时 AI 读取的消息条数（原 20）
-    summaryTokenLimit: 200000,// 历史总结 token 预算（原 10000）
-    gameMemory: 500,         // 群游戏/通话记忆条数（原 20）
-    letterMaxTokens: 4096,   // 情书评论字数上限（原 100）
-    momentsSlice: 30,        // 朋友圈动态注入条数（原 3~5）
-    slice40: 400             // 单条记忆片段截断字符（原 40）
+    gatewayRetries: 4        // 网关重试次数（原 1）
   };
 
   var state = { enabled: true };

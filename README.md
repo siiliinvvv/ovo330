@@ -1,6 +1,6 @@
 # EPhone
 
-一个纯前端运行的「手机模拟器」网页应用：主屏小组件、聊天角色扮演、番茄小说、社交信息流（小红书）、邮件、记账、番茄钟等模块都装在这台「手机」里。所有数据存在浏览器本地，不需要后端。
+一个纯前端运行的「手机模拟器」网页应用：主屏小组件、聊天角色扮演、社交信息流（小红书）、邮件、记账、番茄钟等模块都装在这台「手机」里。所有数据存在浏览器本地，不需要后端。
 
 ## 快速开始
 
@@ -37,7 +37,6 @@ xhs/                  小红书模块
   xhs-core.js         业务逻辑：时间线、详情、热搜、私信、个人主页
   xhs-icon.svg        应用图标
 
-fanqie/               番茄小说（独立界面，iframe 内嵌）
 vendor/               本地化的第三方依赖（见下）
 assets/               图标与演示图
   app-icons/          应用图标（主屏用）
@@ -62,7 +61,7 @@ assets/               图标与演示图
 | `remixicon/` | 图标字体（woff2 本地，CSS 已改写指向本地） |
 | `fontawesome/` | 论坛图标 |
 
-升级依赖时替换 `vendor/` 内文件即可，`index.html` / `fanqie/index.html` 只引用本地路径。
+升级依赖时替换 `vendor/` 内文件即可，`index.html` 只引用本地路径。
 
 ## 数据存储
 
@@ -586,3 +585,7 @@ assets/               图标与演示图
   - 接入点：`ephone-memory.js`、`ephone-rag.js`、`ephone-gateway.js`（父页面，加载时读 CFG）、`fanqie/js/02-chat-ai.js`、`17-games.js`、`14-lovers-letter.js`（iframe，运行时读 get）。关闭模式时全部回退原默认值，行为不变。
   - UI：API 设置页「参数设置」区加「破限模式」开关（`no-limit-ui.js` 接线），切换后写状态并重载页面使 CFG 类改动生效。
   - 资源：新增 `no-limit.js?v=20261222d`、`no-limit-ui.js?v=20261222d`；`ephone-memory/rag/gateway.js?v=20261222d`、`fanqie/js/02-chat-ai/14-lovers-letter/17-games.js?v=20261222d`、`index.html`、`fanqie/index.html`、`sw.js`（v2.9.54）。
+- **2026-12-24（彻底移除番茄小说模块，v2.9.55）**：
+  - 删除 `fanqie/` 整目录（43 个文件）及 `fanqie-bridge.css` / `fanqie-bridge.js`；移除主屏「番茄小说」入口、`fanqie_open` 工具注册、桥接预缓存及 `clarity-fix.css` 中相关样式。
+  - 浏览器端历史数据一次性清理：主页面启动时删除 IndexedDB `OVOII_DB_V2` 与 6 个专属 localStorage 键；`sw.js` 激活与清缓存时删除 `fanqie-` 前缀 CacheStorage（仅清理已下线模块，不影响主应用数据与晋江等模块）。
+  - `no-limit.js` 收敛为仅管理主链路上限；更新 README 顶部说明与目录结构。

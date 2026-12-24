@@ -143,11 +143,28 @@
       });
   })();
   </script>
+  <!-- v2.9.55：一次性清理已下线模块遗留的浏览器本地数据，不影响主应用 -->
+  <script>
+  (function () {
+    var MARK = 'ephone-removed-module-purged-v1';
+    try { if (localStorage.getItem(MARK)) return; } catch (e) { return; }
+    var keys = [
+      'ovoii_github_token', 'ovoii_github_gist_id',
+      'ovoii_qq_contact_groups', 'ovoii_qq_channels',
+      'hasAcceptedMissavTerms', 'seenAnnouncementVersion'
+    ];
+    try { keys.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+    try {
+      if (!window.indexedDB || !indexedDB.deleteDatabase) return;
+      var req = indexedDB.deleteDatabase('OVOII_DB_V2');
+      req.onsuccess = req.onerror = function () {
+        try { localStorage.setItem(MARK, '1'); } catch (e) {}
+      };
+    } catch (e) {}
+  })();
+  </script>
   <script src="splash.js?v=20261211v286" defer="defer"></script>
-  <!-- 番茄小说独立界面 -->
-  <link rel="stylesheet" href="fanqie-bridge.css?v=20261216a">
   <link rel="stylesheet" href="jinjiang-bridge.css?v=20261215j">
-  <script src="fanqie-bridge.js?v=20261216a" defer="defer"></script>
   <script src="jinjiang-bridge.js?v=20261215j" defer="defer"></script>
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261130">
   <link rel="manifest" href="manifest.json?v=20261130">
@@ -389,16 +406,6 @@
         </svg>
     </div>
     <span class="label">美团</span>
-</div>
-<div class="desktop-app-icon" onclick="openFanqieBoard()">
-    <div class="icon-bg-desktop" style="display:flex; align-items:center; justify-content:center; background:#eef7f2;">
-        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#7d9d8f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"></path>
-            <line x1="16" y1="8" x2="2" y2="22"></line>
-            <line x1="17.5" y1="15" x2="9" y2="15"></line>
-        </svg>
-    </div>
-    <span class="label">番茄小说</span>
 </div>
 <div class="desktop-app-icon" onclick="openJinjiangBoard()">
     <div class="icon-bg-desktop" style="display:flex; align-items:center; justify-content:center; background:#fff2ee;">

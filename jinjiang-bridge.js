@@ -1,4 +1,4 @@
-/* 晋江文学城内嵌入口：iframe 复用 + 加载遮罩，仿 fanqie-bridge。 */
+/* 晋江文学城内嵌入口：iframe 复用 + 加载遮罩。 */
 (function () {
     'use strict';
     function ensureOverlay() {

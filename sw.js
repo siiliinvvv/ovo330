@@ -2,7 +2,7 @@
 // 依赖已全部本地化到 vendor/，这里只缓存同源资源，不再依赖外部 CDN。
 
 // 缓存版本号（每次发布核心文件有更新时 +1，会触发旧缓存清理）
-const CACHE_VERSION = 'v2.9.54';
+const CACHE_VERSION = 'v2.9.55';
 const CACHE_NAME = `ephone-cache-${CACHE_VERSION}`;
 
 // 安装时预缓存：只放体积小、首屏必需的文件
@@ -39,8 +39,6 @@ const PRECACHE = [
   './daon-desktop.css?v=20261222c',
   './gr-cleanup.js',
   './chat-group.js?v=20261215v2928',
-  './fanqie-bridge.css?v=20261216a',
-  './fanqie-bridge.js?v=20261216a',
   './jinjiang-bridge.css?v=20261215j',
   './jinjiang-bridge.js?v=20261215j',
   './qqmail-bridge.css?v=20261216a',
@@ -142,19 +140,15 @@ self.addEventListener('install', event => {
 });
 
 // 2. 激活：清理「自己这个前缀」的旧版本缓存并接管页面
-//    注意：CacheStorage 是整个源共享的，番茄小说（fanqie/sw.js）用的是同一份。
-//    以前这里写的是「删掉所有不等于 CACHE_NAME 的缓存」，结果每次主应用升级
-//    SW 都会把番茄的缓存一并删掉，反过来番茄 SW 激活时又把主应用缓存删掉。
-//    后果：① 每次打开都要重新下载几 MB（慢、卡）；② 番茄的 15 个 CSS 只要
-//    有一个没下完，弹窗就裸露成没有样式的白块（就是「界面错乱」）。
-//    现在只删自己前缀的缓存，两边互不干扰。
+//    同时清理已下线子模块遗留的旧缓存（仅删自己的前缀，不动其他应用）。
 const CACHE_PREFIX = 'ephone-cache-';
 
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
       .then(names => Promise.all(names.map(name => (
-        name.indexOf(CACHE_PREFIX) === 0 && name !== CACHE_NAME ? caches.delete(name) : null
+        (name.indexOf(CACHE_PREFIX) === 0 && name !== CACHE_NAME) || name.indexOf('fanqie-') === 0
+          ? caches.delete(name) : null
       ))))
       .then(() => self.clients.claim())
   );
@@ -236,9 +230,8 @@ self.addEventListener('message', event => {
   if (data && data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   } else if (data && data.type === 'CLEAR_CACHE') {
-    // 只清自己的缓存，别把番茄小说的缓存一起清掉（同一份 CacheStorage）
     event.waitUntil(caches.keys().then(keys => Promise.all(
-      keys.filter(k => k.indexOf(CACHE_PREFIX) === 0).map(k => caches.delete(k))
+      keys.filter(k => k.indexOf(CACHE_PREFIX) === 0 || k.indexOf('fanqie-') === 0).map(k => caches.delete(k))
     )));
   }
 });

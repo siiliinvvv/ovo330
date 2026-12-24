@@ -15,13 +15,6 @@ html, body {
 /* 2) 顶部栏 / 导航 / 卡片：移除毛玻璃合成层，保持原有纯白底 */
 #phone-screen .header,
 #phone-screen .qzone-header,
-#fanqieApp .header-top,
-#fanqieApp .top-nav,
-#fanqieApp .fq-search-box,
-#fanqieApp .fq-category-btn,
-#fanqieApp .tag-item,
-#fanqieApp .logo,
-#fanqieApp .header-actions,
 #x-social-screen .xs-header,
 #x-social-screen .xs-bottom-nav {
     -webkit-backdrop-filter: none !important;
@@ -29,24 +22,6 @@ html, body {
     -webkit-font-smoothing: antialiased !important;
     -moz-osx-font-smoothing: grayscale !important;
     text-rendering: optimizeLegibility !important;
-}
-
-/* 3) 0.5px 边框在移动端会渲染成半像素而发虚，改 1px（不改变外框尺寸） */
-.fanqie-board-bar {
-    border-bottom: 1px solid #e5e5e5 !important;
-}
-
-/* 4) 统一文字渲染细化，避免子像素模糊（不改变大小与位移） */
-#fanqieApp .fq-search-input,
-#fanqieApp .fq-search-input::placeholder,
-#fanqieApp .fq-search-icon,
-#fanqieApp .fq-category-btn,
-#fanqieApp .fq-category-btn i,
-#fanqieApp .logo,
-#fanqieApp .logo i {
-    -webkit-font-smoothing: antialiased !important;
-    -moz-osx-font-smoothing: grayscale !important;
-    text-rendering: geometricPrecision !important;
 }
 
 /* 5) 全局禁用毛玻璃合成层：项目底色为纯白，去掉后观感几乎不变，

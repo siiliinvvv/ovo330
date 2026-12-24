@@ -110,11 +110,7 @@
       name: 'mail_open', desc: '打开 QQ 邮箱面板', app: 'QQ邮箱',
       run: function () { return fn('qqmailOpenPanel')(); }
     });
-    // 番茄 / 晋江 / QQ频道
-    if (fn('openFanqieBoard')) register({
-      name: 'fanqie_open', desc: '打开番茄小说书架', app: '番茄小说',
-      run: function () { return fn('openFanqieBoard')(); }
-    });
+    // 晋江 / QQ频道
     if (fn('openJinjiangBoard')) register({
       name: 'jinjiang_open', desc: '打开晋江书架', app: '晋江',
       run: function () { return fn('openJinjiangBoard')(); }
