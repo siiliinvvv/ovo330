@@ -157,7 +157,7 @@ function openDiaryViewerModal() {
         <div class="friend-info">
             <div class="friend-name">我自己 (原视图)</div>
         </div>
-        ${currentDiaryViewerId === userProfile.id ? '<i class="ri-check-line" style="color:#ff6b35;"></i>' : ''}
+        ${currentDiaryViewerId === userProfile.id ? '<i class="ri-check-line" style="color:#07c160;"></i>' : ''}
     `;
     list.appendChild(selfItem);
 
@@ -176,7 +176,7 @@ function openDiaryViewerModal() {
             <div class="friend-info">
                 <div class="friend-name">${friend.remark || friend.name}</div>
             </div>
-            ${currentDiaryViewerId === friend.id ? '<i class="ri-check-line" style="color:#ff6b35;"></i>' : ''}
+            ${currentDiaryViewerId === friend.id ? '<i class="ri-check-line" style="color:#07c160;"></i>' : ''}
         `;
         list.appendChild(item);
     });

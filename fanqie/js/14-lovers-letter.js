@@ -2327,7 +2327,7 @@ ${timeContextInstruction}
                 model: settings.modelName,
                 messages: apiMessages,
                 temperature: 1.0, // 高温度让评论更生动
-                max_tokens: (window.NoLimit ? window.NoLimit.get('letterMaxTokens', 100) : 100)
+                max_tokens: 100
             })
         });
 

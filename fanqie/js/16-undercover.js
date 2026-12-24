@@ -22,7 +22,7 @@ function nextRound() {
  */
 function showGameOverModal(civilianWin) {
     const resultText = civilianWin ? "平民胜利！" : "卧底胜利！";
-    const resultColor = civilianWin ? "#ff6b35" : "#ff3b30";
+    const resultColor = civilianWin ? "#07c160" : "#ff3b30";
     
     // 创建全屏遮罩
     const modal = document.createElement('div');
@@ -645,7 +645,7 @@ function handleGameApiError(error, retryFn, fallbackFn) {
         
         confirmBtn.textContent = "重回 (Retry)";
         cancelBtn.textContent = "跳过 (Skip)";
-        confirmBtn.style.backgroundColor = "#ff6b35"; 
+        confirmBtn.style.backgroundColor = "#07c160"; 
 
         // 2. 调用通用确认弹窗
         showConfirm(errorMsg, async (isRetry) => {

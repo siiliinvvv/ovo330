@@ -36,7 +36,7 @@
 .reward-action-btn:hover { transform: scale(1.1); }
 .reward-action-btn.gift:hover { color: #ff7a8a; } 
 .reward-action-btn.egg:hover { color: #a18cd1; }  
-.reward-action-btn.share:hover { color: #ff6b35; } 
+.reward-action-btn.share:hover { color: #7d9d8f; } 
 
 /* --- [重构] 弹窗风格：强制番茄小说App绿白风 --- */
 
@@ -90,8 +90,8 @@
 /* 4. 选中项的样式 (强制绿色边框 + 浅绿背景) */
 #fanqieGiftModal .gift-item.selected,
 #fanqieEggModal .gift-item.selected {
-    border-color: #ff6b35 !important;
-    background-color: rgba(255, 107, 53, 0.1) !important;
+    border-color: #7d9d8f !important;
+    background-color: rgba(125, 157, 143, 0.1) !important;
 }
 
 /* 5. 顶部提示文字 */
@@ -107,9 +107,9 @@
 /* 6. 确认按钮 (强制主题绿背景) */
 #fanqieGiftModal .modal-btn.confirm,
 #fanqieEggModal .modal-btn.confirm {
-    background-color: #ff6b35 !important;
+    background-color: #7d9d8f !important;
     color: white !important;
-    box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3) !important;
+    box-shadow: 0 4px 12px rgba(125, 157, 143, 0.3) !important;
 }
 
 /* 7. 取消按钮 (浅灰背景) */
@@ -274,7 +274,7 @@
 
 /* 选中状态 */
 .chapter-item.selected .chapter-check-icon {
-    color: #ff6b35; /* 番茄小说App主题绿 */
+    color: #7d9d8f; /* 番茄小说App主题绿 */
 }
 .chapter-item.selected .chapter-check-icon i::before {
     content: "\f12f"; /* RemixIcon 的 checkbox-circle-fill */
@@ -372,11 +372,11 @@
 /* 4. 选中状态 (绿色高亮) */
 #cpRunSettingsModal .char-tag.selected,
 #cpRunSettingsModal .trope-tag.selected {
-    background-color: #ff6b35 !important; /* 主题绿 */
+    background-color: #7d9d8f !important; /* 主题绿 */
     color: white !important;
-    border-color: #ff6b35 !important;
+    border-color: #7d9d8f !important;
     font-weight: 500;
-    box-shadow: 0 2px 6px rgba(255, 107, 53, 0.3);
+    box-shadow: 0 2px 6px rgba(125, 157, 143, 0.3);
 }
 
 /* 5. 鼠标悬停效果 */
@@ -386,7 +386,7 @@
 }
 #cpRunSettingsModal .char-tag.selected:hover,
 #cpRunSettingsModal .trope-tag.selected:hover {
-    background-color: #e8512f !important;
+    background-color: #6a8a7d !important;
 }
 
 /* --- 1. 调整头部位置 --- */

@@ -834,7 +834,7 @@
     --lovers-acc-bg: #fff;            /* 背景 */
     --lovers-acc-card-text: #fff;     /* 卡片文字 */
     --lovers-acc-secondary: #f4f4f4;  /* 次级背景 */
-    --lovers-acc-income: #ff8f5c;     /* 收入绿 */
+    --lovers-acc-income: #2ecc71;     /* 收入绿 */
     --lovers-acc-expense: #e74c3c;    /* 支出红 */
 }
 
@@ -974,7 +974,7 @@
     margin-bottom: 6px; transition: all 0.2s; position: relative;
 }
 .cat-item.active .cat-icon-box.expense-mode { background: #ffe082; color: #333; }
-.cat-item.active .cat-icon-box.income-mode { background: #ffc9a9; color: #333; }
+.cat-item.active .cat-icon-box.income-mode { background: #a5d6a7; color: #333; }
 .cat-name { font-size: 11px; color: #888; white-space: nowrap; }
 
 /* 底部输入区域 */
@@ -985,7 +985,7 @@
     font-size: 32px; font-weight: bold; color: #e74c3c; 
     margin-bottom: 20px; padding: 0 5px; display: flex; align-items: center; border-bottom: 1px solid #f0f0f0; padding-bottom: 10px;
 }
-.acc-amount-display.income-text { color: #ff8f5c; }
+.acc-amount-display.income-text { color: #2ecc71; }
 .acc-amount-input {
     border: none; background: transparent; font-size: 32px; font-weight: bold; 
     width: 100%; outline: none; color: inherit; font-family: inherit;
@@ -1356,7 +1356,7 @@
 
 /* 状态点：闪烁动画 */
 .spy-status-dot {
-    width: 8px; height: 8px; background: #ff6b35; /* QQ绿 */
+    width: 8px; height: 8px; background: #07c160; /* QQ绿 */
     border-radius: 50%;
     animation: spy-blink 2s infinite;
 }
@@ -1835,7 +1835,7 @@
 
 /* 波点纸 */
 .note-polka { background-color: #fff0f5; background-image: radial-gradient(#f8bbd0 3px, transparent 3px); background-size: 20px 20px; transform: rotate(-2deg); }
-.note-polka::before { content: ''; position: absolute; top: -12px; left: 20px; width: 60px; height: 25px; background: rgba(255, 162, 107, 0.7); transform: rotate(-5deg); box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+.note-polka::before { content: ''; position: absolute; top: -12px; left: 20px; width: 60px; height: 25px; background: rgba(174, 213, 129, 0.7); transform: rotate(-5deg); box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
 
 /* 白色便签 */
 .note-white { background: #fff; border: 1px solid #f0f0f0; transform: rotate(1deg); }

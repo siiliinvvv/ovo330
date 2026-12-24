@@ -314,8 +314,6 @@ let currentStickerTab = 'local'; // 当前选中的标签页
 let fanqie_tropes = []; // 用于存储所有小说梗
 let fanqie_ficCount = 3; // 默认生成3篇
 let fanqie_selectedTropeId = null; // 当前选中的小说梗ID
-// 创作模式：role = 基于已有角色创作（读取好友人设）/ free = AI 自由创作（原创角色，不含已有角色）
-let fanqie_createMode = 'role';
 let fanqie_currentEditingTropeId = null; // 正在编辑的小说梗ID
 
 let offlineAbortController = null; // 用于控制请求取消
@@ -498,7 +496,7 @@ let currentChatStickerTabId = null;
 const dmColors = [
     '#FFB7B2', // 柔粉色
     '#A2C2E0', // 婴儿蓝
-    '#ffd6bf', // 鼠尾草绿
+    '#B2DBBF', // 鼠尾草绿
     '#FFD166', // 奶油黄
     '#E0BBE4', // 香芋紫
     '#95A5A6', // 高级灰
@@ -630,7 +628,7 @@ let currentStickerGroupId = 'default'; // 当前选中的分组ID
 const loversAccThemes = [
     { name: '经典黑白', primary: '#222', bg: '#fff', text: '#fff' },
     { name: '樱花粉', primary: '#ff85b3', bg: '#fff0f5', text: '#fff' },
-    { name: '青柠绿', primary: '#ff9d3d', bg: '#f1f8e9', text: '#fff' },
+    { name: '青柠绿', primary: '#8bc34a', bg: '#f1f8e9', text: '#fff' },
     { name: '水天蓝', primary: '#4fc3f7', bg: '#e1f5fe', text: '#fff' },
     { name: '香芋紫', primary: '#b39ddb', bg: '#f3e5f5', text: '#fff' }
 ];

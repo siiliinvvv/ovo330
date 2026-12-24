@@ -542,7 +542,7 @@ const localHistory = chatHistories[friendId] || [];
 
         let systemPrompt;
        
-        const memoryMessagesCount = window.NoLimit ? window.NoLimit.get('chatHistory', parseInt(settings.memoryMessagesCount, 10) || 20) : (parseInt(settings.memoryMessagesCount, 10) || 20);
+        const memoryMessagesCount = parseInt(settings.memoryMessagesCount, 10) || 20;
         const apiTemperature = parseFloat(settings.apiTemperature) || 0.9;
        // ▼▼▼ 请用这个【最终智能过滤版】，替换旧的 history 变量定义 ▼▼▼
         const history = (chatHistories[friendId] || [])
@@ -552,7 +552,7 @@ const localHistory = chatHistories[friendId] || [];
             .slice(-memoryMessagesCount);
 // ▲▲▲ 替换到此结束 ▲▲▲
                   // 【【【V2.0 升级：引入带动态截断的智能总结读取器】】】
-        const SUMMARY_TOKEN_LIMIT = window.NoLimit ? window.NoLimit.get('summaryTokenLimit', 10000) : 10000; // 总结token预算（破限模式可调高）
+        const SUMMARY_TOKEN_LIMIT = 10000; // 设定一个总结内容的最大token预算，可以根据需要调整
         let historicalSummaries = '';
         let currentTokenCount = 0;
         
@@ -789,7 +789,7 @@ if (recentPollMessage) {
                 if (msg.contentType === 'pat_pat') content = `[拍一拍] ${msg.content}`;
                 return `${senderName}: ${content}`;
             }).join('\n');
-            const recentMoments = moments.filter(m => m.authorId === userProfile.id).slice(0, (window.NoLimit ? window.NoLimit.get('momentsSlice', 5) : 5)).map(m => `- "${m.content}"`).join('\n');
+            const recentMoments = moments.filter(m => m.authorId === userProfile.id).slice(0, 5).map(m => `- "${m.content}"`).join('\n');
 
 // --- 新增：群聊表情包库注入 (V2 - 仅全局包) ---
             let groupStickerContext = "";
@@ -944,9 +944,8 @@ if (currentBookState.isFloatActive && currentBookState.bookId && currentBookStat
 }
 
                 let momentsContext = '';
-                const _momentsSlice = window.NoLimit ? window.NoLimit.get('momentsSlice', 3) : 3;
-                const recentUserMoments = moments.filter(m => m.authorId === userProfile.id).slice(0, _momentsSlice);
-                const recentFriendMoments = moments.filter(m => m.authorId === friend.id).slice(0, _momentsSlice);
+                const recentUserMoments = moments.filter(m => m.authorId === userProfile.id).slice(0, 3);
+                const recentFriendMoments = moments.filter(m => m.authorId === friend.id).slice(0, 3);
                 if (recentUserMoments.length > 0 || recentFriendMoments.length > 0) {
                     momentsContext += "最近的动态互动参考:\n"
                     recentUserMoments.forEach(m => {
@@ -4014,7 +4013,7 @@ const lastPostTime = friend.lastXhsPostTimestamp ? new Date(friend.lastXhsPostTi
             if (momentsSettings.autoPostAi && Math.random() < 0.03) {
                 
                 // --- (下面的代码是原来就有的，保持不变) ---
-                const recentFriendMoments = moments.filter(m => m.authorId === friend.id).slice(0, (window.NoLimit ? window.NoLimit.get('momentsSlice', 3) : 3)).map(m => `- "${m.content.substring(0, 50)}..."`).join('\n');
+                const recentFriendMoments = moments.filter(m => m.authorId === friend.id).slice(0, 3).map(m => `- "${m.content.substring(0, 50)}..."`).join('\n');
                 const chatHistorySummary = (chatHistories[friend.id] || []).slice(-10).map(m => `[${formatTimestampForAI(m.timestamp)}] ${m.type === 'sent' ? userProfile.name : friend.name}: ${m.content.substring(0, 20)}...`).join('\n');
                 let timeContext = '';
                 if(aiTimePerceptionEnabled){
@@ -5079,7 +5078,7 @@ async function sendListenTogetherMessage() { // <--- 修复1：在这里加上 a
         
         function toggleRepeat() {
              isRepeat = !isRepeat;
-             document.getElementById('repeatBtn').style.color = isRepeat ? '#ff6b35' : '#fff';
+             document.getElementById('repeatBtn').style.color = isRepeat ? '#07c160' : '#fff';
         }
 
         function seekSong(value) { audioElement.currentTime = value; }

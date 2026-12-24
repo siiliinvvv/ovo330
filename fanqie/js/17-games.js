@@ -563,7 +563,7 @@ async function requestAIVideoResponse(userContent) {
 
         // 3. 合并上下文 (主聊天 + 本次通话)
         // 按照用户设置的记忆条数进行最终截取，但优先保留本次通话内容
-        const memoryLimit = window.NoLimit ? window.NoLimit.get('gameMemory', parseInt(settings.memoryMessagesCount) || 20) : (parseInt(settings.memoryMessagesCount) || 20);
+        const memoryLimit = parseInt(settings.memoryMessagesCount) || 20;
         
         // 先把两部分拼起来
         const fullContextArray = [...mainChatHistory, "--- 以下是正在进行的视频通话 ---", ...currentCallLogs];

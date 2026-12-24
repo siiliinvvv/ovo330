@@ -1987,7 +1987,7 @@ function openManualSummaryModal() {
         input.value = 0;
         input.disabled = true;
     } else {
-        p.innerHTML = `当前检测到 <b style="color:#ff6b35; font-size:18px;">${pendingCount}</b> 轮新对话未总结。<br>请输入本次要处理的轮数：`;
+        p.innerHTML = `当前检测到 <b style="color:#07c160; font-size:18px;">${pendingCount}</b> 轮新对话未总结。<br>请输入本次要处理的轮数：`;
         input.value = pendingCount;
         input.disabled = false;
         input.max = pendingCount;
@@ -2136,7 +2136,7 @@ function copyBubbleFormat(formatType) {
         cssFormat = `/* “我”的气泡 (同时适配语音条) */
 .message.sent .message-content,
 .message.sent .voice-message-bar {
-  background: #ffe0d0;
+  background: #C7F7C7;
   border-radius: 5px;
 }
 

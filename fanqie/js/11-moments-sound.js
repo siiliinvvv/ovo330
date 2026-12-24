@@ -1078,7 +1078,7 @@ function sendCharadesMessage() {
     
     // 2. 检查本轮游戏是否已经结束（通过题目颜色判断）
     const targetWordEl = document.getElementById('charadesTargetWord');
-    const isAlreadyWon = targetWordEl.style.color === "rgb(255, 107, 53)" || targetWordEl.style.color === "#ff6b35";
+    const isAlreadyWon = targetWordEl.style.color === "rgb(7, 193, 96)" || targetWordEl.style.color === "#07c160";
     
     if (isAlreadyWon) return;
 
@@ -1096,7 +1096,7 @@ function sendCharadesMessage() {
     if (charadesActor === 'ai') {
         if (text.includes(charadesCurrentWord)) {
             // 1. 猜对了！
-            targetWordEl.style.color = "#ff6b35";
+            targetWordEl.style.color = "#07c160";
             targetWordEl.textContent = charadesCurrentWord; // 揭晓答案
             addCharadesSystemMessage(`🎉 恭喜！你答对了！答案就是【${charadesCurrentWord}】`);
             
@@ -1253,10 +1253,10 @@ B. **若游戏进行中**：
             addCharadesBubble('received', reply, friend);
 
             const targetWordEl = document.getElementById('charadesTargetWord');
-            const isAlreadyWon = targetWordEl.style.color === "rgb(255, 107, 53)" || targetWordEl.style.color === "#ff6b35";
+            const isAlreadyWon = targetWordEl.style.color === "rgb(7, 193, 96)" || targetWordEl.style.color === "#07c160";
 
             if (!isAlreadyWon && reply.includes(charadesCurrentWord)) {
-                targetWordEl.style.color = "#ff6b35";
+                targetWordEl.style.color = "#07c160";
                 targetWordEl.textContent = `${charadesCurrentWord}`;
                 addCharadesSystemMessage(`🎉 恭喜！${friend.name} 答对了！`);
             }
@@ -1311,7 +1311,7 @@ function exitCharadesGame() {
 
 /**
  * [修改版] 切换游戏角色
- * 修改点：双方徽章背景色统一为绿色 (#ffe0c2)
+ * 修改点：双方徽章背景色统一为绿色 (#d4eeb0)
  */
 function toggleCharadesRole() {
     // 1. 切换状态
@@ -1322,7 +1322,7 @@ function toggleCharadesRole() {
     const userSide = document.querySelector('.player-badge.user-side .badge-label');
     
     // 3. 统一颜色样式 (无论谁演谁猜，都是绿色风格)
-    const greenStyle = { bg: "#ffe0c2", color: "#a63d1f" };
+    const greenStyle = { bg: "#d4eeb0", color: "#556b2f" };
     
     aiSide.style.background = greenStyle.bg;
     aiSide.style.color = greenStyle.color;
@@ -1356,7 +1356,7 @@ async function requestAiCharadesDescription(userWrongGuess = null) {
 
     // 2. 检查游戏状态 (是否已经赢了)
     const targetWordEl = document.getElementById('charadesTargetWord');
-    const isGameWon = targetWordEl.style.color === "rgb(255, 107, 53)" || targetWordEl.style.color === "#ff6b35";
+    const isGameWon = targetWordEl.style.color === "rgb(7, 193, 96)" || targetWordEl.style.color === "#07c160";
 
     // 3. 获取上下文 (包含系统提示！)
     const chatArea = document.getElementById('charadesChatArea');

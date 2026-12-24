@@ -1,5 +1,5 @@
 function getRandomColor() {
-    const colors = ['#f56a00', '#7265e6', '#ffbf00', '#00a2ae', '#ff7a45', '#ff5722', '#1890ff'];
+    const colors = ['#f56a00', '#7265e6', '#ffbf00', '#00a2ae', '#4caf50', '#ff5722', '#1890ff'];
     return colors[Math.floor(Math.random() * colors.length)];
 }
 
@@ -716,7 +716,6 @@ const appSettings = {
     fanqie_selectedChars: fanqie_selectedChars,
     fanqie_ficCount: fanqie_ficCount,
     fanqie_selectedTropeId: fanqie_selectedTropeId,
-    fanqie_createMode: fanqie_createMode,
     fanqie_postsByGenre: fanqie_postsByGenre,
     fanqie_customTags: fanqie_customTags,
     fanqie_userProfile: fanqie_userProfile,
@@ -1247,7 +1246,6 @@ fanqie_selectedChars = settings.fanqie_selectedChars || [];
 
 fanqie_ficCount = settings.fanqie_ficCount || 3;
 fanqie_selectedTropeId = settings.fanqie_selectedTropeId || null;
-fanqie_createMode = settings.fanqie_createMode === 'free' ? 'free' : 'role';
 
 fanqie_postsByGenre = settings.fanqie_postsByGenre || {};
 

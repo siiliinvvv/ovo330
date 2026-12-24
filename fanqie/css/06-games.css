@@ -1,5 +1,5 @@
-.user-side .badge-label { background: #ffe0c2; }
-.ai-side .badge-label { background: #ffe0c2; }
+.user-side .badge-label { background: #d4eeb0; }
+.ai-side .badge-label { background: #d4eeb0; }
 
 .game-avatar {
     width: 45px;
@@ -72,7 +72,7 @@
     width: 12px; height: 12px; border-radius: 50%; border: 2px solid #4a3b32;
 }
 .tv-knob:nth-child(1) { background: #ff6b6b; } /* 红色按钮 */
-.tv-knob:nth-child(2) { background: #ff8f5c; } /* 蓝色按钮 */
+.tv-knob:nth-child(2) { background: #4ecdc4; } /* 蓝色按钮 */
 .tv-speaker {
     font-size: 10px; color: #4a3b32; font-weight: bold; margin-top: 5px; transform: rotate(90deg);
 }
@@ -134,9 +134,9 @@
 
 /* 我方 (右边) - 绿色气泡 */
 #charadesGameScreen .message.sent .message-content {
-    background-color: #ffe0c2 !important; /* 抹茶绿 */
+    background-color: #d4eeb0 !important; /* 抹茶绿 */
     color: #333 !important;
-    border: 1px solid #ffd2a8;
+    border: 1px solid #c5e0a0;
     box-shadow: none;
 }
 /* 我方头像去除边框 (如果有) */
@@ -819,9 +819,9 @@
 
 /* 4. 选中状态 (变绿) */
 #fanqieCategorySelectModal .char-tag.selected {
-    background-color: #ff6b35 !important; /* 番茄小说App主题绿 */
+    background-color: #7d9d8f !important; /* 番茄小说App主题绿 */
     color: white !important;
-    border-color: #ff6b35 !important;
+    border-color: #7d9d8f !important;
     font-weight: 600;
-    box-shadow: 0 4px 10px rgba(255, 107, 53, 0.3); /* 加一点阴影 */
+    box-shadow: 0 4px 10px rgba(125, 157, 143, 0.3); /* 加一点阴影 */
 }

@@ -3,36 +3,50 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
-    <title>番茄小说</title>
+    <title>ovoii</title>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="application-name" content="ovoii">
-    <meta name="apple-mobile-web-app-title" content="番茄小说">
+    <meta name="apple-mobile-web-app-title" content="ovoii">
     <meta name="theme-color" content="#edf3ff">
-    <link rel="manifest" href="manifest.webmanifest?v=20261213a">
-    <link rel="icon" type="image/png" href="assets/icon-192.png?v=20261213a">
-    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261213a">
-    <!-- 更新可见性由 sw.js 的「HTML 网络优先」+ 下方 version.json 探测负责，
-         不再使用 no-store：那会让每次打开都重新下载 3.2MB 资源，
-         浏览器只能逐块绘制，表现为打开时连续闪屏。 -->
+    <link rel="manifest" href="manifest.webmanifest?v=20261130.0936">
+    <link rel="icon" type="image/png" href="assets/icon-192.png?v=20261130.0936">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261130.0936">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <script>
     (function () {
-        var BUILD_VERSION = '20261211.1430';
+        var BUILD_VERSION = '20261130.0936';
         var VERSION_KEY = 'ovoii_app_version';
         var reloading = false;
 
-        /* 移除自动整页重载（v2.7.8）：番茄是 EPhone 里的 iframe，
-           version.json 变化就 location.replace 整页会造成「点开后闪一下 /
-           多一次加载」。sw.js 已对番茄 HTML/CSS/JS 走网络优先，
-           下次打开自然是新版。这里只静默记录版本，不触发 reload。 */
+        function hardReloadWithCacheBust() {
+            if (reloading) return;
+            var active = document.activeElement;
+            if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) return;
+            reloading = true;
+            var url = new URL(window.location.href);
+            url.searchParams.set('_ovoii_cb', String(Date.now()));
+            window.location.replace(url.toString());
+        }
+
         function checkVersion() {
-            if (document.hidden || navigator.onLine === false) return;
+            if (reloading || document.hidden || navigator.onLine === false) return;
             fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
                 .then(function (response) { return response.ok ? response.json() : null; })
                 .then(function (data) {
-                    if (data && data.version) {
+                    if (!data || !data.version) return;
+                    var seen = null;
+                    try { seen = localStorage.getItem(VERSION_KEY); } catch (e) {}
+                    if (!seen) {
                         try { localStorage.setItem(VERSION_KEY, data.version); } catch (e) {}
+                        return;
+                    }
+                    if (seen !== data.version) {
+                        try { localStorage.setItem(VERSION_KEY, data.version); } catch (e) {}
+                        hardReloadWithCacheBust();
                     }
                 })
                 .catch(function () {});
@@ -40,7 +54,7 @@
 
         window.OVOII_BUILD_VERSION = BUILD_VERSION;
         checkVersion();
-        /* 只在重新可见时安静校验一次；不再 setInterval、不再重载页面 */
+        setInterval(checkVersion, 60000);
         document.addEventListener('visibilitychange', function () {
             if (!document.hidden) checkVersion();
         });
@@ -55,62 +69,74 @@
         });
     })();
     </script>
+    <script>
+    (function () {
+        // 开屏硬超时：不依赖 window.onload，避免被外部 CDN / 图片拖慢
+        window.ovoiiSplashDismissed = false;
+        window.ovoiiDismissSplash = function () {
+            if (window.ovoiiSplashDismissed) return;
+            window.ovoiiSplashDismissed = true;
+            var splash = document.getElementById('splash');
+            if (splash) splash.classList.add('fade-out');
+            setTimeout(function () {
+                var overlay = document.getElementById('loadingOverlay');
+                var phone = document.querySelector('.phone');
+                if (overlay) overlay.style.display = 'none';
+                if (phone) phone.style.opacity = '1';
+            }, 220);
+        };
+        setTimeout(window.ovoiiDismissSplash, 2400);
+    })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <!-- 网络字体改异步加载（media=print + onload）：不再阻塞首屏渲染，
-         番茄内嵌打开时立即显示内容；字体到期后自动套用，失败则用本地 fallback。 -->
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=Roboto+Mono:wght@400;700&family=Inter:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-      <link rel="stylesheet" href="../vendor/fontawesome/all.min.css?v=20261210">
-      <link href="../vendor/remixicon/remixicon.css?v=20261210" rel="stylesheet">
-      <script src="../img-fallback.js?v=20261210"></script>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Gochi+Hand&family=Indie+Flower&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link href="https://fonts.googleapis.com/css2?family=Long+Cang&family=Ma+Shan+Zheng&family=Zhi+Mang+Xing&family=Liu+Jian+Mao+Cao&family=ZCOOL+KuaiLe&family=ZCOOL+XiaoWei&family=Noto+Serif+SC:wght@300&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=Roboto+Mono:wght@400;700&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+      <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Gochi+Hand&family=Indie+Flower&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Long+Cang&family=Ma+Shan+Zheng&family=Zhi+Mang+Xing&family=Liu+Jian+Mao+Cao&family=ZCOOL+KuaiLe&family=ZCOOL+XiaoWei&family=Noto+Serif+SC:wght@300&display=swap" rel="stylesheet">
 
     <style id="customBubblePreviewStyle"></style>
     <style id="customBubbleStyle"></style>
-    <link rel="stylesheet" href="css/01-core.css?v=20261213a">
-    <link rel="stylesheet" href="css/02-home-desktop.css?v=20261213a">
-    <link rel="stylesheet" href="css/03-social-xhs.css?v=20261213a">
-        <link rel="stylesheet" href="css/05-features.css?v=20261213a">
-    <link rel="stylesheet" href="css/06-games.css?v=20261213a">
-    <link rel="stylesheet" href="css/07-fanqie-store.css?v=20261213a">
-    <link rel="stylesheet" href="css/08-lovers.css?v=20261213a">
-    <link rel="stylesheet" href="css/09-undercover.css?v=20261213a">
-    <link rel="stylesheet" href="css/10-live.css?v=20261213a">
-    <link rel="stylesheet" href="css/11-white-base.css?v=20261213a">
-    <link rel="stylesheet" href="css/12-fanqie-realhome.css?v=20261213a">
-    <link rel="stylesheet" href="css/13-clarity-fix.css?v=20261213a">
-    <link rel="stylesheet" href="css/14-embed-desktop.css?v=20261213a">
-    <!-- 番茄小说专属外壳：隐藏 ovoii 桌面首页，直接呈现番茄功能 -->
-    <style id="fanqie-only-style">
-      #homeScreen { display: none !important; }
-      #loadingOverlay { display: none !important; }
-      /* 修复「内容错乱重叠」：番茄独立界面只应显示 fanqieApp。
-         但 08-lovers.css / 09-undercover.css / 01-core.css 里给
-         #loversDetailScreen.page、#account-page、#listenTogetherScreen 等
-         写了 ID 级 display:block/flex!important，特异性 (1-1-0) 高于
-         .page{display:none}，导致这些不属于番茄的页面在计算样式里同时可见，
-         互相叠加（切 tab 时下层内容会透出来）。这里用更高特异性 (1-2-0)
-         且 !important 的 .page.page:not(#fanqieApp) 统一隐藏，只留番茄本体。
-         番茄自身的页面切换都在 fanqieApp 内部，不受影响。 */
-      .page.page:not(#fanqieApp) { display: none !important; }
-      /* v2.9.0：弹窗兜底隐藏。
-         现象：番茄界面里突然叠出「撤回的消息」「设置支付密码」「-- 批注人」
-         三块没有样式的白块，压在推荐页上面。
-         原因：这三个都是 .modal，默认隐藏规则写在 css/01-core.css（160KB）。
-         只要那一个样式文件没下完/被 SW 清缓存后回源失败，.modal 就退回浏览器
-         默认的块级显示，于是全部按文档顺序裸露出来。
-         这里把「未 .show 的弹窗一律不显示」写进内联样式：CSS 正常时与
-         01-core.css 里的规则等价，CSS 缺失时它就是唯一的保险。不加 !important，
-         避免和 JS 直接写 style.display 的弹窗打架。 */
-      .modal:not(.show) { display: none; }
-      .recalled-message-popup:not(.show) { display: none; }
-    </style>
+    <link rel="stylesheet" href="css/01-core.css?v=20261130.0936">
+    <link rel="stylesheet" href="css/02-home-desktop.css?v=20261130.0936">
+    <link rel="stylesheet" href="css/03-social-xhs.css?v=20261130.0936">
+    <link rel="stylesheet" href="css/04-splash.css?v=20261130.0936">
+    <link rel="stylesheet" href="css/05-features.css?v=20261130.0936">
+    <link rel="stylesheet" href="css/06-games.css?v=20261130.0936">
+    <link rel="stylesheet" href="css/07-fanqie-store.css?v=20261130.0936">
+    <link rel="stylesheet" href="css/08-lovers.css?v=20261130.0936">
+    <link rel="stylesheet" href="css/09-undercover.css?v=20261130.0936">
+    <link rel="stylesheet" href="css/10-live.css?v=20261130.0936">
+    <link rel="stylesheet" href="css/11-white-base.css?v=20261130.0936">
 </head>
 <body>
 
 <!-- ===== ovoii 开屏：手绘字体 + 心电图进度 ===== -->
-
+<div id="loadingOverlay" style="display: flex; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: #FFFFFF; z-index: 10000; align-items: center; justify-content: center; text-align: center;">
+    <div class="splash-container" id="splash">
+        <div class="splash-word-wrap" id="splashWordWrap" aria-label="ovoii">
+            <svg class="splash-logo" viewBox="0 0 340 110" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path class="splash-stroke" d="M26 15 C20 15 17 19 17 26 L18 75 C18 83 21 87 27 87 L49 86 C55 86 58 82 58 75 L57 25 C57 19 54 15 48 15 Z"/>
+                <path class="splash-stroke" d="M84 24 Q92 52 104 82 Q116 50 128 22"/>
+                <path class="splash-stroke" d="M163 15 C156 15 152 20 152 27 L153 74 C153 82 157 87 164 87 L187 86 C194 86 197 81 197 74 L195 26 C195 19 191 15 185 15 Z"/>
+                <path class="splash-stroke" d="M228 28 L234 84"/>
+                <path class="splash-stroke" d="M266 30 L272 86"/>
+            </svg>
+        </div>
+        <div class="ai-tag">AI<span class="ai-star">⭐</span></div>
+        <div class="progress-wrapper">
+            <div class="loading-text"><span class="typing-text" id="typingText"></span></div>
+            <div class="percentage" id="percentage">0%</div>
+            <div class="progress-container">
+                <svg class="ecg-svg ecg-track" viewBox="0 0 320 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 H18 q6 -6 12 0 l4 3 l5 -26 l5 32 l4 -9 q8 -7 16 0 H82 q6 -6 12 0 l4 3 l5 -26 l5 32 l4 -9 q8 -7 16 0 H146 q6 -6 12 0 l4 3 l5 -26 l5 32 l4 -9 q8 -7 16 0 H210 q6 -6 12 0 l4 3 l5 -26 l5 32 l4 -9 q8 -7 16 0 H274 q6 -6 12 0 l4 3 l5 -26 l5 32 l4 -9 q8 -7 16 0 H320"/></svg>
+                <svg class="ecg-svg ecg-fill" id="progressBar" viewBox="0 0 320 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 H18 q6 -6 12 0 l4 3 l5 -26 l5 32 l4 -9 q8 -7 16 0 H82 q6 -6 12 0 l4 3 l5 -26 l5 32 l4 -9 q8 -7 16 0 H146 q6 -6 12 0 l4 3 l5 -26 l5 32 l4 -9 q8 -7 16 0 H210 q6 -6 12 0 l4 3 l5 -26 l5 32 l4 -9 q8 -7 16 0 H274 q6 -6 12 0 l4 3 l5 -26 l5 32 l4 -9 q8 -7 16 0 H320"/></svg>
+                <span class="ecg-dot" id="ecgDot"></span>
+            </div>
+            <div class="status-hints" id="hints"></div>
+        </div>
+    </div>
+</div>
 
 
 <!-- 【【【第一步：请将这行代码粘贴到 <body> 标签下面】】】 -->
@@ -148,7 +174,7 @@
         </div>
     </div>
 
-    <div class="phone fanqie-app-active">
+    <div class="phone">
         <div id="floatingPlayer">
             <div id="floatingPlayerArt"></div>
             <div id="floatingPlayerInfo">
@@ -235,7 +261,7 @@
 
         <div class="screen">
          <!-- ===== ① 主屏幕 / 桌面小组件 / Dock ===== -->
-         <div id="homeScreen" class="page">
+         <div id="homeScreen" class="page active">
                 <!-- 
                     这是修改后的主屏幕结构。
                     .home-screen 现在是总容器，负责应用壁纸和Flex布局。
@@ -268,12 +294,12 @@
                                 <div class="new-widget" id="homeScreenWidget">
                                     <div class="widget-header-text" id="widgetHeaderText" onclick="editWidgetText('widgetHeaderText', this)">(:::[♡]:::)..?</div>
                                     <div class="widget-bubble">
-                                        <img id="widgetImage1" src="../assets/demo/avatar-a.svg" onclick="editWidgetImage('widgetImage1')">
+                                        <img id="widgetImage1" src="https://i.imgur.com/example-avatar-1.png" onclick="editWidgetImage('widgetImage1')">
                                         <span id="widgetText1" onclick="editWidgetText('widgetText1', this)">have a nice day 🌟</span>
                                     </div>
                                     <div class="widget-bubble">
                                         <span id="widgetText2" onclick="editWidgetText('widgetText2', this)">.o. HAPPY EVERYDAY ☻</span>
-                                        <img id="widgetImage2" src="../assets/demo/avatar-b.svg" onclick="editWidgetImage('widgetImage2')">
+                                        <img id="widgetImage2" src="https://i.imgur.com/example-avatar-2.png" onclick="editWidgetImage('widgetImage2')">
                                     </div>
                                 </div>
                                 <!-- 这是修改后的代码 -->
@@ -2306,18 +2332,12 @@
     </div>
    
 <!-- ▼▼▼ 番茄小说App - 完整HTML结构 ▼▼▼ -->
-<div id="fanqieApp" class="page active">
+<div id="fanqieApp" class="page">
 
-    <!-- 顶部导航容器（番茄小说标准样式：搜索框 + 分类 + 频道标签栏） -->
+    <!-- 顶部导航容器 -->
     <div class="top-header">
-        <div class="header-top fq-search-row">
+        <div class="header-top">
             <div class="logo"><i class="fas fa-feather-alt"></i> 番茄小说</div>
-            <div class="fq-search-box" onclick="document.getElementById('fq-search-input').focus()">
-                <i class="fas fa-search fq-search-icon"></i>
-                <input type="text" id="fq-search-input" class="fq-search-input" placeholder="爷的外室是犟种！脆的爷..." autocomplete="off" onkeydown="if(event.key==='Enter')fanqieRealSearch()">
-                <i class="fas fa-times fq-search-clear" onclick="event.stopPropagation();fanqieRealClearSearch()"></i>
-            </div>
-            <button class="fq-category-btn" onclick="fanqieRealOpenCategories()"><i class="fas fa-th"></i><span>分类</span></button>
             <div class="header-actions">
                 <button class="search-btn" onclick="fanqieOpenCharSelectModal()"><i class="fas fa-search"></i></button>
                 <button class="refresh-btn" onclick="fanqieRefreshContent()"><i class="fas fa-sync-alt"></i></button>
@@ -2342,41 +2362,7 @@
     <!-- 首页内容区域 -->
     <!-- ===== ⑨ 小说创作 App（首页 / 我的 / 发帖 / 排行 / 书架 / 小说 / CP） ===== -->
     <div class="page-container active" id="home-page" style="padding-top: 105px; padding-bottom: 70px;">
-       <!-- ===== 番茄小说真实首页视图（榜单 + 书荒广场） ===== -->
-       <button id="fq-back-to-home" class="fq-back-to-home" onclick="fanqieRealBackToHome()" style="display:none;"><i class="fas fa-chevron-left"></i> 返回书城首页</button>
-       <div id="fq-real-home" class="fq-real-home">
-           <!-- 推荐榜卡片 -->
-           <div class="fq-board-card">
-               <div class="fq-board-head">
-                   <div class="fq-board-tabs" id="fq-board-tabs">
-                       <span class="fq-board-tab active" data-board="recommend">推荐榜</span>
-                       <span class="fq-board-tab" data-board="finished">完本榜</span>
-                       <span class="fq-board-tab" data-board="peak">巅峰榜</span>
-                       <span class="fq-board-tab" data-board="hot">热门榜</span>
-                   </div>
-                   <span class="fq-board-more" onclick="fanqieRealOpenFullRanking()">完整榜单 <i class="fas fa-chevron-right"></i></span>
-               </div>
-               <div class="fq-board-list" id="fq-board-list"><!-- JS 渲染横向书籍 --></div>
-           </div>
-
-           <!-- 书荒广场 + 精选大图 -->
-           <div class="fq-discover">
-               <div class="fq-discover-col">
-                   <div class="fq-mini-list" id="fq-rescue-list"><!-- JS 渲染"拯救了X万人"卡片 --></div>
-                   <button class="fq-plaza-btn" onclick="fanqieRealOpenRanking()">书荒广场 <i class="fas fa-chevron-right"></i></button>
-               </div>
-               <div class="fq-discover-col">
-                   <div class="fq-feature-card" id="fq-feature-card" onclick="fanqieRealOpenFeature()">
-                       <div class="fq-feature-cover"><span class="fq-feature-cover-text" id="fq-feature-cover-text">汴京春深</span><span class="fq-feature-score" id="fq-feature-score">9.6分</span></div>
-                       <div class="fq-feature-title" id="fq-feature-title">汴京春深</div>
-                       <div class="fq-feature-desc" id="fq-feature-desc">荣国夫人王珐为了守住了这座城，殚精竭虑卧病而卧...</div>
-                       <div class="fq-feature-meta" id="fq-feature-meta"><i class="fas fa-user"></i> <span>28个老书虫在看</span></div>
-                   </div>
-               </div>
-           </div>
-       </div>
-       <!-- ===== 原题材创作时间线（保留，默认隐藏，可通过"分类→我的创作"进入） ===== -->
-       <div class="content fq-legacy-timeline" id="fanqie-timelines-wrapper" style="display:none;">
+       <div class="content" id="fanqie-timelines-wrapper">
             <div class="post-card" data-category="都市" data-characters="角色A,角色C" data-fulltext="夜幕降临，繁星点点。他站在天台上，等待着那个约定的身影。城市的霓虹在脚下流淌，而他的心却只为一人跳动... 这是文章的完整内容部分，比摘要更长，可以包含很多细节。">
                 <div class="post-header">
                     <div class="avatar">梦</div>
@@ -2399,7 +2385,7 @@
             </div>
             <div class="post-card" data-category="校园" data-characters="角色B" data-fulltext="Alpha的信息素在空气中弥漫，Omega少年的身体不由自主地颤抖。这是命运的安排，还是爱情的召唤... 完整内容在这里展示，这是一个ABO校园题材的故事，讲述了命中注定的相遇。">
                 <div class="post-header">
-                    <div class="avatar" style="background: linear-gradient(135deg, #ffab7d 0%, #ffc9a9 100%);">二</div>
+                    <div class="avatar" style="background: linear-gradient(135deg, #8ba89d 0%, #a3bfb3 100%);">二</div>
                     <div class="user-info">
                         <div class="username">二次元爱好者</div>
                         <div class="post-time"><i class="far fa-clock"></i> <span>5小时前</span></div>
@@ -2418,11 +2404,6 @@
                 </div>
             </div>
         </div>
-    </div>
-
-    <!-- 通用浮层：搜索结果 / 分类 / 书籍速览 / 说明 -->
-    <div class="fq-overlay" id="fq-common-overlay" onclick="if(event.target===this)fanqieRealCloseSheet()">
-        <div class="fq-sheet" id="fq-common-sheet"></div>
     </div>
 
     <!-- 我的页面容器 -->
@@ -2529,7 +2510,7 @@
         <div class="character-editor">
             <h3>左位 (攻/男主/女攻)</h3>
             <label for="char-avatar-upload" class="char-avatar-wrapper">
-                <img src="../assets/demo/placeholder.svg" id="char-avatar-preview" class="char-avatar-preview">
+                <img src="..." id="char-avatar-preview" class="char-avatar-preview">
                 <div class="char-avatar-upload-icon"><i class="fas fa-camera"></i></div>
             </label>
             <input type="file" id="char-avatar-upload" class="char-avatar-upload-input" accept="image/*">
@@ -2546,7 +2527,7 @@
         <div class="character-editor">
             <h3>右位 (受/女主/男受)</h3>
             <label for="user-avatar-upload" class="char-avatar-wrapper">
-                <img src="../assets/demo/placeholder.svg" id="user-avatar-preview" class="char-avatar-preview">
+                <img src="..." id="user-avatar-preview" class="char-avatar-preview">
                 <div class="char-avatar-upload-icon"><i class="fas fa-camera"></i></div>
             </label>
             <input type="file" id="user-avatar-upload" class="char-avatar-upload-input" accept="image/*">
@@ -2611,7 +2592,7 @@
         
         <!-- 中间：数量提示 -->
         <div class="batch-info">
-            已选 <span id="fanqieBookSelectCount" style="color: #ff6b35; font-weight: bold;">0</span> 本
+            已选 <span id="fanqieBookSelectCount" style="color: #7d9d8f; font-weight: bold;">0</span> 本
         </div>
         
         <!-- 右侧：删除 -->
@@ -2678,7 +2659,7 @@
     
     <!-- 【新增】作者有话说输入区域 -->
     <div style="margin-top: 10px; padding: 15px; background-color: #f9f9f9; border-radius: 8px; border: 1px dashed #e0e0e0;">
-        <div style="font-size: 13px; color: #ff6b35; font-weight: 600; margin-bottom: 8px;">
+        <div style="font-size: 13px; color: #7d9d8f; font-weight: 600; margin-bottom: 8px;">
             <i class="fas fa-comment-alt"></i> 作者有话说
         </div>
         <textarea id="publish-author-words" 
@@ -2749,12 +2730,12 @@
         </div>
     </div>
 
-    <!-- 底部导航栏（番茄小说标准：书城 / 短剧 / [发布] / 书架 / 我的；无"赚钱"） -->
+    <!-- 底部导航栏 -->
     <div class="bottom-nav">
-        <a class="nav-item active" data-page="home-page"><div class="nav-icon"><i class="fas fa-book"></i></div><div class="nav-label">书城</div></a>
-        <a class="nav-item" data-page="short-drama-page" onclick="fanqieRealOpenShortDrama(event)"><div class="nav-icon"><i class="fas fa-play-circle"></i></div><div class="nav-label">短剧</div></a>
+        <a class="nav-item active" data-page="home-page"><div class="nav-icon"><i class="fas fa-home"></i></div><div class="nav-label">首页</div></a>
+        <a class="nav-item" data-page="bookshelf-page"><div class="nav-icon"><i class="fas fa-book-open"></i></div><div class="nav-label">书架</div></a>
         <a class="nav-item publish"><div class="nav-icon"><i class="fas fa-plus"></i></div><div class="nav-label">发布</div></a>
-        <a class="nav-item" data-page="bookshelf-page"><div class="nav-icon"><i class="fas fa-bookmark"></i></div><div class="nav-label">书架</div></a>
+        <a class="nav-item" data-page="ranking-page"><div class="nav-icon"><i class="fas fa-trophy"></i></div><div class="nav-label">排行</div></a>
         <a class="nav-item" data-page="my-page"><div class="nav-icon"><i class="fas fa-user"></i></div><div class="nav-label">我的</div></a>
     </div>
 
@@ -2796,19 +2777,7 @@
     </div>
     <div class="modal" id="charSelectModal">
         <div class="modal-content">
-            <div class="modal-title">创作设置</div>
-            <!-- v3.0：创作模式切换 -->
-            <div class="fanqie-modal-setting-group">
-                <label>创作方式</label>
-                <div class="fq-create-mode-switch" id="fq-create-mode-switch">
-                    <button type="button" class="fq-create-mode-btn active" data-mode="role" onclick="fanqieSetCreateMode('role')">
-                        <i class="fas fa-users"></i><span>基于角色创作</span><small>用所选角色的人设写故事</small>
-                    </button>
-                    <button type="button" class="fq-create-mode-btn" data-mode="free" onclick="fanqieSetCreateMode('free')">
-                        <i class="fas fa-feather-alt"></i><span>AI 自由创作</span><small>原创角色，不含已有角色</small>
-                    </button>
-                </div>
-            </div>
+            <div class="modal-title">按角色筛选</div>
             <!-- 新增：篇数设置滑块 -->
 <div class="fanqie-modal-setting-group">
     <label for="fic-count-slider">生成篇数: <span id="fic-count-value">3</span></label>
@@ -2816,7 +2785,7 @@
 </div>
 
 <!-- 新增：小说梗选择区域 -->
-<div class="fanqie-modal-setting-group" id="fq-trope-setting-group">
+<div class="fanqie-modal-setting-group">
     <label>
         选择小说梗 
         <i class="fas fa-pencil-alt" id="edit-trope-toggle-btn" style="cursor:pointer; color:#999; font-size:14px; margin-left:8px;" onclick="fanqieToggleTropeEditMode(this)" title="点击切换编辑模式"></i>
@@ -3442,7 +3411,7 @@ onchange="handleFriendAvatarUpload(event)"><span id="friendAvatarPreview">+</spa
         <!-- 章节数滑块 -->
         <div class="fanqie-modal-setting-group">
             <label for="chapter-count-slider">
-                催更章节数: <span id="chapter-count-value" style="color: #ff6b35; font-weight: bold;">1</span> 章
+                催更章节数: <span id="chapter-count-value" style="color: #7d9d8f; font-weight: bold;">1</span> 章
             </label>
             <!-- 注意：这里添加了 oninput 事件来实时更新价格 -->
             <input type="range" id="chapter-count-slider" min="1" max="10" value="1" class="fanqie-slider" oninput="updateUrgePriceDisplay(this.value)">
@@ -3682,7 +3651,7 @@ onchange="handleFriendAvatarUpload(event)"><span id="friendAvatarPreview">+</spa
     <div class="setting-options">
         <div class="bg-color-btn active" style="background: #ffffff;" onclick="changeReaderBg('#ffffff', this)"></div>
         <div class="bg-color-btn" style="background: #f6f4ec;" onclick="changeReaderBg('#f6f4ec', this)"></div> <!-- 羊皮纸 -->
-        <div class="bg-color-btn" style="background: #ffe0d0;" onclick="changeReaderBg('#ffe0d0', this)"></div> <!-- 护眼绿 -->
+        <div class="bg-color-btn" style="background: #cce8cf;" onclick="changeReaderBg('#cce8cf', this)"></div> <!-- 护眼绿 -->
         
         <!-- 修改：将最后一个按钮改成加号，并绑定上传事件 -->
         <div class="bg-color-btn" style="background: #333; display: flex; align-items: center; justify-content: center; cursor: pointer;" onclick="document.getElementById('readerBgUpload').click()">
@@ -4721,7 +4690,7 @@ onchange="handleFriendAvatarUpload(event)"><span id="friendAvatarPreview">+</spa
         </div>
         
 <div class="game-card" onclick="openTurtleSoupSetup()">
-    <div class="game-card-icon" style="color:#ff7a45;">
+    <div class="game-card-icon" style="color:#4caf50;">
         <i class="fas fa-book-dead"></i>
     </div>
     <div class="game-card-title">海龟汤</div>
@@ -6063,7 +6032,7 @@ onchange="handleFriendAvatarUpload(event)"><span id="friendAvatarPreview">+</spa
         </div>
 
         <!-- 【新增】心声显示区域 (模仿心声卡片样式) -->
-        <div id="spyModalThought" style="background: #f5f5f5; padding: 12px; border-radius: 8px; font-size: 14px; color: #555; line-height: 1.6; width: 100%; box-sizing: border-box; border-left: 3px solid #ff6b35;">
+        <div id="spyModalThought" style="background: #f5f5f5; padding: 12px; border-radius: 8px; font-size: 14px; color: #555; line-height: 1.6; width: 100%; box-sizing: border-box; border-left: 3px solid #7d9d8f;">
             <strong style="color: #333; display: block; margin-bottom: 4px; font-size: 12px;">当时的心声：</strong>
             <span id="spyModalThoughtContent">...</span>
         </div>
@@ -6782,7 +6751,7 @@ onchange="handleFriendAvatarUpload(event)"><span id="friendAvatarPreview">+</spa
 
         <div class="modal-buttons">
             <button class="modal-btn modal-btn-cancel" onclick="document.getElementById('turtleSoupSetupModal').classList.remove('show')">取消</button>
-            <button class="modal-btn modal-btn-confirm" onclick="startTurtleSoupSetup()" style="background:#ff7a45; color:#fff;">开始</button>
+            <button class="modal-btn modal-btn-confirm" onclick="startTurtleSoupSetup()" style="background:#4caf50; color:#fff;">开始</button>
         </div>
     </div>
 </div>
@@ -6822,7 +6791,7 @@ onchange="handleFriendAvatarUpload(event)"><span id="friendAvatarPreview">+</spa
     <div class="qq-content" style="display:flex; flex-direction:column; padding-top:74px; padding-bottom:0; background: #f7f9f8;">
         
         <!-- 顶部汤面卡片 (清新浅绿风格) -->
-        <div class="soup-header-card" style="background: #fff2ec; color: #b83418; padding: 20px; margin: 15px; border-radius: 16px; box-shadow: 0 4px 10px rgba(255, 122, 69, 0.1); border: 1px solid #ffe0d0;">
+        <div class="soup-header-card" style="background: #e8f5e9; color: #1b5e20; padding: 20px; margin: 15px; border-radius: 16px; box-shadow: 0 4px 10px rgba(76, 175, 80, 0.1); border: 1px solid #c8e6c9;">
             <div class="soup-tags" id="soupGameTags" style="display:flex; gap:8px; margin-bottom:10px;">
                 <!-- 标签由JS生成 -->
             </div>
@@ -6832,7 +6801,7 @@ onchange="handleFriendAvatarUpload(event)"><span id="friendAvatarPreview">+</spa
                 <!-- 汤面文字 -->
             </div>
             
-            <div class="soup-host-info" style="display:flex; align-items:center; margin-top:12px; font-size:12px; color:#ffa26b; border-top:1px dashed #ffe0d0; padding-top:8px;">
+            <div class="soup-host-info" style="display:flex; align-items:center; margin-top:12px; font-size:12px; color:#66bb6a; border-top:1px dashed #c8e6c9; padding-top:8px;">
                 <div class="soup-host-avatar" id="soupHostAvatar" style="width:24px; height:24px; border-radius:50%; margin-right:8px; background-size:cover; background-position:center; border:1px solid #fff;"></div>
                 <span id="soupHostName">主持人: ???</span>
             </div>
@@ -6861,7 +6830,7 @@ onchange="handleFriendAvatarUpload(event)"><span id="friendAvatarPreview">+</spa
             <input type="text" id="soupInput" class="soup-input" placeholder="输入问题..." style="flex:1; background:#f5f5f5; border:none; border-radius:20px; padding:10px 15px; font-size:15px; outline:none; color:#333;">
             
             <!-- 发送按钮 -->
-            <button class="soup-send-btn" onclick="sendSoupMessage()" style="width:36px; height:36px; border-radius:50%; background:#ff7a45; color:#fff; border:none; display:flex; align-items:center; justify-content:center; font-size:18px;">
+            <button class="soup-send-btn" onclick="sendSoupMessage()" style="width:36px; height:36px; border-radius:50%; background:#4caf50; color:#fff; border:none; display:flex; align-items:center; justify-content:center; font-size:18px;">
                 <i class="ri-send-plane-fill"></i>
             </button>
         </div>
@@ -6873,7 +6842,7 @@ onchange="handleFriendAvatarUpload(event)"><span id="friendAvatarPreview">+</spa
     <div class="soup-answer-title" style="color:#000;">汤底 (真相)</div>
     <div class="soup-answer-content" id="soupAnswerContent" style="color:#444;"></div>
     <div class="modal-buttons">
-        <button class="modal-btn modal-btn-confirm" onclick="document.getElementById('soupAnswerModal').classList.remove('show')" style="background:#ff7a45; color:#fff;">关闭</button>
+        <button class="modal-btn modal-btn-confirm" onclick="document.getElementById('soupAnswerModal').classList.remove('show')" style="background:#4caf50; color:#fff;">关闭</button>
     </div>
 </div>
 
@@ -6927,7 +6896,7 @@ onchange="handleFriendAvatarUpload(event)"><span id="friendAvatarPreview">+</spa
 
         <div class="modal-buttons">
             <button class="modal-btn modal-btn-cancel" onclick="document.getElementById('turtleSoupNextGameModal').classList.remove('show')">取消</button>
-            <button class="modal-btn modal-btn-confirm" onclick="confirmNextSoup()" style="background:#ff7a45; color:#fff;">开始下一局</button>
+            <button class="modal-btn modal-btn-confirm" onclick="confirmNextSoup()" style="background:#4caf50; color:#fff;">开始下一局</button>
         </div>
     </div>
 </div>
@@ -7012,7 +6981,7 @@ onchange="handleFriendAvatarUpload(event)"><span id="friendAvatarPreview">+</spa
                 </div>
                 <!-- 酒瓶 -->
                 <div id="tdBottle" class="td-bottle" onclick="spinTdBottle()">
-                    <img src="../assets/demo/placeholder.svg" alt="Bottle">
+                    <img src="https://img.heliar.top/file/1768311510374_IMG_1406.png" alt="Bottle">
                 </div>
             </div>
             
@@ -8156,38 +8125,34 @@ onchange="handleFriendAvatarUpload(event)"><span id="friendAvatarPreview">+</spa
     </div>
 </div>
 
-    <!-- v2.9.54：破限模式（解除应用层数值上限，默认开启；须在所有读取模块之前加载） -->
-    <script src="../no-limit.js?v=20261222d"></script>
-    <script src="js/00-core-state.js?v=20261213a"></script>
-    <script src="js/01-appearance.js?v=20261213a"></script>
-    <script src="js/02-chat-ai.js?v=20261222d"></script>
-    <script src="js/03-transfer-simphone.js?v=20261213a"></script>
-    <script src="js/04-memory-summary.js?v=20261213a"></script>
-    <script src="js/05-offline-xhs.js?v=20261215a"></script>
-    <script src="js/06-xhs-world.js?v=20261215a"></script>
-    <script src="js/07-init-shopping.js?v=20261215a"></script>
-    <script src="js/08-mars-settings.js?v=20261213a"></script>
-    <script src="js/09-fanqie.js?v=20261213a"></script>
-    <script src="js/10-read-together.js?v=20261213a"></script>
-    <script src="js/11-moments-sound.js?v=20261213a"></script>
-    <script src="js/12-wallet-family.js?v=20261215a"></script>
-    <script src="js/13-lovers.js?v=20261213a"></script>
-    <script src="js/14-lovers-letter.js?v=20261222d"></script>
-    <script src="js/15-offline-style.js?v=20261213a"></script>
-    <script src="js/16-undercover.js?v=20261213a"></script>
-    <script src="js/17-games.js?v=20261222d"></script>
-    <script src="js/18-soup-truthdare.js?v=20261213a"></script>
-    <script src="js/19-xhs-dm.js?v=20261213a"></script>
-    <script src="js/20-diary.js?v=20261213a"></script>
-    <script src="js/21-qq-live.js?v=20261213a"></script>
-    <script src="js/22-dream-redemption.js?v=20261213a"></script>
-    <script src="js/23-github-storage.js?v=20261213a"></script>
-    <!-- 番茄小说真实首页（参考官方 App 重构） -->
-    <script src="js/24-fanqie-realhome.js?v=20261213a"></script>
+    <script src="js/00-core-state.js?v=20261130.0936"></script>
+    <script src="js/01-appearance.js?v=20261130.0936"></script>
+    <script src="js/02-chat-ai.js?v=20261130.0936"></script>
+    <script src="js/03-transfer-simphone.js?v=20261130.0936"></script>
+    <script src="js/04-memory-summary.js?v=20261130.0936"></script>
+    <script src="js/05-offline-xhs.js?v=20261130.0936"></script>
+    <script src="js/06-xhs-world.js?v=20261130.0936"></script>
+    <script src="js/07-init-shopping.js?v=20261130.0936"></script>
+    <script src="js/08-mars-settings.js?v=20261130.0936"></script>
+    <script src="js/09-fanqie.js?v=20261130.0936"></script>
+    <script src="js/10-read-together.js?v=20261130.0936"></script>
+    <script src="js/11-moments-sound.js?v=20261130.0936"></script>
+    <script src="js/12-wallet-family.js?v=20261130.0936"></script>
+    <script src="js/13-lovers.js?v=20261130.0936"></script>
+    <script src="js/14-lovers-letter.js?v=20261130.0936"></script>
+    <script src="js/15-offline-style.js?v=20261130.0936"></script>
+    <script src="js/16-undercover.js?v=20261130.0936"></script>
+    <script src="js/17-games.js?v=20261130.0936"></script>
+    <script src="js/18-soup-truthdare.js?v=20261130.0936"></script>
+    <script src="js/19-xhs-dm.js?v=20261130.0936"></script>
+    <script src="js/20-diary.js?v=20261130.0936"></script>
+    <script src="js/21-qq-live.js?v=20261130.0936"></script>
+    <script src="js/22-dream-redemption.js?v=20261130.0936"></script>
+    <script src="js/23-github-storage.js?v=20261130.0936"></script>
     <!-- 第三方库：pinyin-pro / pako / echarts -->
- <script async src="../vendor/pinyin-pro.js?v=20261210"></script>
- <script async src="../vendor/pako.min.js?v=20261210"></script>
- <script async src="../vendor/echarts.min.js?v=20261210"></script>
+ <script async src="https://unpkg.com/pinyin-pro"></script>
+ <script async src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
+ <script async src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
 
 <!-- EPhone 内嵌桥接：同人论坛自动进入 + 复用父应用 API/角色数据 -->
 <script>
@@ -8268,6 +8233,12 @@ onchange="handleFriendAvatarUpload(event)"><span id="friendAvatarPreview">+</spa
             if (typeof openApp === 'function') openApp('fanqie');
         } catch (e) { console.warn('[fanqie] 初始化失败', e); }
         hideSplash();
+        // 宿主桥接兜底：OVOii 初始化收尾会把 active 切回 homeScreen，延时补切回番茄板块
+        [150, 400, 800, 1500].forEach(function (d) {
+            setTimeout(function () {
+                if (typeof openApp === 'function') openApp('fanqie');
+            }, d);
+        });
     }
 
     var attempts = 0;
@@ -8286,51 +8257,6 @@ onchange="handleFriendAvatarUpload(event)"><span id="friendAvatarPreview">+</spa
 })();
 </script>
 
-
-<!-- 番茄专属：强制停留在番茄页（覆盖 ovoii 默认首页） -->
-<script>
-(function () {
-  function forceFanqie() {
-    var phone = document.querySelector('.phone');
-    if (phone) phone.classList.add('fanqie-app-active');
-    var fq = document.getElementById('fanqieApp');
-    if (fq && !fq.classList.contains('active')) {
-      document.querySelectorAll('.page').forEach(function (p) { p.classList.remove('active'); });
-      fq.classList.add('active');
-    }
-  }
-  forceFanqie();
-  [100, 300, 600, 1000, 1600, 2500].forEach(function (d) { setTimeout(forceFanqie, d); });
-})();
-</script>
-
-<!-- 番茄专属：点击左上角「番茄小说」返回主页（事件委托，不依赖任何初始化） -->
-<script>
-(function () {
-  function returnToHome() {
-    // 1) 内嵌在同人论坛浮层：让外层 EPhone 关闭浮层，回到主屏幕
-    try {
-      if (window.parent && window.parent !== window && typeof window.parent.closeFanqieBoard === 'function') {
-        window.parent.closeFanqieBoard();
-        return;
-      }
-    } catch (e) {}
-    // 2) 单独打开番茄页：回到 EPhone 主页（沿用当前查询串，兼容线上鉴权）
-    var qs = window.location.search || '';
-    window.location.href = '../index.html' + qs;
-  }
-  // 用 capture 阶段委托，命中 .logo 本身或其子元素（如图标 i）
-  document.addEventListener('click', function (e) {
-    var t = e.target;
-    if (!t || !t.closest) return;
-    var logo = t.closest('#fanqieApp .logo');
-    if (!logo) return;
-    e.preventDefault();
-    e.stopPropagation();
-    returnToHome();
-  }, true);
-})();
-</script>
 </body>
 </html>
 

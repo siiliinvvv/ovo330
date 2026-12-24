@@ -45,7 +45,7 @@
     transition: color 0.2s;
 }
 .paragraph-comment-btn:hover {
-    color: #ff6b35; /* 主题色 */
+    color: #7d9d8f; /* 主题色 */
 }
 
 /* 半屏段评弹窗 */
@@ -104,7 +104,7 @@
 .quoted-paragraph-context {
     background: #f5f5f5;
     padding: 10px;
-    border-left: 3px solid #ff6b35;
+    border-left: 3px solid #7d9d8f;
     color: #666;
     font-size: 13px;
     margin-bottom: 15px;
@@ -169,12 +169,12 @@
 }
 
 .paragraph-actions i:hover {
-    color: #ff6b35; /* 悬停变色 */
+    color: #7d9d8f; /* 悬停变色 */
 }
 
 /* 激活状态的图标样式：墨绿色 */
 .paragraph-actions i.action-active {
-    color: #ff6b35 !important; /* 强制变为主题绿 */
+    color: #7d9d8f !important; /* 强制变为主题绿 */
     transform: scale(1.1); /* 点击时稍微放大一点点，更有质感 */
 }
 
@@ -188,7 +188,7 @@
 /* 刷新按钮旋转动画 */
 .refresh-para-btn-spinning {
     animation: spin 1s linear infinite;
-    color: #ff6b35 !important; /* 旋转时变绿 */
+    color: #7d9d8f !important; /* 旋转时变绿 */
 }
 
 /* 表情包库网格布局 */
@@ -780,8 +780,8 @@
 
 /* 选中状态 */
 .book-item.selected .book-check-icon {
-    background-color: #ff6b35; /* QQ绿，或者用 #ff6b35 番茄小说绿 */
-    border-color: #ff6b35;
+    background-color: #07c160; /* QQ绿，或者用 #7d9d8f 番茄小说绿 */
+    border-color: #07c160;
     color: white;
 }
 
@@ -845,7 +845,7 @@
 
 /* 全选激活状态（变成主题绿） */
 .batch-action-item.active {
-    color: #ff6b35;
+    color: #7d9d8f;
 }
 
 /* 删除按钮（红色） */
@@ -881,8 +881,8 @@
 
 /* 选中时的书籍边框效果 */
 .book-item.selected .book-select-overlay {
-    border-color: #ff6b35; /* 选中时出现主题色边框 */
-    background: rgba(255, 107, 53, 0.1); /* 选中时背景泛绿 */
+    border-color: #7d9d8f; /* 选中时出现主题色边框 */
+    background: rgba(125, 157, 143, 0.1); /* 选中时背景泛绿 */
 }
 
 .book-check-icon {
@@ -900,8 +900,8 @@
 }
 
 .book-item.selected .book-check-icon {
-    background-color: #ff6b35; /* 主题色 */
-    border-color: #ff6b35;
+    background-color: #7d9d8f; /* 主题色 */
+    border-color: #7d9d8f;
 }
 
 /* 管理模式下，书籍抖动动画 (可选，增加趣味性) */
@@ -2731,8 +2731,8 @@
     z-index: 2;
 }
 .badge-label {
-    background: #ffe0c2; /* 浅绿色标签 */
-    color: #a63d1f;
+    background: #d4eeb0; /* 浅绿色标签 */
+    color: #556b2f;
     font-size: 10px;
     padding: 2px 8px;
     border-radius: 10px;
@@ -2767,7 +2767,7 @@
     cursor: pointer;
 }
 .qq-contact-filter.active {
-    background: #ff6b35; border-color: #ff6b35; color: #fff;
+    background: #07c160; border-color: #07c160; color: #fff;
 }
 .qq-contact-section-title {
     padding: 12px 16px 6px; color: #999; font-size: 12px; font-weight: 600;
@@ -2786,7 +2786,7 @@
     font-size: 11px; padding: 4px 8px; border: 1px solid #e5e5e5;
     border-radius: 999px; background: #fff; color: #999; cursor: pointer;
 }
-.qq-contact-pin.active { border-color: #ff6b35; color: #ff6b35; }
+.qq-contact-pin.active { border-color: #07c160; color: #07c160; }
 .qq-channel-card {
     display: flex; align-items: center; gap: 12px;
     margin: 10px 12px; cursor: pointer;
@@ -2794,7 +2794,7 @@
 .qq-channel-icon {
     width: 42px; height: 42px; border-radius: 12px;
     display: flex; align-items: center; justify-content: center;
-    background: #eef7f1; color: #ff6b35; font-size: 20px; flex-shrink: 0;
+    background: #eef7f1; color: #07c160; font-size: 20px; flex-shrink: 0;
 }
 .qq-channel-info { flex: 1; min-width: 0; }
 .qq-channel-name { font-size: 15px; font-weight: 600; color: #222; }

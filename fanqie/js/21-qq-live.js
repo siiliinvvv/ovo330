@@ -1949,7 +1949,7 @@ function startLivePlayback(endTime, startTime = 0) {
             } else if (e.type === 'danmu') {
                 const danmuItem = document.createElement('div');
                 danmuItem.className = 'live-danmu-item';
-                const nameColor = ['#aaddff', '#ffccdd', '#fff3cd', '#ffd0b8', '#e0e0e0'][Math.floor(Math.random()*5)];
+                const nameColor = ['#aaddff', '#ffccdd', '#fff3cd', '#ccffcc', '#e0e0e0'][Math.floor(Math.random()*5)];
                 danmuItem.innerHTML = `<span class="danmu-user" style="color:${nameColor}">${e.user}：</span><span class="danmu-content">${e.content}</span>`;
                 
                 danmuContainer.appendChild(danmuItem);
@@ -2032,7 +2032,7 @@ function renderFullLiveScript(script) {
         } else if (e.type === 'danmu') {
             const danmuItem = document.createElement('div');
             danmuItem.className = 'live-danmu-item';
-            const nameColor = ['#aaddff', '#ffccdd', '#fff3cd', '#ffd0b8', '#e0e0e0'][Math.floor(Math.random()*5)];
+            const nameColor = ['#aaddff', '#ffccdd', '#fff3cd', '#ccffcc', '#e0e0e0'][Math.floor(Math.random()*5)];
             danmuItem.innerHTML = `<span class="danmu-user" style="color:${nameColor}">${e.user}：</span><span class="danmu-content">${e.content}</span>`;
             danmuContainer.appendChild(danmuItem);
         }

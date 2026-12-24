@@ -1109,15 +1109,15 @@
 
 /* 2. 顶部汤面区域 (清新浅绿卡片 + 固定高度滚动) */
 .soup-header-card {
-    background: #fff2ec; /* 极浅的薄荷绿背景 */
-    color: #c9411f;      /* 深绿色文字，保证对比度 */
+    background: #e8f5e9; /* 极浅的薄荷绿背景 */
+    color: #2e7d32;      /* 深绿色文字，保证对比度 */
     padding: 20px;
     margin: 15px;
     border-radius: 16px;
-    box-shadow: 0 4px 10px rgba(255, 122, 69, 0.1); /* 淡淡的绿色阴影 */
+    box-shadow: 0 4px 10px rgba(76, 175, 80, 0.1); /* 淡淡的绿色阴影 */
     position: relative;
     z-index: 10;
-    border: 1px solid #ffe0d0;
+    border: 1px solid #c8e6c9;
 }
 
 .soup-tags {
@@ -1129,10 +1129,10 @@
 .soup-tag {
     font-size: 11px;
     background: #fff;
-    color: #ff7a45;
+    color: #4caf50;
     padding: 2px 8px;
     border-radius: 6px;
-    border: 1px solid #ffc9a9;
+    border: 1px solid #a5d6a7;
     font-weight: bold;
 }
 
@@ -1141,7 +1141,7 @@
     font-size: 15px;
     line-height: 1.7;
     font-weight: 500;
-    color: #b83418;
+    color: #1b5e20;
     
     /* 限制高度，大约显示 4-5 行 */
     max-height: 120px; 
@@ -1153,15 +1153,15 @@
 
 /* 滚动条美化 */
 .soup-content::-webkit-scrollbar { width: 4px; }
-.soup-content::-webkit-scrollbar-thumb { background: #ffc9a9; border-radius: 4px; }
+.soup-content::-webkit-scrollbar-thumb { background: #a5d6a7; border-radius: 4px; }
 
 .soup-host-info {
     display: flex;
     align-items: center;
     margin-top: 15px;
     font-size: 12px;
-    color: #ffa26b;
-    border-top: 1px dashed #ffe0d0;
+    color: #66bb6a;
+    border-top: 1px dashed #c8e6c9;
     padding-top: 10px;
 }
 
@@ -1222,7 +1222,7 @@
     transition: color 0.2s;
 }
 
-.soup-action-btn:active { color: #ff7a45; }
+.soup-action-btn:active { color: #4caf50; }
 
 .soup-action-btn i {
     font-size: 22px;
@@ -1244,14 +1244,14 @@
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background: #ff7a45; /* 按钮保持绿色 */
+    background: #4caf50; /* 按钮保持绿色 */
     color: #fff;
     border: none;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 18px;
-    box-shadow: 0 2px 8px rgba(255, 122, 69, 0.3);
+    box-shadow: 0 2px 8px rgba(76, 175, 80, 0.3);
 }
 
 /* 5. 选题列表样式 (图2复刻 - 白底) */
@@ -1287,8 +1287,8 @@
 }
 
 .soup-item-tag {
-    background: #fff2ec;
-    color: #c9411f;
+    background: #e8f5e9;
+    color: #2e7d32;
     font-size: 10px;
     padding: 2px 6px;
     border-radius: 4px;
@@ -1670,8 +1670,8 @@
 
 /* 2. 选中状态 */
 .voice-history-card.selected .message-checkbox {
-    background: #ff6b35;
-    border-color: #ff6b35;
+    background: #07c160;
+    border-color: #07c160;
 }
 .voice-history-card.selected .message-checkbox::after {
     content: '✓';

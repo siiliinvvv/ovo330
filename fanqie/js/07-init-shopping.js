@@ -1049,6 +1049,7 @@ async function triggerAnonymousReactions(postId) {
 【【【第一层：情报库】】】
 1.  **世界观设定**: ${worldview.description}
 2.  **帖子内容**: "${post.content}"
+    ${post.htmlModule ? `- 附加HTML模块: \`\`\`html\n${post.htmlModule}\n\`\`\`` : ''}
 
 【【【第二层：导演指令】】】
 1.  **【扮演任务】**: 你的评论者**必须包含**2位随机的、昵称各不相同的“路人网友”，以及以下 ${aiParticipants.length} 位角色（但他们此时并不知道发帖人是谁，只是作为普通网友参与讨论）：

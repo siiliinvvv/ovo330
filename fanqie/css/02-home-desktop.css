@@ -543,7 +543,7 @@
 #fanqieApp .logo {
     font-size: 20px;
     font-weight: 700;
-    color: #ff6b35;
+    color: #7d9d8f;
     letter-spacing: 0.5px;
 }
 
@@ -557,7 +557,7 @@
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background: #ff6b35;
+    background: #7d9d8f;
     color: white;
     border: none;
     display: flex;
@@ -566,12 +566,12 @@
     font-size: 16px;
     cursor: pointer;
     transition: all 0.3s;
-    box-shadow: 0 2px 8px rgba(255, 107, 53, 0.3);
+    box-shadow: 0 2px 8px rgba(125, 157, 143, 0.3);
 }
 
 #fanqieApp .refresh-btn:active {
     transform: rotate(180deg);
-    background: #e8512f;
+    background: #6a8a7d;
 }
 
 #fanqieApp .search-btn {
@@ -626,7 +626,7 @@
 }
 
 #fanqieApp .tag-item.active {
-    color: #ff6b35;
+    color: #7d9d8f;
     font-weight: 600;
 }
 
@@ -638,7 +638,7 @@
     transform: translateX(-50%);
     width: 24px;
     height: 3px;
-    background: #ff6b35;
+    background: #7d9d8f;
     border-radius: 2px;
 }
 
@@ -660,8 +660,8 @@
 }
 
 #fanqieApp .add-tag-btn:hover {
-    border-color: #ff6b35;
-    color: #ff6b35;
+    border-color: #7d9d8f;
+    color: #7d9d8f;
 }
 
 #fanqieApp .add-tag-btn i {
@@ -698,7 +698,7 @@
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #ff6b35 0%, #ff9d6b 100%);
+    background: linear-gradient(135deg, #7d9d8f 0%, #95b3a5 100%);
     margin-right: 12px;
     display: flex;
     align-items: center;
@@ -768,7 +768,7 @@
 
 #fanqieApp .tag {
     background: #edf2ef;
-    color: #ff6b35;
+    color: #7d9d8f;
     padding: 5px 12px;
     border-radius: 12px;
     font-size: 12px;
@@ -804,19 +804,19 @@
 }
 
 #fanqieApp .action-btn.active {
-    color: #ff6b35;
+    color: #7d9d8f;
 }
 
 /* 底部导航栏 */
 #fanqieApp .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid #e8e8e8; display: flex; justify-content: space-around; padding: 8px 0 12px; z-index: 100; box-shadow: 0 -2px 8px rgba(0,0,0,0.04); transition: transform 0.3s ease-in-out; }
 #fanqieApp .bottom-nav.hidden { transform: translateY(100px); }
 #fanqieApp .nav-item { flex: 1; text-align: center; text-decoration: none; color: #999; display: flex; flex-direction: column; align-items: center; padding: 5px 0; transition: all 0.3s; cursor: pointer; }
-#fanqieApp .nav-item.active { color: #ff6b35; }
+#fanqieApp .nav-item.active { color: #7d9d8f; }
 #fanqieApp .nav-icon { font-size: 22px; margin-bottom: 4px; transition: all 0.3s; }
 #fanqieApp .nav-item.active .nav-icon { transform: scale(1.1); }
 #fanqieApp .nav-label { font-size: 11px; font-weight: 500; }
 #fanqieApp .nav-item.publish { position: relative; }
-#fanqieApp .nav-item.publish .nav-icon { width: 50px; height: 50px; background: linear-gradient(135deg, #ff6b35 0%, #ff9d6b 100%); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-top: -30px; box-shadow: 0 4px 16px rgba(255, 107, 53, 0.35); border: 4px solid white; }
+#fanqieApp .nav-item.publish .nav-icon { width: 50px; height: 50px; background: linear-gradient(135deg, #7d9d8f 0%, #95b3a5 100%); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-top: -30px; box-shadow: 0 4px 16px rgba(125, 157, 143, 0.35); border: 4px solid white; }
 #fanqieApp .nav-item.publish .nav-label { margin-top: 8px; }
 
 /* 动画 */
@@ -830,9 +830,9 @@
 #fanqieApp .modal-content { background: white; border-radius: 12px; padding: 24px; width: 85%; max-width: 400px; box-shadow: 0 8px 32px rgba(0,0,0,0.2); }
 #fanqieApp .modal-title { font-size: 18px; font-weight: 600; margin-bottom: 20px; color: #333; }
 #fanqieApp .modal-input { width: 100%; padding: 12px; border: 2px solid #e8e8e8; border-radius: 8px; font-size: 15px; margin-bottom: 20px; transition: all 0.3s; }
-#fanqieApp .modal-input:focus { outline: none; border-color: #ff6b35; }
+#fanqieApp .modal-input:focus { outline: none; border-color: #7d9d8f; }
 #fanqieApp .modal-buttons { display: flex; gap: 12px; }
 #fanqieApp .modal-btn { flex: 1; padding: 12px; border: none; border-radius: 8px; font-size: 15px; font-weight: 500; cursor: pointer; transition: all 0.3s; }
 #fanqieApp .modal-btn.cancel { background: #f4f5f7; color: #666; }
-#fanqieApp .modal-btn.confirm { background: #ff6b35; color: white; }
+#fanqieApp .modal-btn.confirm { background: #7d9d8f; color: white; }
 #fanqieApp .modal-btn:active { transform: scale(0.98); }

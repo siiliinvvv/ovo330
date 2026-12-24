@@ -934,7 +934,7 @@ case 'sim_videos':
                                 <div class="sim-list-title" style="font-size: 15px; margin-bottom: 5px;">${item.description}</div>
                                 <div class="sim-list-subtitle" style="font-size: 12px;">${item.time || ''}</div>
                             </div>
-                            <div style="font-size: 16px; font-weight: 700; color: ${parseFloat(item.amount) > 0 ? '#ff7a45' : 'var(--text-color)'};">
+                            <div style="font-size: 16px; font-weight: 700; color: ${parseFloat(item.amount) > 0 ? '#4CAF50' : 'var(--text-color)'};">
                                 ${parseFloat(item.amount) > 0 ? '+' : ''}${item.amount.toFixed(2)}
                             </div>
                          </div>`
@@ -1784,7 +1784,7 @@ if (isBackgroundKeepAliveEnabled) {
         setInterval(simulateAiBehavior, 60000); 
 
         // 检查并显示公告
-        // checkAndShowAnnouncement(); // 番茄专属版：禁用 ovoii 更新公告
+        checkAndShowAnnouncement();
 
         // --- 开屏淡出后直接进入主界面（已移除激活码） ---
         dismissSplash();

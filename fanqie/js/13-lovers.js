@@ -897,7 +897,7 @@ function setLoversAccountType(type) {
         tabIncome.classList.add('active');
         tabExpense.classList.remove('active');
         display.classList.add('income-text');
-        btn.style.backgroundColor = '#ff8f5c';
+        btn.style.backgroundColor = '#2ecc71';
         renderLoversCategories(loversIncomeCats, 'income');
     }
 }
@@ -932,7 +932,7 @@ function selectLoversCategory(name, element, modeClass) {
     if(modeClass.includes('expense')) {
         iconBox.style.background = '#ffe082'; iconBox.style.color = '#333';
     } else {
-        iconBox.style.background = '#ffc9a9'; iconBox.style.color = '#333';
+        iconBox.style.background = '#a5d6a7'; iconBox.style.color = '#333';
     }
 }
 
@@ -1074,7 +1074,7 @@ function renderLoversChart(data, totalAmount) {
     if (!ovoiiEnsureEcharts()) return;
     loversChartInstance = echarts.init(chartDom);
     const expColors = ['#e65100', '#fb8c00', '#ffb300', '#fdd835', '#fff176'];
-    const incColors = ['#c9411f', '#e8512f', '#ffa26b', '#ffc9a9', '#ffe0d0'];
+    const incColors = ['#2e7d32', '#43a047', '#66bb6a', '#a5d6a7', '#c8e6c9'];
     const centerTitle = currentLoversStatType === 'expense' ? '总支出' : '总收入';
 
     const option = {

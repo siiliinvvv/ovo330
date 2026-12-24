@@ -641,7 +641,7 @@ html {
         }
 
         .qq-tab.active {
-            color: #ff6b35;
+            color: #07c160;
         }
 
         .qq-tab-icon {
@@ -1839,7 +1839,7 @@ html {
         .invite-card-icon-container {
             width: 32px;
             height: 32px;
-            background-color: #ff6b35;
+            background-color: #07c160;
             border-radius: 50%;
             display: flex;
             align-items: center;
@@ -2325,7 +2325,7 @@ html {
             padding: 8px 15px;
             border-radius: 18px;
             border: none;
-            background: #ff6b35;
+            background: #07c160;
             color: white;
         }
 
@@ -3579,7 +3579,7 @@ html {
             cursor: pointer;
         }
         .playlist-item.playing {
-            color: #ff6b35;
+            color: #07c160;
         }
         .playlist-item-info {
             flex-grow: 1;
@@ -3592,7 +3592,7 @@ html {
             color: #999;
         }
         .playlist-item.playing .playlist-item-artist {
-            color: #ff6b35;
+            color: #07c160;
         }
         .playlist-item-delete-btn {
             background: none;
@@ -3844,7 +3844,7 @@ html {
             display: flex;
             justify-content: space-around;
         }
-        .incoming-call-btn.accept .voice-call-btn-icon { background: #ff7a45; }
+        .incoming-call-btn.accept .voice-call-btn-icon { background: #34c759; }
 
         /* [MODIFIED] Heart's Voice Modal Styles */
         #heartsVoiceModal .modal-content {

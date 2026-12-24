@@ -859,7 +859,7 @@ function fanqieToggleBookshelfManageMode() {
     if (isFanqieBookshelfManaging) {
         // 进入管理模式
         // 1. 按钮变色并换图标 (变为“完成”或对勾)
-        manageBtn.innerHTML = '<span style="font-size: 15px; font-weight: 600; color: #ff6b35;">完成</span>';
+        manageBtn.innerHTML = '<span style="font-size: 15px; font-weight: 600; color: #7d9d8f;">完成</span>';
         
         // 2. 隐藏主导航栏，显示批量操作栏
         if(mainBottomNav) mainBottomNav.classList.add('hidden');

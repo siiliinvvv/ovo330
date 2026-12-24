@@ -197,7 +197,7 @@ function getRandomGradient() {
     const gradients = [
         'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)',
         'linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)',
-        'linear-gradient(135deg, #ffd0b8 0%, #8fd3f4 100%)',
+        'linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%)',
         'linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%)',
         'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)'
     ];
@@ -1030,7 +1030,7 @@ function triggerRedemptionEnd(status) {
     const contentBox = document.getElementById('dreamContentBox');
     
     // 红色或绿色的大标题
-    const color = status.title.includes("成功") ? "#ff6b35" : "#ff3b30";
+    const color = status.title.includes("成功") ? "#07c160" : "#ff3b30";
     
     const p = document.createElement('div');
     p.className = 'dream-text-p visible';
@@ -1409,7 +1409,7 @@ function openRedemptionTypeSelect(nodeData) {
         const preview = lastLog ? lastLog.content.substring(0, 20) + "..." : "存档数据";
         
         // 【新增】状态标记，显示是进行中还是已完结
-        const statusTag = savedSession.isFinished ? " <span style='color:#ff4d4d; font-weight:bold;'>[已完结]</span>" : " <span style='color:#ff6b35;'>[进行中]</span>";
+        const statusTag = savedSession.isFinished ? " <span style='color:#ff4d4d; font-weight:bold;'>[已完结]</span>" : " <span style='color:#07c160;'>[进行中]</span>";
 
         loadInfo.innerHTML = `上次时间：${timeStr}${statusTag}<br>进度：${preview}`;
         loadContainer.style.display = 'block';

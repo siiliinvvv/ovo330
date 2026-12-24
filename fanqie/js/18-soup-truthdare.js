@@ -79,7 +79,7 @@ function openSoupSelectionScreen(isNextGameMode = false) {
         item.innerHTML = `
             <div class="soup-item-header">
                 <span class="soup-item-title">${soup.title}</span>
-                <span style="font-size:12px;color:#ff7a45;">选择</span>
+                <span style="font-size:12px;color:#4caf50;">选择</span>
             </div>
             <div class="soup-item-preview">${soup.surface}</div>
             <div class="soup-item-footer">
@@ -257,7 +257,7 @@ function addSoupLog(name, text, type) {
                 : `<div class="chat-avatar">${friend.name[0]}</div>`;
         }
 
-        const bubbleHtml = `<div class="message-content" style="background:${type==='user'?'#ff7a45':'#fff'}; color:${type==='user'?'#fff':'#000'};">${text}</div>`;
+        const bubbleHtml = `<div class="message-content" style="background:${type==='user'?'#4caf50':'#fff'}; color:${type==='user'?'#fff':'#000'};">${text}</div>`;
         
         div.innerHTML = type === 'user' ? (bubbleHtml + avatarHtml) : (avatarHtml + bubbleHtml);
     }

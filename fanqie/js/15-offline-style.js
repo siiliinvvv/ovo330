@@ -1833,7 +1833,7 @@ function settleVoting() {
         const idx = candidates[0];
         eliminatedPlayer = ucState.players[idx];
         const roleText = eliminatedPlayer.role === 'spy' ? '卧底' : '平民';
-        const color = eliminatedPlayer.role === 'spy' ? '#ff6b35' : '#ff3b30';
+        const color = eliminatedPlayer.role === 'spy' ? '#07c160' : '#ff3b30';
 
         // --- 【核心修正逻辑开始】 ---
         // 提前模拟计算：如果这个人死了，游戏会不会结束？
