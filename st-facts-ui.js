@@ -49,7 +49,7 @@
         '<span class="back-btn" id="stf-back-btn">‹</span>' +
         '<span>结构化记忆</span>' +
         '<div class="header-actions">' +
-          '<span class="action-btn" id="stf-add-btn" title="新增事实卡">+</span>' +
+          '<span class="action-btn" id="stf-auto-btn" title="从聊天记录与心声自动整理">整理</span>' +
         '</div>' +
       '</div>' +
       '<div class="stf-wrap">' +
@@ -60,7 +60,7 @@
         '</div>' +
         '<div class="stf-chip-row" id="stf-status-chips"></div>' +
         '<div class="stf-actions">' +
-          '<button class="stf-btn primary" id="stf-extract-btn">抽取事实</button>' +
+          '<button class="stf-btn primary" id="stf-extract-btn">AI 精细整理</button>' +
           '<button class="stf-btn" id="stf-migrate-btn">迁移旧记忆</button>' +
           '<button class="stf-btn" id="stf-debug-btn">查看注入</button>' +
           '<button class="stf-btn" id="stf-export-btn">导出</button>' +
@@ -168,7 +168,7 @@
     banner.innerHTML =
       '<div class="stf-banner-text">' +
         '<div class="stf-banner-title">结构化记忆 · 事实卡 <span class="stf-banner-badge" id="stf-banner-count"></span></div>' +
-        '<div class="stf-banner-desc">冲突自动消解 · 分层作用域 · 按需召回注入</div>' +
+        '<div class="stf-banner-desc">由聊天记录与心声自动整理 · 角色「心声记录」内可编辑</div>' +
       '</div>' +
       '<span class="stf-banner-arrow">›</span>';
     host.insertBefore(banner, list);
@@ -377,7 +377,14 @@
     d.getElementById('stf-back-btn').addEventListener('click', function () {
       if (typeof window.showScreen === 'function') window.showScreen('api-settings-screen');
     });
-    d.getElementById('stf-add-btn').addEventListener('click', function () { openEditor(null); });
+    d.getElementById('stf-auto-btn').addEventListener('click', async function () {
+      var role = (activeChatInfo() && (activeChatInfo().name || activeChatInfo().originalName)) || '';
+      try {
+        var r = await window.StFacts.autoCollectForRole(role, { ai: false });
+        toast('自动整理完成：新增 ' + r.added + ' 条（扫描 ' + r.scanned + ' 段聊天/心声）');
+        render();
+      } catch (e) { toast('整理失败：' + e.message); }
+    });
     d.getElementById('stf-search').addEventListener('input', function (e) { ui.q = e.target.value; render(); });
     d.getElementById('stf-role-select').addEventListener('change', function (e) { ui.role = e.target.value; render(); });
     d.getElementById('stf-scope-chips').addEventListener('click', function (e) {
@@ -412,10 +419,14 @@
         render();
       }
     });
-    d.getElementById('stf-extract-btn').addEventListener('click', function () {
-      pendingCandidates = [];
-      renderCandidates();
-      openModal('stf-extract-modal');
+    d.getElementById('stf-extract-btn').addEventListener('click', async function () {
+      var c = activeChatInfo();
+      var role = c ? (c.name || c.originalName || '') : '';
+      try {
+        var r = await window.StFacts.autoCollectForRole(role, { ai: true });
+        toast(r.ai ? 'AI 整理完成：新增 ' + r.added + ' 条' : '主 API 不可用，已降级为离线规则整理：新增 ' + r.added + ' 条');
+        render();
+      } catch (e) { toast('整理失败：' + e.message); }
     });
     d.getElementById('stf-migrate-btn').addEventListener('click', async function () {
       try {
@@ -554,7 +565,7 @@
     }
   }
 
-  window.StFactsUI = { open: open, render: render };
+  window.StFactsUI = { open: open, render: render, openEditor: openEditor };
   window.stFactsOpen = open;
 
   function init() {

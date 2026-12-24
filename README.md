@@ -619,3 +619,10 @@ assets/               图标与演示图
     - 角色状态面板：手机桌面小组件 `#stf-state-widget` + 聊天页顶部状态条 `#stf-chat-state-bar`，展示 `state` 类事实卡，点击可改值，支持 `[[状态:键=值]]` 剧情指令与 `StFacts.setVar()` 联动。
     - 消息级溯源：AI 回复下方「引用 N 条记忆」折叠区，记录本轮注入事实与命中统计（随 `ephone-st-facts-v1` 纳入云备份）。
   - 资源版本 `st-facts.js?v=20261224d`、`st-facts-ui.js?v=20261224c`、`st-facts-viz.js?v=20261224b`、`st-facts-viz.css?v=20261224b`；SW 升 v2.9.60。
+- **2026-12-24（心声记录承载结构化记忆、顶栏可滑、API 自检，v2.9.61）**：
+  - 每个角色的「心声记录」改由结构化事实卡承载：打开角色档案的书本图标即显示该角色的事实卡（按角色作用域隔离，含本会话与角色跨会话），支持编辑、置顶、采纳、恢复、删除；原始心声流水保留在「原始心声」切换入口，数据不丢。
+  - 事实由聊天记录 + 心声自动整理（`StFacts.autoCollectForRole`，首次打开自动离线整理、5 分钟节流，支持「重新整理」与「AI 精细整理」，API 不可用时静默降级）；管理页取消手动新增「+」，改为「整理」/「AI 精细整理」。
+  - `st-facts.js` 冲突消解增加作用域与角色隔离（`sameScope`），避免跨角色互相覆盖；`lastAuto` 记录整理时间随 `ephone-st-facts-v1` 云备份。
+  - 新增 `header-scroll-fix.css`：聊天顶栏按钮过多时支持横向滑动，标题带柔和背景置顶不重叠，顶栏骨架高度不变。
+  - 新增 `api-doctor.js`：只读监听 4xx 失败并在 API 设置页提供「API 连通性自检」，检测主/副 API、显示实际 URL 与模型名、定位 404 原因并支持一键修正失效的 DeepSeek 模型名（deepseek-chat / deepseek-reasoner / deepseek-flash → deepseek-v4-flash）。
+  - 资源版本 st-facts.js?v=20261224h、st-facts-ui.js?v=20261224d、st-facts-voice.js/css?v=20261224a、header-scroll-fix.css?v=20261224a、api-doctor.js?v=20261224c；SW v2.9.61。

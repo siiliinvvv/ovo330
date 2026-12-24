@@ -1,0 +1,150 @@
+/* st-facts-voice.css — v2.9.61 · 心声记录内的结构化记忆卡片 */
+#stf-voice-wrap {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-height: 0;
+  gap: 10px;
+}
+#stf-voice-wrap .stfv-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+#stf-voice-wrap .stfv-toolbar-tip {
+  font-size: 11px;
+  color: #9a9a9a;
+  line-height: 1.4;
+}
+#stf-voice-wrap .stfv-toolbar-btns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#stf-voice-wrap .stfv-tbtn {
+  border: 1px solid rgba(0, 122, 255, .25);
+  background: rgba(0, 122, 255, .08);
+  color: #0a84ff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#stf-voice-wrap .stfv-tbtn.ghost {
+  border-color: #e5e5e5;
+  background: #f7f7f7;
+  color: #777;
+}
+#stf-voice-wrap .stfv-status {
+  font-size: 12px;
+  color: #a0a0a0;
+  flex-shrink: 0;
+}
+#stf-voice-wrap .stfv-facts {
+  flex-grow: 1;
+  overflow-y: auto;
+  padding-right: 5px;
+  margin-right: -10px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  scrollbar-width: none;
+}
+#stf-voice-wrap .stfv-facts::-webkit-scrollbar { display: none; }
+#stf-voice-wrap .stfv-fact-card {
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 16px;
+  padding: 13px 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .03);
+}
+#stf-voice-wrap .stfv-fact-card.is-old { opacity: .62; }
+#stf-voice-wrap .stfv-fact-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  color: #b0b0b0;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #f0f0f0;
+}
+#stf-voice-wrap .stfv-fact-tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+#stf-voice-wrap .stfv-pill {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: #eef4ff;
+  color: #3a7bd5;
+  white-space: nowrap;
+}
+#stf-voice-wrap .stfv-pill.src { background: #f4f4f6; color: #888; }
+#stf-voice-wrap .stfv-pill.pin { background: #fff3d6; color: #b7791f; }
+#stf-voice-wrap .stfv-pill.pending { background: #fff0e5; color: #d97706; }
+#stf-voice-wrap .stfv-pill.old { background: #f0f0f0; color: #999; }
+#stf-voice-wrap .stfv-fact-triple {
+  font-size: 14px;
+  color: #333;
+  line-height: 1.65;
+  word-break: break-word;
+}
+#stf-voice-wrap .stfv-fact-triple b { color: #1f1f1f; font-weight: 600; }
+#stf-voice-wrap .stfv-rel {
+  display: inline-block;
+  margin: 0 5px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: #f2f6ff;
+  color: #5b8def;
+  font-size: 12px;
+}
+#stf-voice-wrap .stfv-obj { color: #444; }
+#stf-voice-wrap .stfv-conflict {
+  margin-top: 8px;
+  font-size: 11px;
+  color: #c05621;
+  background: #fffaf3;
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+#stf-voice-wrap .stfv-fact-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 11px;
+  color: #aaa;
+}
+#stf-voice-wrap .stfv-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+#stf-voice-wrap .stfv-acts button {
+  border: none;
+  background: none;
+  color: #6b8fc7;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 1px 2px;
+}
+#stf-voice-wrap .stfv-acts button:hover { color: #0a84ff; text-decoration: underline; }
+#stf-voice-wrap .stfv-group-title {
+  font-size: 12px;
+  color: #999;
+  font-weight: 600;
+  margin-top: 4px;
+}
+#stf-voice-wrap .stfv-empty {
+  text-align: center;
+  color: #999;
+  font-size: 13px;
+  line-height: 1.8;
+  padding: 30px 10px;
+}
+#phone-screen.dark-mode #stf-voice-wrap .stfv-fact-card { background: #2c2c2e; border-color: #3a3a3c; }
+#phone-screen.dark-mode #stf-voice-wrap .stfv-fact-triple,
+#phone-screen.dark-mode #stf-voice-wrap .stfv-fact-triple b { color: #eee; }

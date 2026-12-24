@@ -1,0 +1,59 @@
+/* header-scroll-fix.css — v2.9.61
+ * 聊天顶栏操作按钮过多时支持横向滑动，标题不再被按钮压住。
+ * 不动原顶栏骨架高度（93px / 62px），只改溢出与滚动行为。
+ */
+#chat-interface-screen > .header .default-controls {
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start !important;
+  flex-wrap: nowrap !important;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto !important;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+}
+#chat-interface-screen > .header .default-controls::-webkit-scrollbar { display: none; }
+#chat-interface-screen > .header .default-controls > * { flex: 0 0 auto !important; }
+#chat-interface-screen > .header .default-controls .header-actions {
+  display: flex !important;
+  align-items: center;
+  flex: 0 0 auto !important;
+  flex-wrap: nowrap !important;
+  gap: 6px;
+  margin-left: auto;
+}
+#chat-interface-screen > .header .default-controls .header-actions > *,
+#chat-interface-screen > .header .default-controls .header-left-actions > *,
+#chat-interface-screen > .header .default-controls .action-btn,
+#chat-interface-screen > .header .default-controls .back-btn {
+  flex: 0 0 auto !important;
+  white-space: nowrap;
+}
+
+/* 标题始终居中可读：柔和背景遮罩 + 置顶，按钮从下方滑过不糊字；
+   pointer-events:none 保持原有点击穿透，不影响按钮操作。 */
+#phone-screen #chat-header-title-wrapper,
+#chat-interface-screen #chat-header-title-wrapper {
+  position: absolute;
+  z-index: 4;
+  max-width: 52%;
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: rgba(247, 247, 247, .88);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  pointer-events: none !important;
+}
+#phone-screen.dark-mode #chat-header-title-wrapper {
+  background: rgba(38, 38, 42, .88);
+}
+/* 桌面端与 Daon 美化下的背景取页面自身底色，避免色块突兀 */
+body.desk-chat-wide #chat-header-title-wrapper,
+body:not(.frame-mode-active) #chat-interface-screen #chat-header-title-wrapper {
+  background: var(--daon-bg, rgba(247, 247, 247, .88));
+}

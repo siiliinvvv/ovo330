@@ -56,7 +56,7 @@
     user: '用户本人'
   };
 
-  var store = { v: 1, cfg: Object.assign({}, DEFAULT_CFG), facts: [], migrated: {}, hits: {} };
+  var store = { v: 1, cfg: Object.assign({}, DEFAULT_CFG), facts: [], migrated: {}, hits: {}, lastAuto: null };
   var state = { activeChatId: null, activeChat: null, lastInjected: null };
   var chatCache = { at: 0, list: null };
   var hookInstalled = false;
@@ -123,6 +123,7 @@
         store.facts = Array.isArray(parsed.facts) ? parsed.facts : [];
         store.migrated = parsed.migrated && typeof parsed.migrated === 'object' ? parsed.migrated : {};
         store.hits = parsed.hits && typeof parsed.hits === 'object' ? parsed.hits : {};
+        store.lastAuto = parsed.lastAuto && typeof parsed.lastAuto === 'object' ? parsed.lastAuto : null;
         store.cfg = Object.assign({}, DEFAULT_CFG, parsed.cfg || {});
       }
     } catch (e) {
@@ -155,14 +156,14 @@
       saveTimer = setTimeout(function () {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            v: 1, cfg: store.cfg, facts: store.facts, migrated: store.migrated, hits: store.hits
+            v: 1, cfg: store.cfg, facts: store.facts, migrated: store.migrated, hits: store.hits, lastAuto: store.lastAuto
           }));
         } catch (e) {
           // 配额紧张时裁剪已废弃条目后重试一次
           prune(true);
           try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify({
-              v: 1, cfg: store.cfg, facts: store.facts, migrated: store.migrated, hits: store.hits
+              v: 1, cfg: store.cfg, facts: store.facts, migrated: store.migrated, hits: store.hits, lastAuto: store.lastAuto
             }));
           } catch (e2) { console.warn('[st-facts] 保存失败', e2); }
         }
@@ -174,13 +175,13 @@
     clearTimeout(saveTimer);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        v: 1, cfg: store.cfg, facts: store.facts, migrated: store.migrated, hits: store.hits
+        v: 1, cfg: store.cfg, facts: store.facts, migrated: store.migrated, hits: store.hits, lastAuto: store.lastAuto
       }));
     } catch (e) {
       prune(true);
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          v: 1, cfg: store.cfg, facts: store.facts, migrated: store.migrated, hits: store.hits
+          v: 1, cfg: store.cfg, facts: store.facts, migrated: store.migrated, hits: store.hits, lastAuto: store.lastAuto
         }));
       } catch (e2) {}
     }
@@ -205,6 +206,13 @@
 
   /* ---------------- 冲突消解 ---------------- */
 
+  function sameScope(f, candidate) {
+    if (!f || !candidate || f.scope !== candidate.scope) return false;
+    if (candidate.scope === 'chat' && !sameId(f.chatId, candidate.chatId)) return false;
+    if (candidate.scope === 'role' && norm(f.roleName || '') !== norm(candidate.roleName || '')) return false;
+    return true;
+  }
+
   function findConflicts(candidate) {
     if (candidate.type === 'state') {
       var ck = norm(stateKeyOf(candidate));
@@ -212,6 +220,7 @@
       if (!ck || !cv) return [];
       return store.facts.filter(function (f) {
         if (!f || f.status !== 'active' || f.type !== 'state') return false;
+        if (!sameScope(f, candidate)) return false;
         if (norm(stateKeyOf(f)) !== ck) return false;
         return norm(stateValueOf(f)) !== cv;
       });
@@ -222,6 +231,7 @@
     if (!cs || !cp || !co) return [];
     return store.facts.filter(function (f) {
       if (!f || f.status !== 'active') return false;
+      if (!sameScope(f, candidate)) return false;
       if (f.type === 'event' || f.type === 'promise') return false;
       if (norm(f.subject) !== cs) return false;
       if (canonicalPredicate(f.predicate) !== cp) return false;
@@ -628,6 +638,8 @@
     // 身份：我叫 X / 我是 X / 你是 X
     var idRe = /(我|你|[\u4e00-\u9fa5A-Za-z0-9]{1,8})(叫|是|本名是|职业是|身份是)([\u4e00-\u9fa5A-Za-z0-9]{1,18})/g;
     while ((m = idRe.exec(src)) !== null) {
+      // 排除「她老是 / 我总是 / 他就是」这类副词误判为身份
+      if (/^(?:她|他|我|你|它)(?:老|总|就|还|也|都|又|只)$/.test(m[1])) continue;
       var who = m[1] === '我' ? userName : (m[1] === '你' ? (roleName || 'TA') : m[1]);
       push(who, m[2], m[3], 'identity', 0.85);
     }
@@ -692,10 +704,133 @@
         scope: ctx.scope || 'chat',
         chatId: ctx.chatId || state.activeChatId || null,
         roleName: ctx.roleName || '',
-        status: 'pending',
+        status: ctx.status || 'pending',
         source: 'ai'
       };
     }).filter(function (x) { return x.subject && x.object; });
+  }
+
+  /* ---------------- 按角色自动整理（聊天记录 + 心声） ---------------- */
+
+  async function readChats() {
+    try {
+      if (window.db && window.db.chats && window.db.chats.toArray) return await window.db.chats.toArray();
+    } catch (e) {}
+    return [];
+  }
+
+  function collectSources(chats, roleName) {
+    var texts = [];
+    chats.forEach(function (c) {
+      var cid = c && c.id != null ? String(c.id) : null;
+      var cn = c && (c.name || c.originalName || '') || '';
+      // 心声历史（心声 + 散记）
+      var hist = Array.isArray(c && c.thoughtsHistory) ? c.thoughtsHistory : [];
+      hist.slice(-60).forEach(function (h) {
+        if (h && esc(h.heartfeltVoice)) texts.push({ text: esc(h.heartfeltVoice), source: 'heartfelt', chatId: cid, ts: h.timestamp });
+        if (h && esc(h.randomJottings)) texts.push({ text: esc(h.randomJottings), source: 'heartfelt', chatId: cid, ts: h.timestamp });
+      });
+      if (c && esc(c.heartfeltVoice)) texts.push({ text: esc(c.heartfeltVoice), source: 'heartfelt', chatId: cid });
+      if (c && esc(c.randomJottings)) texts.push({ text: esc(c.randomJottings), source: 'heartfelt', chatId: cid });
+      // 聊天记录（最近 120 条）
+      var msgs = Array.isArray(c && c.messages) ? c.messages : [];
+      msgs.slice(-120).forEach(function (m) {
+        var t = m && (m.content || m.text);
+        if (t && esc(t)) texts.push({ text: esc(t), source: 'chat', chatId: cid });
+      });
+      // 旧长期记忆（首次自动接管）
+      var mems = Array.isArray(c && c.longTermMemory) ? c.longTermMemory : [];
+      mems.forEach(function (m) {
+        if (m && esc(m.content)) texts.push({ text: esc(m.content), source: 'migrate', chatId: cid });
+      });
+    });
+    return texts;
+  }
+
+  // 面向心声/聊天文本补足的离线规则
+  function extractVoiceRules(text, ctx) {
+    var out = extractRules(text, ctx);
+    var roleName = ctx.roleName || '';
+    var src = String(text || '');
+    var seen = {};
+    out.forEach(function (f) { seen[norm(f.subject) + '|' + canonicalPredicate(f.predicate) + '|' + norm(f.object)] = 1; });
+    function push(subject, predicate, object, type, confidence) {
+      subject = esc(subject).slice(0, 40); predicate = esc(predicate).slice(0, 30); object = esc(object).slice(0, 120);
+      var k = norm(subject) + '|' + canonicalPredicate(predicate) + '|' + norm(object);
+      if (!subject || !object || seen[k]) return;
+      seen[k] = 1;
+      out.push({
+        subject: subject, predicate: predicate, object: object, raw: subject + predicate + object,
+        type: type, scope: ctx.scope || 'role', chatId: ctx.chatId || null,
+        roleName: roleName, confidence: confidence, status: ctx.status || 'active', source: ctx.source || 'chat'
+      });
+    }
+    var m, re;
+    // 「方亦楷说要去追剧然后午休」「她说要去公司」
+    re = /([\u4e00-\u9fa5A-Za-z0-9]{1,8})(?:说|表示|打算|准备|计划)?(?:要|想去|准备去|打算去)([\u4e00-\u9fa5A-Za-z0-9，、]{2,40})/g;
+    while ((m = re.exec(src)) !== null) push(m[1], '计划', m[2], 'event', 0.82);
+    // 「我们一起去了…」「上周三去看了电影」
+    re = /(?:我和|我们|上次|昨天|今天|上周[一二三四五六日天]?)(?:一起)?(去了|看了|吃了|买了|约了|参加了)([\u4e00-\u9fa5A-Za-z0-9，、]{2,40})/g;
+    while ((m = re.exec(src)) !== null) push(roleName || '我', m[1], m[2], 'event', 0.8);
+    return out.slice(0, 20);
+  }
+
+  async function autoCollectForRole(roleName, opts) {
+    opts = opts || {};
+    var chats = await readChats();
+    var target = roleName || (state.activeChat && (state.activeChat.name || state.activeChat.originalName)) || '';
+    var matched = target
+      ? chats.filter(function (c) { return (c && (c.name || c.originalName || '')) === target; })
+      : chats;
+    if (!matched.length) matched = chats;
+    var texts = collectSources(matched, target);
+    if (!texts.length) return { added: 0, conflicts: 0, scanned: 0, roleName: target, ai: false };
+
+    var candidates = [];
+    texts.forEach(function (item) {
+      var rules = extractVoiceRules(item.text, {
+        roleName: target, scope: 'role', chatId: item.chatId,
+        status: 'active', source: item.source
+      });
+      rules.forEach(function (r) {
+        r.status = 'active';
+        r.source = item.source === 'heartfelt' ? 'heartfelt' : (item.source === 'migrate' ? 'migrate' : 'chat');
+        if (item.source === 'heartfelt') r.confidence = clamp((r.confidence || 0.85) + 0.04, 0, 0.99);
+        candidates.push(r);
+      });
+    });
+
+    var aiUsed = false;
+    if (opts.ai !== false && aiConfig()) {
+      try {
+        var joined = texts.slice(-40).map(function (t) {
+          return (t.source === 'heartfelt' ? '[心声] ' : '[聊天] ') + t.text;
+        }).join('\n').slice(0, 6000);
+        if (joined) {
+          var aiCands = await extractAI(joined, { roleName: target, scope: 'role', status: 'active' });
+          aiCands.forEach(function (c) { c.source = 'auto-ai'; candidates.push(c); });
+          aiUsed = true;
+        }
+      } catch (e) { /* 离线规则兜底，API 不可用时静默降级 */ }
+    }
+
+    var added = 0, conflicts = 0;
+    candidates.forEach(function (c) {
+      var r = add(c, { promote: true });
+      if (r.ok && !r.duplicate) added++;
+      if (r.conflicts) conflicts += r.conflicts.length;
+    });
+    store.lastAuto = { roleName: target, at: now(), added: added, conflicts: conflicts, scanned: texts.length, ai: aiUsed };
+    saveNow();
+    emitChange();
+    return { added: added, conflicts: conflicts, scanned: texts.length, roleName: target, ai: aiUsed };
+  }
+
+  function autoCollectInfo() { return store.lastAuto || null; }
+  function shouldAutoCollect(roleName, ttlMs) {
+    var la = store.lastAuto;
+    if (!la || la.roleName !== roleName) return true;
+    return Date.now() - (la.at || 0) > (ttlMs || 5 * 60 * 1000);
   }
 
   /* ---------------- 旧 longTermMemory 一次性迁移 ---------------- */
@@ -876,13 +1011,22 @@
     buildBlock: buildBlock,
     extractRules: extractRules,
     extractAI: extractAI,
+    autoCollectForRole: autoCollectForRole,
+    autoCollectInfo: autoCollectInfo,
+    shouldAutoCollect: shouldAutoCollect,
     migrateLegacy: migrateLegacy,
     exportJSON: exportJSON,
     importJSON: importJSON,
     setActiveChat: function (id) {
       state.activeChatId = id == null ? null : String(id);
       chatCache.at = 0;
-      if (id == null) state.activeChat = null;
+      if (id == null) { state.activeChat = null; return; }
+      var cached = (chatCache.list || []).filter(function (c) { return sameId(c.id, id); })[0];
+      state.activeChat = cached || state.activeChat || null;
+      allChats(true).then(function (list) {
+        var found = (list || []).filter(function (c) { return sameId(c.id, id); })[0];
+        if (found) state.activeChat = found;
+      });
     },
     _adjustFetch: adjustFetch,
     _state: state,
