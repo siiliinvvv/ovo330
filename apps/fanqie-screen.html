@@ -1,0 +1,176 @@
+<!-- 应用商店按需加载：番茄小说界面片段（安装/首次打开时注入 #phone-screen） -->
+<div id="fanqie-screen" class="screen">
+  <div id="fq-app">
+    <div class="fq-topbar">
+      <span class="fq-back" title="返回主屏"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span>
+      <div class="fq-logo"><span class="fq-logo-mark">番</span><span>番茄小说</span></div>
+      <button class="fq-top-btn" id="fq-top-search" title="筛选与同人梗">⌕</button>
+      <button class="fq-top-btn" id="fq-top-refresh" title="刷新推荐">↻</button>
+    </div>
+    <div class="fq-tabs"></div>
+    <div class="fq-pages">
+      <!-- 首页 -->
+      <div class="fq-page active" data-page="home">
+        <div class="fq-page-inner">
+          <div class="fq-banner">
+            <div><div class="fq-banner-title">好故事，每天都有新惊喜</div><div class="fq-banner-sub">原创 · 同人 · 追更 · 一起磕CP</div></div>
+            <button class="fq-banner-btn" data-nav="publish">去创作</button>
+          </div>
+          <div class="fq-section-title">精选推荐 <small id="fq-home-count"></small></div>
+          <div id="fq-home-list"></div>
+        </div>
+      </div>
+      <!-- 书架 -->
+      <div class="fq-page" data-page="bookshelf">
+        <div class="fq-section-title" style="padding:10px 12px 0;">
+          <span>我的书架</span>
+          <button id="fq-shelf-manage" style="border:none;background:var(--fq-primary-soft);color:var(--fq-primary);font-size:12px;padding:5px 10px;border-radius:14px;cursor:pointer;">☰</button>
+        </div>
+        <div class="fq-bookshelf-grid" id="fq-bookshelf-grid"></div>
+        <div class="fq-batch-bar" id="fq-batch-bar">
+          <span id="fq-select-all">全选</span>
+          <span>已选 <b id="fq-selected-count" style="color:var(--fq-primary);">0</b> 本</span>
+          <span class="danger" id="fq-delete-selected">删除</span>
+        </div>
+      </div>
+      <!-- 排行 -->
+      <div class="fq-page" data-page="ranking">
+        <div class="fq-rank-tabs">
+          <div class="fq-rank-tab active" data-rank="heat">热度榜</div>
+          <div class="fq-rank-tab" data-rank="new">新作榜</div>
+          <div class="fq-rank-tab" data-rank="collection">收藏榜</div>
+        </div>
+        <div id="fq-rank-list"></div>
+      </div>
+      <!-- 我的 -->
+      <div class="fq-page" data-page="my">
+        <div class="fq-page-inner">
+          <div class="fq-profile">
+            <div class="fq-avatar" id="fq-profile-avatar"></div>
+            <div><div class="fq-profile-name" id="fq-profile-name"></div><div class="fq-profile-id" id="fq-profile-id"></div></div>
+            <button class="fq-edit-btn" data-modal="profile">编辑资料</button>
+          </div>
+          <div class="fq-stats">
+            <div class="fq-stat"><b id="fq-stat-heat">0</b><span>热度</span></div>
+            <div class="fq-stat"><b id="fq-stat-fans">0</b><span>粉丝</span></div>
+            <div class="fq-stat"><b id="fq-stat-following">0</b><span>关注</span></div>
+          </div>
+          <div class="fq-menu-list">
+            <div class="fq-menu-row" data-nav="my-posts">我发布的 <span class="arrow">›</span></div>
+            <div class="fq-menu-row" data-nav="cp-list">磕CP选择 <span class="arrow">›</span></div>
+            <div class="fq-menu-row" data-modal="profile">编辑个人资料 <span class="arrow">›</span></div>
+          </div>
+        </div>
+      </div>
+      <!-- 帖子详情 -->
+      <div class="fq-page" data-page="post-detail">
+        <div class="fq-subhead"><button class="fq-sub-back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h2>作品详情</h2><span class="fq-sub-space"></span></div>
+        <div class="fq-page-inner">
+          <div class="fq-post-title" id="fq-detail-title"></div>
+          <div class="fq-reader-body" id="fq-detail-text"></div>
+          <div class="fq-tags" id="fq-detail-tags"></div>
+          <div id="fq-detail-actions"></div>
+          <div class="fq-comments-box" style="margin-top:12px;">
+            <h3>评论</h3>
+            <div id="fq-detail-comments"></div>
+          </div>
+        </div>
+        <div class="fq-comment-form">
+          <input type="text" id="fq-detail-input" placeholder="留下你的评论吧...">
+          <button id="fq-detail-send">发送</button>
+        </div>
+      </div>
+      <!-- 我发布的 -->
+      <div class="fq-page" data-page="my-posts">
+        <div class="fq-subhead"><button class="fq-sub-back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h2>我发布的</h2><span class="fq-sub-space"></span></div>
+        <div class="fq-page-inner" id="fq-my-posts-list"></div>
+      </div>
+      <!-- CP 列表 -->
+      <div class="fq-page" data-page="cp-list">
+        <div class="fq-subhead"><button class="fq-sub-back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h2>磕CP选择</h2><button class="fq-sub-add" data-modal="cp" style="border:none;background:transparent;font-size:22px;color:var(--fq-primary);cursor:pointer;">＋</button></div>
+        <div class="fq-page-inner" id="fq-cp-list"></div>
+      </div>
+      <!-- 书籍详情 / 目录 -->
+      <div class="fq-page" data-page="novel-detail">
+        <div class="fq-subhead"><button class="fq-sub-back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h2>书籍详情</h2><span class="fq-sub-space"></span></div>
+        <div class="fq-page-inner">
+          <div class="fq-novel-head">
+            <div class="fq-book-cover" id="fq-novel-cover"></div>
+            <div class="fq-novel-info">
+              <h1 id="fq-novel-title"></h1>
+              <p id="fq-novel-author"></p>
+              <span class="fq-pill" id="fq-novel-status"></span><br><br>
+              <button class="fq-primary-btn" id="fq-novel-shelf-btn">＋ 加入书架</button>
+            </div>
+          </div>
+          <div class="fq-section-title">目录</div>
+          <div class="fq-chapter-list" id="fq-chapters-list"></div>
+        </div>
+      </div>
+      <!-- 章节阅读 -->
+      <div class="fq-page" data-page="chapter">
+        <div class="fq-subhead"><button class="fq-sub-back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h2 id="fq-chapter-title"></h2><span class="fq-sub-space"></span></div>
+        <div class="fq-page-inner">
+          <div class="fq-reader-body" id="fq-reader-body"></div>
+          <div class="fq-comments-box"><h3>本章评论</h3><div id="fq-chapter-comments"></div></div>
+        </div>
+        <div class="fq-comment-form">
+          <input type="text" id="fq-chapter-input" placeholder="发表你的评论...">
+          <button id="fq-chapter-send">发送</button>
+        </div>
+      </div>
+      <!-- 发布作品 -->
+      <div class="fq-page" data-page="publish">
+        <div class="fq-subhead"><button class="fq-sub-back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h2>创建新作品</h2><span class="fq-sub-space"></span></div>
+        <div class="fq-page-inner">
+          <div class="fq-form-field"><label>作品标题</label><input type="text" class="fq-input" id="fq-publish-title" placeholder="请输入标题..."></div>
+          <div class="fq-form-field"><label>正文内容</label><textarea class="fq-textarea" id="fq-publish-content" placeholder="尽情挥洒你的创意吧..."></textarea><div id="fq-publish-word-count" style="text-align:right;font-size:11px;color:var(--fq-ink-3);margin-top:4px;">0 字</div></div>
+          <div class="fq-form-field"><label>作者有话说</label><input type="text" class="fq-input" id="fq-publish-author-words" placeholder="和读者聊两句，或者预告一下剧情..."></div>
+          <div class="fq-form-field"><label>添加标签（输入后回车）</label><input type="text" class="fq-input" id="fq-publish-tag-input" placeholder="如：甜宠、HE"><div class="fq-tags" id="fq-publish-tags" style="margin-top:6px;"></div></div>
+          <div class="fq-form-field"><label>文章分类</label><div class="fq-category-pick" id="fq-publish-cats"></div></div>
+          <button class="fq-submit-btn" id="fq-publish-submit">发 布</button>
+        </div>
+      </div>
+    </div>
+    <div class="fq-bottom-nav">
+      <div class="fq-nav-item active" data-nav="home"><span class="ico">⌂</span><span>首页</span></div>
+      <div class="fq-nav-item" data-nav="bookshelf"><span class="ico">▤</span><span>书架</span></div>
+      <div class="fq-nav-item publish" data-nav="publish"><span class="ico">＋</span><span>发布</span></div>
+      <div class="fq-nav-item" data-nav="ranking"><span class="ico">♛</span><span>排行</span></div>
+      <div class="fq-nav-item" data-nav="my"><span class="ico">♙</span><span>我的</span></div>
+    </div>
+    <!-- 弹窗层 -->
+    <div class="fq-modal-mask" id="fq-modal-tags">
+      <div class="fq-modal">
+        <h3>管理分类标签</h3>
+        <input type="text" class="fq-input" id="fq-tag-input" placeholder="输入新分类名称">
+        <div class="fq-modal-tags" id="fq-tag-list" style="margin-top:10px;"></div>
+        <div class="fq-modal-btns"><button class="cancel" data-close="fq-modal-tags">取消</button><button class="confirm" id="fq-modal-tags-confirm">确定</button></div>
+      </div>
+    </div>
+    <div class="fq-modal-mask" id="fq-modal-profile">
+      <div class="fq-modal">
+        <h3>编辑个人资料</h3>
+        <input type="text" class="fq-input" id="fq-edit-name" placeholder="昵称" style="margin-bottom:8px;">
+        <input type="text" class="fq-input" id="fq-edit-id" placeholder="ID">
+        <div class="fq-modal-btns"><button class="cancel" data-close="fq-modal-profile">取消</button><button class="confirm" id="fq-modal-profile-confirm">保存</button></div>
+      </div>
+    </div>
+    <div class="fq-modal-mask" id="fq-modal-cp">
+      <div class="fq-modal">
+        <h3>添加新 CP</h3>
+        <input type="text" class="fq-input" id="fq-cp-left" placeholder="左位昵称" style="margin-bottom:8px;">
+        <input type="text" class="fq-input" id="fq-cp-right" placeholder="右位昵称">
+        <div class="fq-modal-btns"><button class="cancel" data-close="fq-modal-cp">取消</button><button class="confirm" id="fq-modal-cp-confirm">保存</button></div>
+      </div>
+    </div>
+    <div class="fq-modal-mask" id="fq-modal-filter">
+      <div class="fq-modal">
+        <h3>同人梗筛选</h3>
+        <div class="fq-category-pick" id="fq-trope-list"></div>
+        <div class="fq-modal-btns"><button class="cancel" data-close="fq-modal-filter">关闭</button></div>
+      </div>
+    </div>
+    <div class="fq-toast"></div>
+  </div>
+</div>

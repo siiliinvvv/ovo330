@@ -1,0 +1,578 @@
+<!-- 应用商店按需加载：小红书界面片段（安装/首次打开时注入 #phone-screen） -->
+<div id="xhs-app" class="screen">
+<!-- 世界事件档案：放在所有 .page 之外，详情页/任意子页都能打开 -->
+<div id="worldArchiveModal" class="modal">
+    <div class="modal-content" style="height: auto; max-height: 72%;">
+        <div class="modal-title" style="display:flex;justify-content:space-between;align-items:center;">
+            <span>世界事件档案</span>
+            <button class="nav-btn" style="padding:4px 8px;" onclick="closeWorldTopicArchive()">×</button>
+        </div>
+        <div id="worldArchiveList" class="we-archive-list"></div>
+        <div class="modal-buttons" style="margin-top: 12px;">
+            <button class="modal-btn modal-btn-confirm" onclick="closeWorldTopicArchive()">关闭</button>
+        </div>
+    </div>
+</div>
+<div id="xhsTrendDetailView" class="page">
+    <div class="nav-bar">
+        <button class="nav-btn" id="trendDetailBackBtn"><i class="ri-arrow-left-s-line"></i></button>
+        <div class="nav-title" id="trendDetailTitle">热搜详情</div>
+        <div style="width: 40px;"></div> <!-- 占位，确保标题居中 -->
+    </div>
+    <div class="qq-content" id="trendDetailContent" style="padding-top: 74px; overflow-y: auto;">
+        <!-- 帖子列表将在这里显示 -->
+    </div>
+</div>
+<!-- ▲▲▲ 替换结束 ▲▲▲ -->
+
+<!-- 在 <body> 内, </div id="xhsScreen"> 之前 -->
+
+<!-- 新增：帖子详情页 -->
+<div id="xhsDetailView" class="page">
+    <div class="nav-bar">
+        <button class="nav-btn" onclick="backToXhsTimeline()"><i class="ri-arrow-left-s-line"></i></button>
+        <div class="nav-title">帖子</div>
+        <div></div> <!-- 占位 -->
+    </div>
+    <div class="qq-content" id="xhsDetailContent" style="padding-top: 74px; overflow-y: auto;">
+        <!-- 帖子详情和评论将在这里动态生成 -->
+    </div>
+</div>
+
+<!-- ▼▼▼ 新增代码 ▼▼▼ -->
+<div id="xhsCharacterProfileView" class="page">
+    <!-- 顶部导航栏，增加了返回按钮 -->
+    <!-- ▼▼▼ 替换代码 ▼▼▼ -->
+<div class="nav-bar">
+   <button class="nav-btn" onclick="backFromCharProfile()"><i class="ri-arrow-left-s-line"></i></button>
+    <div class="nav-title" id="charProfileNavTitle">角色主页</div>
+    <!-- 新增的右侧按钮容器 -->
+    <div class="nav-right-actions">
+        <button class="nav-btn" id="refreshCharProfileBtn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/><path d="M22 4v4h-4"/></svg>
+        </button>
+        <button class="nav-btn" onclick="dmCharacterFromProfile()" title="私信 TA">
+            <i class="ri-chat-1-line" style="font-size:22px;"></i>
+        </button>
+    </div>
+</div>
+<!-- ▲▲▲ 替换结束 ▲▲▲ -->
+
+    <!-- 页面主要内容容器 -->
+    <div class="qq-content" style="padding-top: 74px; overflow-y: auto;">
+         <div class="xhs-profile-container">
+            <!-- 封面图 -->
+            <div class="xhs-profile-header" id="charProfileCoverHeader"></div>
+            <!-- 头像和编辑按钮区域 -->
+            <div class="xhs-profile-top-actions">
+                <div class="xhs-profile-avatar-container">
+                    <div class="xhs-profile-avatar" id="charProfileAvatar"></div>
+                </div>
+                <!-- 这里不需要编辑按钮 -->
+            </div>
+            <!-- 角色信息区 -->
+            <div class="xhs-profile-info">
+                <h3 id="charProfileName"></h3>
+                <p id="charProfileHandle"></p>
+                <p id="charProfileBio" style="margin-bottom: 10px;"></p>
+                <p id="charProfileJoined"></p>
+                <div class="xhs-profile-stats">
+                    <span class="xhs-profile-stat-item"><strong id="charProfileFollowing">0</strong><span>正在关注</span></span>
+                    <span class="xhs-profile-stat-item"><strong id="charProfileFollowers">0</strong><span>关注者</span></span>
+                </div>
+            </div>
+            <!-- 来源帖子提示：从发布人的哪条帖子点进来的 -->
+            <div class="xhs-profile-source" id="charProfileSource" style="display:none;"></div>
+            <!-- Tab 切换 -->
+            <div class="xhs-profile-tabs" id="charProfileTabs">
+                <div class="xhs-profile-tab active" data-tab="posts">帖子</div>
+                <div class="xhs-profile-tab" data-tab="replies">回复</div>
+                <div class="xhs-profile-tab" data-tab="likes">喜欢</div>
+            </div>
+            <!-- 帖子列表 -->
+            <div id="charProfileTimeline" class="post-list-container">
+                <!-- 帖子/回复/喜欢的内容将在这里动态生成 -->
+            </div>
+        </div>
+    </div>
+</div>
+<!-- ▲▲▲ 新增结束 ▲▲▲ -->
+
+<!-- 新增：模仿 Twitter/X 的小红书页面 -->
+<!-- ===== ⑩ 小红书 / 话题 / 私信 ===== -->
+<div id="xhsScreen" class="page active">
+  <!-- 替换后的导航栏 -->
+
+<!-- 这是改造后的新导航栏 -->
+
+<!-- 这是修改后的导航栏代码 -->
+<div class="nav-bar xhs-nav-bar" id="xhsTopNavBar">
+    <!-- 左侧头像按钮：点击打开侧边菜单（设置 / 世界事件 / 角色等） -->
+    <div id="xhsNavAvatar" class="nav-btn" title="更多设置" style="padding: 0; border-radius: 50%; width: 34px; height: 34px; background-size: cover; background-position: center;"></div>
+
+    <!-- 中间标题：点击回到推荐首页并置顶 -->
+    <div class="nav-title" id="xhsNavTitle" title="回到首页" onclick="xhsTitleHome()" style="font-weight: 800; cursor: pointer;">小红书</div>
+
+    <!-- 右侧动作按钮 -->
+    <div class="nav-right-actions">
+        <!-- 刷新按钮 -->
+        <button class="nav-btn" id="refreshXhsBtn" title="刷新内容" onclick="xhsTopRefresh(this)">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/><path d="M22 4v4h-4"/></svg>
+        </button>
+        <!-- 发布按钮：快速发新帖 -->
+        <button class="nav-btn" id="xhsPublishBtn" title="发布新帖" onclick="openNewPostModal()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        </button>
+        <!-- 关闭按钮 -->
+        <button class="nav-btn" title="关闭小红书" onclick="goHome()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+    </div>
+</div>
+
+    <!-- ↓↓↓ 请从这里开始复制，完整替换旧的 #xhsHomeView ↓↓↓ -->
+
+<div class="xhs-content-view active" id="xhsHomeView">
+    <!-- 【新增】版块切换导航栏 -->
+    <div class="trends-tabs" style="position: sticky; top: 0; z-index: 10;">
+        <div class="trends-tab" onclick="switchXhsSubTab('following', this)">关注</div>
+        <div class="trends-tab active" onclick="switchXhsSubTab('recommended', this)">推荐</div>
+        <div class="trends-tab" onclick="switchXhsSubTab('gossip', this)">八卦</div>
+    </div>
+
+    <!-- 【新增】三个版块的内容容器 -->
+    <div id="followingTimeline" class="xhs-timeline-container">
+        <!-- “关注”版块的内容将显示在这里 -->
+    </div>
+    <div id="recommendedTimeline" class="xhs-timeline-container active">
+        <!-- “推荐”版块的内容（即原来的主页帖子）将显示在这里 -->
+    </div>
+    <div id="gossipTimeline" class="xhs-timeline-container">
+        <!-- “八卦”版块的内容将显示在这里 -->
+    </div>
+</div>
+
+<!-- ↑↑↑ 请在这里结束复制 ↑↑↑ -->
+    
+    <!-- ↓↓↓ 请用这段新代码，完整替换旧的 #xhsSearchView 容器 ↓↓↓ -->
+<div class="xhs-content-view" id="xhsSearchView">
+    <!-- 顶部搜索框已移除：搜索页与主页共用同一条顶部导航栏，下面是分类标签 -->
+    <!-- 分类导航标签 -->
+    <div class="trends-tabs">
+        <div class="trends-tab active" data-trend-tab="all" title="显示全部热搜" onclick="switchXhsTrendTab('all', this)">为你推荐</div>
+        <div class="trends-tab" data-trend-tab="trending" title="按热度从高到低排列" onclick="switchXhsTrendTab('trending', this)">当前趋势</div>
+        <div class="trends-tab" data-trend-tab="news" title="只看社会、民生、科技等新闻" onclick="switchXhsTrendTab('news', this)">新闻</div>
+        <div class="trends-tab" data-trend-tab="sports" title="只看体育赛事相关" onclick="switchXhsTrendTab('sports', this)">体育</div>
+        <div class="trends-tab" data-trend-tab="entertainment" title="只看娱乐、影视、综艺相关" onclick="switchXhsTrendTab('entertainment', this)">娱乐</div>
+    </div>
+
+    <!-- 3. 热搜列表容器 (内容由JS动态生成) -->
+    <div class="trends-list-container" id="trendsListContainer">
+        <!-- 热搜内容会显示在这里 -->
+    </div>
+</div>
+<!-- ↑↑↑ 替换到此结束 ↑↑↑ -->
+       <div class="xhs-content-view" id="xhsMeView">
+        <div class="xhs-profile-container">
+            <!-- 封面图区域 -->
+            <div class="xhs-profile-header" id="xhsCoverHeader">
+                <div class="xhs-profile-cover-upload" onclick="handleXhsCoverUpload()"></div>
+            </div>
+            
+            <!-- 新增的、用于放置头像和按钮的容器 -->
+<div class="xhs-profile-top-actions">
+    <!-- 头像容器现在只包含头像 -->
+    <div class="xhs-profile-avatar-container">
+        <div class="xhs-profile-avatar" id="xhsProfileAvatar" onclick="handleXhsAvatarUpload()"></div>
+    </div>
+    <!-- 编辑按钮现在有了自己的新样式 -->
+    <button class="xhs-edit-profile-btn" onclick="openXhsEditProfileModal()">编辑个人资料</button>
+</div>
+            
+            <!-- 信息区 -->
+            <div class="xhs-profile-info">
+                <h3 id="xhsProfileName"></h3>
+                <p id="xhsProfileHandle"></p>
+                <p id="xhsProfileBio" style="margin-bottom: 10px;"></p> <!-- <--- 添加这一行 -->
+                <p id="xhsProfileJoined"></p>
+                
+                <div class="xhs-profile-stats">
+                    <span class="xhs-profile-stat-item">
+                        <strong id="xhsProfileFollowing">0</strong><span>正在关注</span>
+                    </span>
+                    <span class="xhs-profile-stat-item">
+                        <strong id="xhsProfileFollowers">0</strong><span>关注者</span>
+                    </span>
+                </div>
+            </div>
+            
+            <!-- 资料卡片下方的 Tab 切换 -->
+            <div class="xhs-profile-tabs">
+                <div class="xhs-profile-tab active" data-tab="posts">帖子</div>
+                <div class="xhs-profile-tab" data-tab="replies">回复</div>
+                <div class="xhs-profile-tab" data-tab="likes">喜欢</div> <!-- <-- 新增这一行 -->
+            </div>
+
+            <!-- 帖子/回复列表容器 -->
+            <div id="xhsProfileTimeline" class="post-list-container">
+                <!-- 个人帖子将在这里渲染 -->
+            </div>
+        </div>
+    </div>
+
+<!-- ▼▼▼ 新增代码 ▼▼▼ -->
+<div class="xhs-content-view" id="xhsNotificationsView">
+    <!-- 角色通知列表将在这里动态生成 -->
+</div>
+<!-- ▲▲▲ 新增结束 ▲▲▲ -->
+
+    <!-- 新增：编辑个人资料的模态框 -->
+    <div id="xhsEditProfileModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-title">编辑个人资料</div>
+            <input type="text" class="modal-input" id="xhsEditName" placeholder="昵称">
+            <input type="text" class="modal-input" id="xhsEditHandle" placeholder="Handle (例如：@username)">
+            <textarea class="modal-textarea" id="xhsEditBio" placeholder="个人简介"></textarea>
+<input type="number" class="modal-input" id="xhsEditFollowing" placeholder="正在关注 (数字)">
+<input type="text" class="modal-input" id="xhsEditFollowers" placeholder="关注者 (如: 1.2万)">
+<input type="text" class="modal-input" id="xhsEditJoined" placeholder="加入时间 (如: 2023年5月)">
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-cancel" onclick="closeXhsEditProfileModal()">取消</button>
+                <button class="modal-btn modal-btn-confirm" onclick="saveXhsProfile()">保存</button>
+            </div>
+        </div>
+    </div>
+   
+    <!-- 发布新帖的浮动按钮 -->
+    <button id="newPostFab" onclick="openNewPostModal()">+</button>
+    <!-- 小红书私信列表页 (修改版：加入板块切换) -->
+<div class="xhs-content-view" id="xhsMessagesView">
+    <!-- 顶部导航 -->
+    <div class="nav-bar xhs-nav-bar" style="border-bottom: none !important;">
+        <!-- 用户头像(左) -->
+        <div id="xhsDmAvatar" class="nav-btn" style="padding: 0; border-radius: 50%; width: 30px; height: 30px; background-size: cover; background-position: center;"></div>
+        <!-- 标题 -->
+        <div class="nav-title" style="font-weight: 800; font-size: 17px;">私信</div>
+        <!-- 右侧：管理删除 + 新建商务合作 + 刷新 -->
+        <div class="nav-right-actions">
+            <button class="nav-btn" id="xhsDmManageBtn" onclick="toggleDmManageMode()" title="管理私信">
+                <i class="ri-delete-bin-line" style="color: #000; font-size: 20px;"></i>
+            </button>
+            <button class="nav-btn" onclick="openXhsBusinessModal()" title="新建商务合作">
+                <i class="ri-briefcase-line" style="color: #000; font-size: 20px;"></i>
+            </button>
+            <button class="nav-btn" onclick="refreshXhsDMs()"> 
+                <i class="ri-refresh-line" style="color: #000; font-size: 20px;"></i>
+            </button>
+        </div>
+    </div>
+    
+    <!-- 【新增】板块切换栏 (放在内容容器内部最上方) -->
+    <div id="xhsDMListContainer" style="padding-bottom: 60px;">
+        <div class="dm-type-tabs">
+            <div class="dm-type-btn active" onclick="switchDMTypeTab('stranger')">陌生人</div>
+            <div class="dm-type-btn" onclick="switchDMTypeTab('friend')">好友</div>
+            <div class="dm-type-btn" onclick="switchDMTypeTab('business')">商务合作</div>
+        </div>
+        
+        <!-- 列表内容将动态渲染在这里 -->
+        <div id="dmRealListContent"></div>
+    </div>
+</div>
+    
+   
+       <div class="xhs-bottom-nav">
+    <!-- 1. 首页 (推特风格：实心屋子) -->
+    <div class="xhs-tab active" onclick="switchXhsTab('home', this)">
+        <i class="ri-home-7-fill"></i>
+    </div>
+    
+    <!-- 2. 搜索 (推特风格：粗线条放大镜) -->
+    <div class="xhs-tab" onclick="switchXhsTab('search', this)">
+        <i class="ri-search-line" style="font-weight: 600;"></i>
+    </div>
+    
+    <!-- 3. 通知 (推特风格：铃铛) -->
+    <div class="xhs-tab" onclick="switchXhsTab('notifications', this)">
+        <i class="ri-notification-2-line"></i>
+    </div>
+    <div class="xhs-tab" onclick="switchXhsTab('messages', this)">
+    <i class="ri-mail-line" style="font-weight: 500;"></i>
+</div>
+    <!-- 4. 我 (推特右下角其实是信封，但因为这里是个人页，用线性人像更符合逻辑且风格统一) -->
+    <div class="xhs-tab" onclick="switchXhsTab('me', this)">
+        <i class="ri-user-line"></i>
+    </div>
+</div>
+
+<!-- 新增：发布新帖的模态框 (修正版) -->
+<div id="newPostModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-title">发布新帖</div>
+        
+        <!-- 1. 文本输入框 -->
+        <textarea class="modal-textarea" id="newPostContentInput" placeholder="有什么新鲜事？" style="min-height: 100px; margin-bottom: 10px;"></textarea>
+        
+        <!-- 2. 图片预览区域 -->
+        <div id="newPostImagePreviewBox" style="display:none; position: relative; width: 100px; height: 100px; margin-bottom: 15px;">
+            <img loading="lazy" decoding="async" id="newPostImagePreview" src="" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px;">
+            <div onclick="clearNewPostImage()" style="position: absolute; top: -8px; right: -8px; width: 20px; height: 20px; background: #ff3b30; color: white; border-radius: 50%; text-align: center; line-height: 18px; cursor: pointer;">×</div>
+        </div>
+
+        <!-- 3. 工具栏（上传按钮） -->
+        <div style="display: flex; gap: 15px; margin-bottom: 15px;">
+            <label style="cursor: pointer; color: #666; font-size: 24px;">
+                <i class="ri-image-add-line"></i>
+                <input type="file" id="newPostImageInput" accept="image/*" style="display: none;" onchange="handleNewPostImage(event)">
+            </label>
+        </div>
+
+        <!-- 4. 底部按钮 -->
+        <div class="modal-buttons">
+            <button class="modal-btn modal-btn-cancel" onclick="closeNewPostModal()">取消</button>
+            <button class="modal-btn modal-btn-confirm" onclick="postXhsMessage()">发布</button>
+        </div>
+    </div>
+</div>
+
+<!-- 新增：小红书世界观设置弹窗 -->
+<div id="xhsSettingsModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-title">小红书设置</div>
+        <!-- ↓↓↓ 在 xhsSettingsModal 中，用这个代码块替换旧的“选择世界观”部分 ↓↓↓ -->
+<div class="form-group">
+    <label class="form-label">推荐世界观</label>
+    <div id="currentRecommendedWorldview" class="form-input" style="line-height: 2.5; cursor: pointer;" onclick="openWorldviewModalFor('recommended')">
+        <!-- 名称将由JS填充 -->
+    </div>
+</div>
+<div class="form-group">
+    <label class="form-label">八卦世界观</label>
+    <div id="currentGossipWorldview" class="form-input" style="line-height: 2.5; cursor: pointer;" onclick="openWorldviewModalFor('gossip')">
+        <!-- 名称将由JS填充 -->
+    </div>
+</div>
+<div class="form-group">
+    <label class="form-label">关注世界观</label>
+    <div id="currentFollowingWorldview" class="form-input" style="line-height: 2.5; cursor: pointer;" onclick="openWorldviewModalFor('following')">
+        <!-- 名称将由JS填充 -->
+    </div>
+</div>
+
+          
+        <div class="modal-buttons" style="margin-top: 15px;">
+    <button class="modal-btn modal-btn-cancel" onclick="closeXhsSettingsModal()">取消</button>
+   <!-- 核心修改：将 onclick 事件改为调用我们新创建的函数 -->
+<button class="modal-btn modal-btn-confirm" onclick="saveXhsWorldviewSettings()">保存</button>
+</div>
+    </div>
+</div>
+
+<!-- 新增：世界观管理弹窗 -->
+<div id="worldviewModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-title" style="display: flex; justify-content: space-between; align-items: center;">
+            <span>选择或创建世界观</span>
+            <button class="nav-btn" style="padding: 4px 8px;" onclick="openWorldviewEditor()">+</button>
+        </div>
+        <div id="worldviewList" class="friend-list" style="max-height: 50vh; overflow-y: auto;">
+            <!-- 世界观列表将动态生成在这里 -->
+        </div>
+        <div class="modal-buttons" style="margin-top: 15px;">
+            <button class="modal-btn modal-btn-confirm" onclick="closeWorldviewModal()">关闭</button>
+        </div>
+    </div>
+</div>
+
+<!-- 新增：世界观编辑器弹窗 -->
+<div id="worldviewEditorModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-title" id="worldviewEditorTitle">新建世界观</div>
+        <input type="text" class="modal-input" id="worldviewNameInput" placeholder="世界观名称 (例如：霍格沃茨魔法学校)">
+        <textarea class="modal-textarea" id="worldviewDescInput" placeholder="详细描述这个世界观的背景、规则、氛围等..." style="min-height: 200px;"></textarea>
+        <div class="modal-buttons">
+            <button class="modal-btn modal-btn-cancel" onclick="closeWorldviewEditor()">取消</button>
+            <button class="modal-btn modal-btn-confirm" onclick="saveWorldview()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- 新增：小红书侧滑菜单 -->
+<div id="xhsSideMenu" class="xhs-side-menu">
+    <!-- 菜单顶部：个人信息 -->
+    <div id="xhsMenuProfile" style="padding: 15px;">
+        <div id="xhsMenuAvatar" style="width: 60px; height: 60px; border-radius: 50%; background-size: cover; background-position: center; margin-bottom: 10px;"></div>
+        <div id="xhsMenuName" style="font-weight: bold; font-size: 18px;"></div>
+        <div id="xhsMenuHandle" style="color: #888; margin-bottom: 10px;"></div>
+        <div style="display: flex; gap: 15px;">
+            <span><strong id="xhsMenuFollowing">0</strong> 正在关注</span>
+            <span><strong id="xhsMenuFollowers">0</strong> 关注者</span>
+        </div>
+    </div>
+
+   <!-- ↓↓↓ 请用这段新代码替换旧的 xhsMenuList ↓↓↓ -->
+
+<div id="xhsMenuList" style="padding-top: 15px; border-top: 1px solid #eee;">
+    <div class="xhs-menu-item" onclick="openXhsCharacterSelect()">角色选择</div>
+    <div class="xhs-menu-item" onclick="openXhsSettingsModal()">世界观选择</div>
+    <div class="xhs-menu-item" onclick="openXhsRules()">小红书规则</div>
+    <div class="xhs-menu-item" style="display: flex; justify-content: space-between; align-items: center;">
+        <span>匿名模式</span>
+        <label class="toggle-switch">
+            <input type="checkbox" id="xhsAnonymousToggle" onchange="toggleXhsAnonymity()">
+            <span class="toggle-slider"></span>
+        </label>
+    </div>
+   <!-- ▼▼▼ 新增：角色自动发帖开关 ▼▼▼ -->
+    <div class="xhs-menu-item" style="display: flex; justify-content: space-between; align-items: center;">
+        <span>角色自动发帖</span>
+        <label class="toggle-switch">
+            <input type="checkbox" id="xhsAutoPostToggle" onchange="toggleXhsAutoPost()">
+            <span class="toggle-slider"></span>
+        </label>
+    </div>
+   <!-- ▼▼▼ 新增：世界事件运转开关 ▼▼▼ -->
+    <div class="xhs-menu-item" style="display: flex; justify-content: space-between; align-items: center;">
+        <span>世界事件运转</span>
+        <label class="toggle-switch">
+            <input type="checkbox" id="xhsWorldEventToggle" onchange="toggleWorldEventEngine()">
+            <span class="toggle-slider"></span>
+        </label>
+    </div>
+   <!-- ▼▼▼ 新增：世界事件自动刷新间隔 ▼▼▼ -->
+    <div class="xhs-menu-item" style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+        <span class="xhs-interval-label" style="font-size: 13px; color: #555;">自动刷新间隔</span>
+        <select id="xhsWorldInterval" onchange="setWorldEventInterval(this.value)" style="flex: 0 0 auto; max-width: 120px; padding: 7px 10px; border-radius: 9px; border: 1px solid #e3e3e3; background: #fff; color: #333; font-size: 12px; outline: none;">
+            <option value="30">30 秒</option>
+            <option value="60">1 分钟</option>
+            <option value="120" selected>2 分钟</option>
+            <option value="300">5 分钟</option>
+            <option value="600">10 分钟</option>
+            <option value="900">15 分钟</option>
+        </select>
+    </div>
+   <!-- ▼▼▼ 世界运转：手动推进 / 重置 ▼▼▼ -->
+    <div class="xhs-menu-item" style="display: flex; gap: 10px; align-items: center; justify-content: space-between;">
+        <span style="font-size: 12px; color: #999; line-height: 1.5;">热点会自己发酵、反转、冷却<br>也可以手动推一步看看</span>
+        <button type="button" id="xhsWorldTickBtn" onclick="worldTickNow()" style="flex: 0 0 auto; padding: 7px 12px; border-radius: 16px; border: 1px solid #ff2442; background: #fff; color: #ff2442; font-size: 12px; font-weight: 600; transition: opacity .15s;">推进一次</button>
+    </div>
+    <div class="xhs-menu-item" onclick="openWorldTopicArchive()">世界事件档案</div>
+    <div class="xhs-menu-item" onclick="resetWorld()" style="color: #999; font-size: 13px;">清空世界热点</div>
+</div>
+
+</div>
+
+
+<!-- ↑↑↑ 替换到此结束 ↑↑↑ -->
+
+<!-- 新增：菜单的背景遮罩 -->
+<div id="xhsMenuOverlay" class="xhs-menu-overlay" onclick="closeXhsSideMenu()"></div>
+
+<!-- 新增：小红书角色选择弹窗 -->
+<div id="xhsCharacterSelectModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-title">选择参与小红书的角色</div>
+        <div id="xhsCharacterSelectList" class="multi-select-list" style="max-height: 50vh;">
+            <!-- 角色列表会动态生成在这里 -->
+        </div>
+        <div class="modal-buttons" style="margin-top: 15px;">
+            <button class="modal-btn modal-btn-cancel" onclick="closeXhsCharacterSelect()">取消</button>
+            <!-- 核心修改：确保 onclick 事件调用的是我们修改后的专属函数 -->
+<button class="modal-btn modal-btn-confirm" onclick="saveXhsCharacterSelect()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- 新增：小红书规则列表弹窗 -->
+<div id="xhsRulesModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-title" style="display: flex; justify-content: space-between; align-items: center;">
+            <span>小红书规则</span>
+            <button class="nav-btn" style="padding: 4px 8px;" onclick="openXhsRuleEditor()">+</button>
+        </div>
+        <div id="xhsRulesList" class="friend-list" style="max-height: 50vh; overflow-y: auto;"></div>
+        <div class="modal-buttons" style="margin-top: 15px;">
+            <button class="modal-btn modal-btn-confirm" onclick="closeXhsRulesModal()">关闭</button>
+        </div>
+    </div>
+</div>
+
+<!-- 新增：小红书规则编辑器弹窗 -->
+<div id="xhsRuleEditorModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-title" id="xhsRuleEditorTitle">新建规则</div>
+        <input type="text" class="modal-input" id="xhsRuleNameInput" placeholder="规则名称">
+        <textarea class="modal-textarea" id="xhsRuleDescInput" placeholder="详细规则内容..." style="min-height: 200px;"></textarea>
+        <div class="modal-buttons">
+            <button class="modal-btn modal-btn-cancel" onclick="closeXhsRuleEditor()">取消</button>
+            <button class="modal-btn modal-btn-confirm" onclick="saveXhsRule()">保存</button>
+        </div>
+    </div>
+</div>
+
+</div>
+
+<div id="xhsDMDetailView" class="page">
+
+<div class="nav-bar" style="display: flex; align-items: center; padding: 0 10px; height: 50px; background: #fff;">
+    <!-- 1. 返回按钮 (保持之前的 Remix Icon) -->
+    <button class="nav-btn" onclick="backToXhsMessages()" style="margin-right: 5px; padding: 5px;">
+        <i class="ri-arrow-left-line" style="font-size: 24px; color: #000;"></i>
+    </button>
+
+    <!-- 2. 头像 -->
+    <div id="dmDetailHeaderAvatar" style="width: 36px; height: 36px; border-radius: 50%; background-color: #eee; margin-right: 10px; background-size: cover; background-position: center; flex-shrink: 0;"></div>
+
+    <!-- 3. 名字与副标题 -->
+    <div style="display: flex; flex-direction: column; justify-content: center; min-width: 0;">
+        <div id="dmDetailTitle" style="font-weight: 600; font-size: 16px; color: #111; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">用户名</div>
+        <div id="dmDetailSubtitle" style="font-size: 11px; color: #8a8a8a; line-height: 1.2; margin-top: 2px;">私信</div>
+    </div>
+
+    <!-- 4. 占位符 -->
+    <div style="flex: 1;"></div>
+</div>
+
+    <!-- 聊天内容区 -->
+    <div class="qq-content" id="xhsDMDetailContent" style="padding-top: 54px; padding-bottom: 60px; background: #fff; overflow-y: auto;">
+        <!-- 聊天气泡将在这里生成 -->
+    </div>
+    
+    <!-- 商务合作快捷回复（仅商务会话显示） -->
+    <div class="dm-quick-bar" id="dmQuickReplies" style="display:none;"></div>
+
+    <!-- 底部输入栏 (图2样式) -->
+    <div class="dm-bottom-bar">
+        <!-- 左侧加号：触发接收消息 -->
+        <div class="dm-btn-plus" onclick="triggerDMReceive()">
+            <i class="ri-add-line"></i>
+        </div>
+        
+        <!-- 中间输入框 -->
+        <input type="text" id="xhsDMInput" class="dm-input" placeholder="发送私信" onkeydown="handleDMInputKey(event)">
+        
+        <!-- 右侧发送箭头：发送用户消息 -->
+        <div class="dm-btn-send" onclick="handleDMSendClick()">
+            <i class="ri-arrow-up-line"></i>
+        </div>
+    </div>
+</div>
+
+<!-- 商务联系 / 合作：新建会话弹窗 -->
+<div id="xhsBusinessModal" class="modal">
+  <div class="modal-content xhs-business-modal-content">
+    <div class="modal-header" style="font-size:16px;font-weight:600;margin-bottom:14px;">新建商务合作</div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;">
+      <label style="font-size:13px;color:#666;">品牌 / 公司名称<input id="bizBrand" type="text" placeholder="例如：某某品牌" style="display:block;width:100%;margin-top:6px;padding:9px 12px;border:1px solid #e5e5e5;border-radius:8px;font-size:14px;box-sizing:border-box;"></label>
+      <label style="font-size:13px;color:#666;">合作类型<select id="bizType" style="display:block;width:100%;margin-top:6px;padding:9px 12px;border:1px solid #e5e5e5;border-radius:8px;font-size:14px;box-sizing:border-box;background:#fff;"><option>品牌推广</option><option>内容植入</option><option>联名合作</option><option>活动出席</option><option>其他合作</option></select></label>
+      <label style="font-size:13px;color:#666;">预算范围<input id="bizBudget" type="text" placeholder="例如：5k-1w" style="display:block;width:100%;margin-top:6px;padding:9px 12px;border:1px solid #e5e5e5;border-radius:8px;font-size:14px;box-sizing:border-box;"></label>
+      <label style="font-size:13px;color:#666;">联系方式<input id="bizContact" type="text" placeholder="微信 / 邮箱 / 电话" style="display:block;width:100%;margin-top:6px;padding:9px 12px;border:1px solid #e5e5e5;border-radius:8px;font-size:14px;box-sizing:border-box;"></label>
+      <label style="font-size:13px;color:#666;">补充说明<textarea id="bizNote" rows="3" placeholder="合作内容、排期、诉求等" style="display:block;width:100%;margin-top:6px;padding:9px 12px;border:1px solid #e5e5e5;border-radius:8px;font-size:14px;box-sizing:border-box;resize:vertical;"></textarea></label>
+    </div>
+    <div class="modal-footer" style="display:flex;gap:10px;margin-top:16px;">
+      <button class="cancel" onclick="closeXhsBusinessModal()" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:8px;background:#fff;font-size:14px;">取消</button>
+      <button class="save" onclick="submitXhsBusinessContact()" style="flex:1;padding:10px;border:0;border-radius:8px;background:#ff2442;color:#fff;font-size:14px;">创建会话</button>
+    </div>
+  </div>
+</div>
+</div>

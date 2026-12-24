@@ -1,0 +1,64 @@
+/* view-stack.css —— Z-index 物理视图栈 + 手势返回（v2.9.67）
+ * 关键：不再用 display:none 隐藏旧页面，而是把栈里的页面保留在 DOM 中按 z-index 叠放；
+ * 返回/右滑时上层页面向右滑出，下层页面一直在下面，不会白屏。 */
+/* 覆盖 index.html 里的 #ephone-critical 与 style.css 的 .screen:not(.active) 隐藏规则 */
+#phone-screen > .screen.vs-layer {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: none !important;
+  z-index: var(--vs-z, 1) !important;
+  transform: translate3d(0, 0, 0);
+  transition: transform .28s cubic-bezier(.25, .72, .28, 1);
+  will-change: transform;
+  box-shadow: -12px 0 28px rgba(0, 0, 0, .12);
+  backface-visibility: hidden;
+}
+#phone-screen > .screen.vs-layer.vs-top {
+  pointer-events: auto !important;
+}
+#phone-screen > .screen.vs-layer.vs-under {
+  box-shadow: -12px 0 28px rgba(0, 0, 0, .12);
+}
+/* 无过渡的瞬时定位（入栈前先放到右侧 / 底层先放到 -30% 预览） */
+#phone-screen > .screen.vs-noanim,
+#character-phone-screen > .char-screen.vs-noanim {
+  transition: none !important;
+}
+/* 手指拖动中：完全跟手，不要 transition */
+#phone-screen > .screen.vs-dragging,
+#character-phone-screen > .char-screen.vs-dragging {
+  transition: none !important;
+}
+/* 首页（栈底）不显示右滑阴影 */
+#phone-screen > .screen.vs-bottom {
+  box-shadow: none !important;
+}
+
+/* 角色手机内部子页面（查手机里的 QQ/相册/备忘录/日记…）同样用物理栈 */
+#character-phone-screen .char-screen.vs-layer {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: none !important;
+  z-index: var(--vs-z, 2) !important;
+  transform: translate3d(0, 0, 0);
+  transition: transform .28s cubic-bezier(.25, .72, .28, 1);
+  will-change: transform;
+  box-shadow: -12px 0 28px rgba(0, 0, 0, .12);
+  backface-visibility: hidden;
+}
+#character-phone-screen .char-screen.vs-layer.vs-top {
+  pointer-events: auto !important;
+}
+/* 物理栈页面内所有 fixed 子元素保持正常 */
+.screen.vs-layer * {
+  -webkit-backface-visibility: hidden;
+}
+
+/* 透明背景的屏幕（如未设置壁纸的 #character-phone-screen）在栈里叠放时不能让下层内容透出来：
+   用 :where() 零优先级兜底，只对「本身没有背景」的层生效，不覆盖各屏自己的背景样式。 */
+:where(#phone-screen > .screen.vs-layer),
+:where(#character-phone-screen .char-screen.vs-layer) {
+  background-color: #f7f5f2;
+}

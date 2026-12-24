@@ -1,42 +1,48 @@
 /* ================================================================== */
-/* cloud-backup.js —— GitHub 云端备份 / 恢复（增强版）                  */
-/* v1.0 · 20261212v291                                                 */
+/* cloud-backup.js —— GitHub 云端备份 / 恢复 / 一键同步（增强版）        */
+/* v2.0 · 20261224（v2.9.67）                                          */
 /*                                                                    */
-/* 为什么要独立文件：                                                   */
-/*   原脚本 script.js 是 2MB 混淆产物，其中的恢复逻辑有两个致命问题：     */
-/*   1) 先把本地所有表 clear()，再逐片下载 —— 网络一断数据就没了；       */
-/*   2) 只认 raw 响应；代理忽略 Accept 头时拿到 contents JSON，           */
-/*      JSON.parse 成功但结构不对，于是一片都没恢复，还提示"成功"。       */
-/* 这里用 cloneNode 摘掉旧按钮监听，换成下面的实现，不动主脚本。          */
+/* 为什么独立文件：原脚本 script.js 是 2MB 混淆产物，其中的备份/恢复     */
+/* 逻辑有几个致命问题：                                                 */
+/*   1) 恢复前先 clear() 本地所有表，网络一断数据就没了；                */
+/*   2) 重新上传已存在的分片时没带 sha（把 contents 响应当成文件内容     */
+/*      解析，sha 被丢掉）→ GitHub 422 "sha wasn't supplied"；          */
+/*   3) 只同步少量 localStorage，桌面端/移动端大量设置对不上。           */
 /*                                                                    */
-/* 增强点：                                                             */
-/*   · 下载全部完成后才在同一个 IndexedDB 事务里写入，失败不动本地数据    */
-/*   · 兼容 raw / contents(base64) / {"data":...} 三种响应               */
-/*   · 统一超时、重试、错误码中文提示                                     */
-/*   · 上传写入 _manifest.json + latest 指针，避免旧分片混入              */
-/*   · 显式进度、连接测试、最后结果状态                                   */
+/* 本版新增：                                                           */
+/*   · 修复 sha 获取（直接读 contents 元数据，不再误解码 base64 内容）；  */
+/*     PUT 遇到 409/422 时自动重取 sha 再试一次                          */
+/*   · localStorage 同步扩大到 ephone- / ovo330_ / ovoii_ / mt_ / xhs_  */
+/*   · 一键同步：比对本地/云端内容指纹，自动决定上传或下载；两边都有      */
+/*     改动时弹窗让用户选择；自动同步只做静默上传，不会打断当前操作       */
+/*   · 接管主脚本的「上传/恢复」按钮与自动备份定时器（capture 拦截）      */
 /* ================================================================== */
 (function () {
   'use strict';
 
-  var V = 8;
-  // 需要一起走 GitHub 的 localStorage 数据（生活地图/美化/小红书/消息分组等）
-  // 这些原本只在本地，不进 Dexie，旧的云备份根本带不走。
+  var V = 9;
+  var LS_BUNDLE_KEY = '__localStorage__';   // 分片里的保留表名，不会写进 IndexedDB
+  var PARTBytes = 8 * 1024 * 1024;          // 每片原始 JSON 上限
+  var TIMEOUT = 45000;                      // 单次请求超时
+  var RETRY = 3;
+  var CONCURRENCY = 3;
+
+  var SYNC_HASH_KEY = 'github-last-push-hash';  // 上次同步成功时本地/云端一致的内容指纹
+  var SYNC_AT_KEY = 'github-last-sync-at';      // 上次同步成功的时间戳
+  var AUTO_KEY = 'ovo330_auto_sync';            // 自动同步开关（主脚本的 github-auto-backup 会被压成 false，避免它跑旧上传器）
+
   var LS_KEYS = [
     'ephone-life-map-v1', 'ephone-builtin-theme', 'xhs_state_v1',
     'ovoii_chat_group_mode', 'ovoii_chat_group_collapsed', 'ovoii_chat_stories',
     'ovo330_qq_profile_v1', 'ovo330_qq_community_v1'
   ];
-  var LS_BUNDLE_KEY = '__localStorage__';   // 分片里的保留表名，不会写进 IndexedDB
-  var PARTBytes = 8 * 1024 * 1024;      // 每片原始 JSON 上限
-  var TIMEOUT = 45000;                 // 单次请求超时
-  var RETRY = 3;
-  var CONCURRENCY = 3;
+  var LS_PREFIXES = ['ephone-', 'ovo330_', 'ovoii_', 'mt_', 'xhs_'];
 
   var modal = null;
   var statusEl = null;
   var busy = false;
   var background = false;   // 后台模式：隐藏弹窗后在右下角浮动显示进度
+  var quietMode = false;    // 自动同步：不弹窗也不显示浮动条
   var mini = null;          // 浮动进度条
   var lastProgress = { text: '', pct: 0 };
 
@@ -49,7 +55,8 @@
       repo: (localStorage.getItem('github-repo') || '').trim(),
       token: (localStorage.getItem('github-token') || '').trim(),
       proxyOn: localStorage.getItem('github-proxy-enabled') === 'true',
-      proxy: (localStorage.getItem('github-proxy-url') || '').trim()
+      proxy: (localStorage.getItem('github-proxy-url') || '').trim(),
+      auto: localStorage.getItem(AUTO_KEY) === 'true'
     };
   }
 
@@ -97,11 +104,13 @@
       403: '没有权限（Token 需 repo 权限；或触发限流）',
       404: '仓库/路径不存在，或 Token 无权访问该私有仓库',
       409: '冲突：文件 SHA 已变化，请重试',
-      422: '内容不合法或文件过大',
+      422: '请求被拒绝（文件已存在但缺少 SHA，或内容/体积超限）',
       429: 'GitHub 限流，请稍后再试'
     };
     return map[res.status] || ('HTTP ' + res.status + ' ' + (res.statusText || ''));
   }
+
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
   /* ---------------- 带超时 / 重试的请求 ---------------- */
 
@@ -125,11 +134,16 @@
         clearTimeout(timer);
         if (res.ok) return res;
         var msg = explainHttp(res);
+        var err = new Error(msg + '（HTTP ' + res.status + '）');
+        err.status = res.status;
         // 这些状态码重试没有意义
-        if ([400, 401, 403, 404, 422].indexOf(res.status) >= 0) throw new Error(msg);
-        lastErr = new Error(msg);
+        if ([400, 401, 403, 404, 409, 422].indexOf(res.status) >= 0) throw err;
+        lastErr = err;
       } catch (e) {
         clearTimeout(timer);
+        if (e && e.status) {
+          if ([400, 401, 403, 404, 409, 422].indexOf(e.status) >= 0) throw e;
+        }
         if (e && e.name === 'AbortError') lastErr = new Error('请求超时（' + Math.round(TIMEOUT / 1000) + 's），可能是网络慢或代理不稳定');
         else if (e && e.name === 'TypeError') lastErr = new Error('网络/CORS 失败：请检查代理地址是否支持跨域');
         else lastErr = e;
@@ -141,8 +155,6 @@
     }
     throw lastErr || new Error('请求失败');
   }
-
-  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
   /* ---------------- 响应解析：兼容 raw / contents / data ---------------- */
 
@@ -189,23 +201,41 @@
     return data;
   }
 
-  async function putFile(c, path, obj) {
-    var content = utf8ToBase64(JSON.stringify(obj));
-    // 先取 sha（新文件 404 属正常）
-    var sha = null;
+  /* 只取文件元数据里的 sha（关键修复：不能走 readJson/readText，否则会把
+     base64 内容解码成文件正文，顶层 sha 字段就丢了 → PUT 时报
+     "sha wasn't supplied"）。 */
+  async function getMetaSha(c, path) {
     try {
       var res = await ghFetch(c, path, { cacheBust: true });
-      if (res.ok) {
-        var meta = await readJson(res);
-        if (meta && meta.sha) sha = meta.sha;
+      var text = await res.text();
+      var obj = null;
+      try { obj = JSON.parse(text); } catch (e) { obj = null; }
+      if (obj && typeof obj.sha === 'string' && obj.sha) return obj.sha;
+      if (obj && obj.data && typeof obj.data.sha === 'string') return obj.data.sha;
+    } catch (e) { /* 新文件 404 属正常 */ }
+    return null;
+  }
+
+  async function putFile(c, path, obj) {
+    var content = utf8ToBase64(JSON.stringify(obj));
+    var message = 'EPhone backup ' + new Date().toISOString().slice(0, 19).replace('T', ' ') + ' - ' + path.split('/').pop();
+    var sha = await getMetaSha(c, path);
+    async function attempt(shaVal) {
+      var body = { message: message, content: content };
+      if (shaVal) body.sha = shaVal;
+      return ghFetch(c, path, { method: 'PUT', body: body });
+    }
+    try {
+      await attempt(sha);
+    } catch (e) {
+      var st = e && e.status;
+      if (st === 409 || st === 422) {
+        // 可能恰好被别人/另一台设备创建了：重新取一次 sha 再试
+        var sha2 = await getMetaSha(c, path);
+        if (sha2 && sha2 !== sha) { await attempt(sha2); return; }
       }
-    } catch (e) { /* 新文件 */ }
-    var body = {
-      message: 'EPhone backup ' + new Date().toISOString().slice(0, 10) + ' - ' + path.split('/').pop(),
-      content: content
-    };
-    if (sha) body.sha = sha;
-    await ghFetch(c, path, { method: 'PUT', body: body });
+      throw e;
+    }
   }
 
   /* ---------------- IndexedDB（原生 API，不依赖 Dexie 作用域） ---------------- */
@@ -220,29 +250,37 @@
 
   function readTable(db, name) {
     return new Promise(function (resolve, reject) {
-      var req = db.transaction(name, 'readonly').objectStore(name).getAll();
+      var tx = db.transaction(name, 'readonly');
+      var req = tx.objectStore(name).getAll();
       req.onsuccess = function () { resolve(req.result || []); };
       req.onerror = function () { reject(req.error); };
     });
   }
 
   /* ---------------- localStorage 快照（随 Dexie 一起走 GitHub） ---------------- */
+
+  function shouldSyncKey(key) {
+    if (!key) return false;
+    if (key.indexOf('github-') === 0) return false;          // 设备本地配置与 Token 不跨设备
+    if (LS_KEYS.indexOf(key) >= 0) return true;
+    for (var i = 0; i < LS_PREFIXES.length; i++) {
+      if (key.indexOf(LS_PREFIXES[i]) === 0) return true;
+    }
+    return false;
+  }
+
   function snapshotLocalStorage() {
     var rows = [];
-    LS_KEYS.forEach(function (k) {
-      var v = localStorage.getItem(k);
-      if (v != null) rows.push({ k: k, v: v });
-    });
-    // 补充所有 ephone-* 前缀的自定义数据，避免新增功能漏备份
+    var seen = {};
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var key = localStorage.key(i);
-        if (!key || key.indexOf('ephone-') !== 0) continue;
-        if (rows.some(function (r) { return r.k === key; })) continue;
+        if (!shouldSyncKey(key) || seen[key]) continue;
         var val = localStorage.getItem(key);
-        if (val != null) rows.push({ k: key, v: val });
+        if (val != null) { rows.push({ k: key, v: val }); seen[key] = true; }
       }
     } catch (e) { /* ignore */ }
+    rows.sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
     return rows;
   }
 
@@ -250,6 +288,7 @@
     var n = 0;
     (rows || []).forEach(function (r) {
       if (!r || !r.k || r.v == null) return;
+      if (r.k.indexOf('github-') === 0) return;             // 不允许备份覆盖本机 GitHub 配置
       try { localStorage.setItem(r.k, r.v); n++; } catch (e) { /* 配额满则跳过 */ }
     });
     return n;
@@ -276,6 +315,69 @@
     });
   }
 
+  /* ---------------- 内容指纹（用于判断本地/云端是否一致） ---------------- */
+
+  function fnv(h, s) {
+    s = String(s);
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  function rowSample(s) {
+    s = String(s);
+    if (s.length <= 160) return s;
+    return s.length + '|' + s.slice(0, 80) + '|' + s.slice(-80);
+  }
+
+  /* 与上传共用同一套遍历，顺便产出一致的指纹 */
+  async function collectSnapshot() {
+    var db = await openDB();
+    var names = Array.prototype.slice.call(db.objectStoreNames);
+    var parts = [];
+    var current = {}, size = 0, n = 1;
+    var totalRows = 0;
+    var h = 2166136261;
+    for (var i = 0; i < names.length; i++) {
+      var table = names[i];
+      var rows = await readTable(db, table);
+      if (!rows.length) continue;
+      totalRows += rows.length;
+      h = fnv(h, table + ':' + rows.length);
+      for (var ri = 0; ri < rows.length; ri++) {
+        var rowStr = JSON.stringify(rows[ri]) || '';
+        var rowSize = rowStr.length + table.length + 4;
+        if (size + rowSize > PARTBytes && Object.keys(current).length) {
+          parts.push({ n: n, data: current });
+          current = {}; size = 0; n++;
+        }
+        if (!current[table]) current[table] = [];
+        current[table].push(rows[ri]);
+        size += rowSize;
+        h = fnv(h, table + '|' + rowSample(rowStr));
+      }
+    }
+    // 把 localStorage 快照作为一个「虚拟表」塞进分片，随 Dexie 一起上传
+    var lsRows = snapshotLocalStorage();
+    if (lsRows.length) {
+      var lsSize = 0;
+      lsRows.forEach(function (r) { lsSize += r.k.length + r.v.length + 10; });
+      if (size + lsSize > PARTBytes && Object.keys(current).length) {
+        parts.push({ n: n, data: current });
+        current = {}; size = 0; n++;
+      }
+      current[LS_BUNDLE_KEY] = lsRows;
+      size += lsSize;
+      h = fnv(h, 'ls:' + lsRows.length);
+      lsRows.forEach(function (r) { h = fnv(h, r.k + '=' + rowSample(r.v)); });
+    }
+    if (Object.keys(current).length) parts.push({ n: n, data: current });
+    var hash = ('0000000' + (h >>> 0).toString(16)).slice(-8);
+    return { parts: parts, totalRows: totalRows, tables: names.length, lsRows: lsRows.length, hash: hash };
+  }
+
   /* ---------------- 进度 UI ---------------- */
 
   function ensureModal() {
@@ -291,11 +393,20 @@
       '@keyframes ghspin{to{transform:rotate(360deg)}}',
       '#gh-cloud-bar{height:4px;background:#eef0f3;border-radius:4px;overflow:hidden;margin-top:12px;}',
       '#gh-cloud-bar>i{display:block;height:100%;width:10%;background:#8f6472;transition:width .25s;}',
-      '#gh-cloud-actions{padding:12px 20px 18px;display:flex;justify-content:flex-end;gap:8px;}',
+      '#gh-cloud-actions{padding:12px 20px 18px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;}',
       '#gh-cloud-actions button{border:0;border-radius:9px;padding:9px 16px;font-size:13px;cursor:pointer;background:#8f6472;color:#fff;}',
       '#gh-cloud-actions button.ghost{background:#f1f2f5;color:#4b5563;}',
       '#github-cloud-status{font-size:12px;line-height:1.6;color:#7c8089;margin-top:8px;}',
       '#github-cloud-status b{color:#4b5563;}',
+      /* 冲突选择弹层 */
+      '#gh-sync-choice{position:fixed;inset:0;background:rgba(24,26,32,.5);z-index:2147483100;display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;}',
+      '#gh-sync-choice .gsc-card{background:#fff;border-radius:16px;width:min(400px,100%);padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.25);}',
+      '#gh-sync-choice h4{margin:0 0 8px;font-size:15px;color:#2b2f36;}',
+      '#gh-sync-choice p{margin:0 0 14px;font-size:13px;color:#5b6470;line-height:1.7;}',
+      '#gh-sync-choice .gsc-btns{display:flex;flex-direction:column;gap:8px;}',
+      '#gh-sync-choice button{border:0;border-radius:10px;padding:11px 12px;font-size:13px;cursor:pointer;text-align:left;background:#f3f4f7;color:#2b2f36;}',
+      '#gh-sync-choice button.primary{background:#8f6472;color:#fff;}',
+      '#gh-sync-choice button small{display:block;font-size:11px;opacity:.7;margin-top:2px;}',
       /* 后台浮动进度条 */
       '#gh-cloud-mini{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:2147482900;' +
       'background:#2b2f36;color:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.28);' +
@@ -369,6 +480,7 @@
 
   /* 任务结束：后台模式下浮动条显示完成态，几秒后自动收起 */
   function finishMini(text, ok) {
+    if (quietMode) return;
     if (!background || !mini) return;
     updateMini(text, ok ? 100 : 0, true);
     mini.style.display = 'block';
@@ -379,6 +491,7 @@
   }
 
   function showModal(title, html) {
+    if (quietMode) return;
     ensureModal();
     background = false;
     if (mini) mini.style.display = 'none';
@@ -396,13 +509,13 @@
   }
 
   function setProgress(text, pct) {
+    if (quietMode) { lastProgress = { text: String(text || ''), pct: typeof pct === 'number' ? pct : lastProgress.pct }; return; }
     ensureModal(); // 配置缺失等早期错误也要有可见结果，不能静默失败
     lastProgress = { text: String(text || ''), pct: typeof pct === 'number' ? pct : lastProgress.pct };
     if (background) { updateMini(lastProgress.text, lastProgress.pct, false); return; }
     modal.style.display = 'flex';
     var body = document.getElementById('gh-cloud-body');
     if (!body) return;
-    var spinner = body.querySelector('.gh-spinner');
     var msg = body.querySelector('.gh-msg');
     if (!msg) {
       body.innerHTML = '<div class="gh-spinner"></div><div class="gh-msg"></div><div id="gh-cloud-bar"><i></i></div>';
@@ -415,122 +528,98 @@
 
   function setStatus(text, ok) {
     // 设置面板可能被主脚本重新渲染，这里每次按 id 重新取，避免写到已脱离 DOM 的旧节点
-    var el = document.getElementById('github-cloud-status') || statusEl;
+    var el = document.getElementById('github-cloud-status');
+    if (!el) { buildStatus(); el = document.getElementById('github-cloud-status'); }
     if (!el) return;
     statusEl = el;
-    el.innerHTML = '<b>' + (ok ? '✅' : '⚠️') + '</b> ' + text;
+    el.innerHTML = '<b>' + (ok ? '✅' : '⚠️') + '</b> ' + String(text || '');
     el.style.color = ok ? '#4b8b62' : '#b4614b';
   }
 
   function notify(msg) {
+    if (quietMode) return;
     if (typeof window.showToast === 'function') window.showToast(msg);
     else console.log('[cloud-backup]', msg);
   }
 
-  /* ---------------- 上传 ---------------- */
+  /* ---------------- 同步元信息 ---------------- */
 
-  async function upload() {
-    if (busy) return;
-    busy = true;
-    var c = cfg();
+  function getSyncHash() {
+    try { return localStorage.getItem(SYNC_HASH_KEY) || ''; } catch (e) { return ''; }
+  }
+  function getLastSyncAt() {
+    try { return parseInt(localStorage.getItem(SYNC_AT_KEY) || '0', 10) || 0; } catch (e) { return 0; }
+  }
+  function setSyncMeta(hash, ts) {
     try {
-      checkConfig(c);
-      showModal('☁️ 上传备份', '<div class="gh-spinner"></div><div class="gh-msg">正在读取本地数据…</div><div id="gh-cloud-bar"><i></i></div>');
-      var db = await openDB();
-      var names = Array.prototype.slice.call(db.objectStoreNames);
-      var parts = [];
-      var current = {}, size = 0, n = 1;
-      var totalRows = 0;
-      for (var i = 0; i < names.length; i++) {
-        var table = names[i];
-        var rows = await readTable(db, table);
-        if (!rows.length) continue;
-        totalRows += rows.length;
-        for (var ri = 0; ri < rows.length; ri++) {
-          var rowSize = JSON.stringify(rows[ri]).length + table.length + 4;
-          if (size + rowSize > PARTBytes && Object.keys(current).length) {
-            parts.push({ n: n, data: current });
-            current = {}; size = 0; n++;
-          }
-          if (!current[table]) current[table] = [];
-          current[table].push(rows[ri]);
-          size += rowSize;
-        }
-      }
-      // 把 localStorage 快照作为一个「虚拟表」塞进分片，随 Dexie 一起上传
-      var lsRows = snapshotLocalStorage();
-      if (lsRows.length) {
-        var lsSize = JSON.stringify(lsRows).length;
-        if (size + lsSize > PARTBytes && Object.keys(current).length) {
-          parts.push({ n: n, data: current });
-          current = {}; size = 0; n++;
-        }
-        current[LS_BUNDLE_KEY] = lsRows;
-        size += lsSize;
-      }
-      if (Object.keys(current).length) parts.push({ n: n, data: current });
-      if (!parts.length) throw new Error('本地没有可备份的数据');
-
-      var date = new Date().toISOString().slice(0, 10);
-      var prefix = 'backups/' + date + '/' + (localStorage.getItem('github-filename') || 'ephone_backup').replace(/\.json$/i, '');
-      setProgress('共 ' + totalRows + ' 条记录 / ' + parts.length + ' 个分片，开始上传…', 5);
-
-      var queue = [], running = 0, errors = [];
-      function pump() {
-        return new Promise(function (resolve) {
-          function next() {
-            while (running < CONCURRENCY && queue.length && !errors.length) {
-              var task = queue.shift();
-              running++;
-              task().then(function () { running--; setProgress('已上传 ' + done + '/' + parts.length + ' 片', 5 + Math.round(done / parts.length * 88)); next(); })
-                .catch(function (e) { running--; errors.push(e.message); next(); });
-            }
-            if (!running && (!queue.length || errors.length)) resolve();
-          }
-          next();
-        });
-      }
-      var done = 0;
-      parts.forEach(function (p) {
-        queue.push(function () {
-          return putFile(c, prefix + '_part' + p.n + '.json', {
-            version: V, type: 'slice', timestamp: Date.now(), part: p.n, total: parts.length, data: p.data
-          }).then(function () { done++; });
-        });
-      });
-      await pump();
-      if (errors.length) throw new Error('上传中断：' + errors[0]);
-
-      // 清单 + 最新指针（先写清单，最后写指针，避免指向半套备份）
-      var manifest = {
-        version: V, date: date, parts: parts.length, rows: totalRows,
-        tables: names.length, localStorageKeys: lsRows.length,
-        createdAt: Date.now(), prefix: prefix
-      };
-      setProgress('写入备份清单…', 96);
-      await putFile(c, prefix + '_manifest.json', manifest);
-      await putFile(c, 'cloud-backup-latest.json', {
-        version: V, date: date, parts: parts.length, rows: totalRows,
-        localStorageKeys: lsRows.length, prefix: prefix, updatedAt: Date.now()
-      });
-      setProgress('备份完成：' + totalRows + ' 条记录，' + parts.length + ' 个分片', 100);
-      setStatus('最近上传：' + date + '（' + totalRows + ' 条 / ' + parts.length + ' 片）', true);
-      notify('云端备份完成');
-      finishMini('上传完成 · ' + totalRows + ' 条记录', true);
-    } catch (e) {
-      console.error('[cloud-backup] upload failed', e);
-      setProgress('❌ ' + (e && e.message ? e.message : String(e)));
-      setStatus('上传失败：' + (e && e.message ? e.message : String(e)), false);
-      notify('备份失败：' + (e && e.message ? e.message : String(e)));
-      finishMini('上传失败', false);
-    } finally {
-      busy = false;
-      var bbg = document.getElementById('gh-cloud-bg');
-      if (bbg) bbg.style.display = 'none';
-    }
+      if (hash) localStorage.setItem(SYNC_HASH_KEY, hash);
+      localStorage.setItem(SYNC_AT_KEY, String(ts || Date.now()));
+    } catch (e) {}
   }
 
-  /* ---------------- 下载 / 恢复 ---------------- */
+  /* ---------------- 上传（内部实现，调用方负责 busy 状态） ---------------- */
+
+  async function doUpload(c, snap, silent) {
+    if (!snap) snap = await collectSnapshot();
+    if (!snap.parts.length) throw new Error('本地没有可备份的数据');
+    background = !!silent;
+    if (!silent) showModal('☁️ 上传备份', '<div class="gh-spinner"></div><div class="gh-msg">正在读取本地数据…</div><div id="gh-cloud-bar"><i></i></div>');
+    setProgress('共 ' + snap.totalRows + ' 条记录 / ' + snap.parts.length + ' 个分片，开始上传…', 5);
+
+    var date = new Date().toISOString().slice(0, 10);
+    var prefix = 'backups/' + date + '/' + (localStorage.getItem('github-filename') || 'ephone_backup').replace(/\.json$/i, '');
+    var parts = snap.parts;
+    var queue = [], running = 0, errors = [];
+    var done = 0;
+    function pump() {
+      return new Promise(function (resolve) {
+        function next() {
+          while (running < CONCURRENCY && queue.length && !errors.length) {
+            var task = queue.shift();
+            running++;
+            task().then(function () {
+              running--; done++;
+              setProgress('已上传 ' + done + '/' + parts.length + ' 片', 5 + Math.round(done / parts.length * 88));
+              next();
+            }).catch(function (e) { running--; errors.push(e.message); next(); });
+          }
+          if (!running && (!queue.length || errors.length)) resolve();
+        }
+        next();
+      });
+    }
+    parts.forEach(function (p) {
+      queue.push(function () {
+        return putFile(c, prefix + '_part' + p.n + '.json', {
+          version: V, type: 'slice', timestamp: Date.now(), part: p.n, total: parts.length, data: p.data
+        });
+      });
+    });
+    await pump();
+    if (errors.length) throw new Error('上传中断：' + errors[0]);
+
+    // 清单 + 最新指针（先写清单，最后写指针，避免指向半套备份）
+    var manifest = {
+      version: V, date: date, parts: parts.length, rows: snap.totalRows,
+      tables: snap.tables, localStorageKeys: snap.lsRows,
+      createdAt: Date.now(), prefix: prefix, bundleHash: snap.hash
+    };
+    setProgress('写入备份清单…', 96);
+    await putFile(c, prefix + '_manifest.json', manifest);
+    await putFile(c, 'cloud-backup-latest.json', {
+      version: V, date: date, parts: parts.length, rows: snap.totalRows,
+      localStorageKeys: snap.lsRows, prefix: prefix, updatedAt: Date.now(),
+      bundleHash: snap.hash, device: String(navigator.userAgent || '').slice(0, 80)
+    });
+    setSyncMeta(snap.hash, Date.now());
+    setProgress('备份完成：' + snap.totalRows + ' 条记录，' + parts.length + ' 个分片', 100);
+    setStatus('最近上传：' + date + '（' + snap.totalRows + ' 条 / ' + parts.length + ' 片）', true);
+    notify('云端备份完成');
+    finishMini('上传完成 · ' + snap.totalRows + ' 条记录', true);
+    return snap;
+  }
+
+  /* ---------------- 下载 / 恢复（内部实现） ---------------- */
 
   async function discover(c) {
     // 1) 先读 latest 指针
@@ -567,67 +656,136 @@
     };
   }
 
-  async function download() {
+  async function doDownload(c, silent) {
+    background = !!silent;
+    if (!silent) showModal('📥 恢复备份', '<div class="gh-spinner"></div><div class="gh-msg">正在查找云端备份…</div><div id="gh-cloud-bar"><i></i></div>');
+    else setProgress('正在查找云端备份…', 5);
+    var info = await discover(c);
+    var paths = info.partPaths;
+    if (!paths && info.prefix) {
+      paths = [];
+      for (var i = 1; i <= info.parts; i++) paths.push(info.prefix + '_part' + i + '.json');
+    }
+    setProgress('找到 ' + info.parts + ' 个分片，正在下载并校验…', 8);
+
+    var payload = {};
+    var lsSnapshot = [];
+    var rows = 0;
+    for (var j = 0; j < paths.length; j++) {
+      var part = await readFile(c, paths[j]);
+      var data = part && part.data ? part.data : part;
+      if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        throw new Error('第 ' + (j + 1) + ' 片格式无法识别，恢复已中止（本地数据未改动）');
+      }
+      Object.keys(data).forEach(function (table) {
+        if (!Array.isArray(data[table])) return;
+        if (table === LS_BUNDLE_KEY) { lsSnapshot = lsSnapshot.concat(data[table]); return; }
+        if (!payload[table]) payload[table] = [];
+        payload[table] = payload[table].concat(data[table]);
+        rows += data[table].length;
+      });
+      setProgress('已下载并校验 ' + (j + 1) + '/' + paths.length + ' 片', 8 + Math.round((j + 1) / paths.length * 78));
+    }
+    if (!Object.keys(payload).length && !lsSnapshot.length) throw new Error('备份里没有可恢复的数据表');
+
+    setProgress('校验通过，共 ' + rows + ' 条记录，写入本地…', 90);
+    var db = await openDB();
+    // 只在事务内清空备份涉及的表，然后写入；任何一步失败整体回滚
+    var written = await new Promise(function (resolve, reject) {
+      var names = Object.keys(payload).filter(function (n) { return db.objectStoreNames.contains(n); });
+      if (!names.length) { resolve(0); return; }
+      var tx = db.transaction(names, 'readwrite');
+      names.forEach(function (n) {
+        var os = tx.objectStore(n);
+        os.clear();
+        payload[n].forEach(function (row) { try { os.put(row); } catch (e) { /* 跳过脏数据 */ } });
+      });
+      tx.oncomplete = function () {
+        var cnt = 0;
+        names.forEach(function (n) { cnt += payload[n].length; });
+        resolve(cnt);
+      };
+      tx.onerror = function () { reject(tx.error || new Error('写入失败')); };
+      tx.onabort = function () { reject(tx.error || new Error('写入被中止')); };
+    });
+    var lsRestored = restoreLocalStorage(lsSnapshot);
+    // 恢复后本地内容 = 云端内容，记下指纹与时间，避免下次同步又互相覆盖
+    setSyncMeta(info.bundleHash || '', Date.now());
+    setProgress('✅ 恢复完成：' + written + ' 条记录 + ' + lsRestored + ' 项本地设置已写入', 100);
+    setStatus('最近恢复：' + (info.date || '云端') + '（' + written + ' 条 / ' + lsRestored + ' 项设置）', true);
+    notify('云端数据已恢复，正在刷新页面…');
+    finishMini('恢复完成 · ' + written + ' 条记录', true);
+    return { written: written, lsRestored: lsRestored };
+  }
+
+  /* ---------------- 冲突选择弹层 ---------------- */
+
+  function askConflict(remote) {
+    return new Promise(function (resolve) {
+      var old = document.getElementById('gh-sync-choice');
+      if (old) old.remove();
+      var box = document.createElement('div');
+      box.id = 'gh-sync-choice';
+      var remoteTime = remote && remote.updatedAt ? new Date(remote.updatedAt).toLocaleString() : '未知时间';
+      box.innerHTML =
+        '<div class="gsc-card">' +
+        '<h4>本地与云端都有新改动</h4>' +
+        '<p>云端备份时间：' + remoteTime + '<br>请选择要保留的一方（另一方会被覆盖）：</p>' +
+        '<div class="gsc-btns">' +
+        '<button class="primary" data-act="upload">用本机数据覆盖云端<small>当前设备 → 云端（其他设备下次同步会拿到这份）</small></button>' +
+        '<button data-act="download">用云端数据覆盖本机<small>云端 → 当前设备（页面会自动刷新）</small></button>' +
+        '<button data-act="cancel">先不处理</button>' +
+        '</div></div>';
+      document.body.appendChild(box);
+      box.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('button[data-act]') : null;
+        if (!btn) { if (e.target === box) { box.remove(); resolve(null); } return; }
+        var act = btn.getAttribute('data-act');
+        box.remove();
+        resolve(act === 'cancel' ? null : act);
+      });
+    });
+  }
+
+  /* ---------------- 对外：上传 / 恢复 / 一键同步 ---------------- */
+
+  async function upload() {
     if (busy) return;
     busy = true;
+    quietMode = false;
     var c = cfg();
     try {
       checkConfig(c);
+      ensureModal();
+      showModal('☁️ 上传备份', '<div class="gh-spinner"></div><div class="gh-msg">正在读取本地数据…</div><div id="gh-cloud-bar"><i></i></div>');
+      setProgress('正在读取本地数据…', 4);
+      var snap = await collectSnapshot();
+      await doUpload(c, snap, false);
+    } catch (e) {
+      console.error('[cloud-backup] upload failed', e);
+      setProgress('❌ ' + (e && e.message ? e.message : String(e)));
+      setStatus('上传失败：' + (e && e.message ? e.message : String(e)), false);
+      notify('备份失败：' + (e && e.message ? e.message : String(e)));
+      finishMini('上传失败', false);
+    } finally {
+      busy = false;
+      background = false;
+      var bbg = document.getElementById('gh-cloud-bg');
+      if (bbg) bbg.style.display = 'none';
+    }
+  }
+
+  async function download() {
+    if (busy) return;
+    busy = true;
+    quietMode = false;
+    var c = cfg();
+    try {
+      checkConfig(c);
+      ensureModal();
       showModal('📥 恢复备份', '<div class="gh-spinner"></div><div class="gh-msg">正在查找云端备份…</div><div id="gh-cloud-bar"><i></i></div>');
-      var info = await discover(c);
-      var paths = info.partPaths;
-      if (!paths && info.prefix) {
-        paths = [];
-        for (var i = 1; i <= info.parts; i++) paths.push(info.prefix + '_part' + i + '.json');
-      }
-      setProgress('找到 ' + info.parts + ' 个分片，正在下载并校验…', 8);
-
-      var payload = {};
-      var lsSnapshot = [];
-      var rows = 0;
-      for (var j = 0; j < paths.length; j++) {
-        var part = await readFile(c, paths[j]);
-        var data = part && part.data ? part.data : part;
-        if (!data || typeof data !== 'object' || Array.isArray(data)) {
-          throw new Error('第 ' + (j + 1) + ' 片格式无法识别，恢复已中止（本地数据未改动）');
-        }
-        Object.keys(data).forEach(function (table) {
-          if (!Array.isArray(data[table])) return;
-          if (table === LS_BUNDLE_KEY) { lsSnapshot = lsSnapshot.concat(data[table]); return; }
-          if (!payload[table]) payload[table] = [];
-          payload[table] = payload[table].concat(data[table]);
-          rows += data[table].length;
-        });
-        setProgress('已下载并校验 ' + (j + 1) + '/' + paths.length + ' 片', 8 + Math.round((j + 1) / paths.length * 78));
-      }
-      if (!Object.keys(payload).length && !lsSnapshot.length) throw new Error('备份里没有可恢复的数据表');
-
-      setProgress('校验通过，共 ' + rows + ' 条记录，写入本地…', 90);
-      var db = await openDB();
-      // 只在事务内清空备份涉及的表，然后写入；任何一步失败整体回滚
-      var written = await new Promise(function (resolve, reject) {
-        var names = Object.keys(payload).filter(function (n) { return db.objectStoreNames.contains(n); });
-        if (!names.length) { resolve(0); return; }
-        var tx = db.transaction(names, 'readwrite');
-        names.forEach(function (n) {
-          var os = tx.objectStore(n);
-          os.clear();
-          payload[n].forEach(function (row) { try { os.put(row); } catch (e) { /* 跳过脏数据 */ } });
-        });
-        tx.oncomplete = function () {
-          var cnt = 0;
-          names.forEach(function (n) { cnt += payload[n].length; });
-          resolve(cnt);
-        };
-        tx.onerror = function () { reject(tx.error || new Error('写入失败')); };
-        tx.onabort = function () { reject(tx.error || new Error('写入被中止')); };
-      });
-      var lsRestored = restoreLocalStorage(lsSnapshot);
-      setProgress('✅ 恢复完成：' + written + ' 条记录 + ' + lsRestored + ' 项本地设置已写入', 100);
-      setStatus('最近恢复：' + (info.date || '云端') + '（' + written + ' 条 / ' + lsRestored + ' 项设置）', true);
-      notify('云端数据已恢复，正在刷新页面…');
-      finishMini('恢复完成 · ' + written + ' 条记录', true);
-      setTimeout(function () { window.location.reload(); }, background ? 3000 : 1200);
+      await doDownload(c, false);
+      setTimeout(function () { window.location.reload(); }, 1200);
     } catch (e) {
       console.error('[cloud-backup] restore failed', e);
       // 关键：失败时本地数据保持原样
@@ -637,6 +795,103 @@
       finishMini('恢复失败', false);
     } finally {
       busy = false;
+      background = false;
+      var bbg = document.getElementById('gh-cloud-bg');
+      if (bbg) bbg.style.display = 'none';
+    }
+  }
+
+  /* 一键同步：静默模式（自动同步）时只自动上传；下载/冲突提示留给手动点击 */
+  async function sync(silent) {
+    if (busy) return { action: 'busy' };
+    busy = true;
+    quietMode = !!silent;
+    var c = cfg();
+    var result = { action: 'none' };
+    try {
+      checkConfig(c);
+      ensureModal();
+      if (!silent) showModal('🔄 一键同步', '<div class="gh-spinner"></div><div class="gh-msg">正在比对本地与云端…</div><div id="gh-cloud-bar"><i></i></div>');
+      else background = true;
+
+      var remote = null;
+      try { remote = await readFile(c, 'cloud-backup-latest.json'); } catch (e) { remote = null; }
+      var snap = await collectSnapshot();
+      var localHash = getSyncHash();
+      var lastSync = getLastSyncAt();
+      var remoteHash = (remote && remote.bundleHash) || '';
+
+      if (remote && remoteHash && remoteHash === snap.hash) {
+        setSyncMeta(snap.hash, Date.now());
+        setStatus('已是最新（本地与云端一致）', true);
+        if (!silent) setProgress('✅ 已是最新：本地与云端一致，无需上传下载', 100);
+        finishMini('已是最新', true);
+        result.action = 'none';
+        return result;
+      }
+
+      var action = '';
+      if (!remote) {
+        action = 'upload';                                   // 云端还没有备份
+      } else if (!localHash) {
+        // 本机从未同步过（新设备/新浏览器）：云端有备份就拉下来
+        action = remoteHash && remoteHash !== snap.hash ? 'download' : 'upload';
+      } else {
+        var localDirty = snap.hash !== localHash;
+        var remoteChanged = !!remoteHash && remoteHash !== localHash;
+        if (localDirty && remoteChanged) action = 'conflict';
+        else if (localDirty) action = 'upload';
+        else if (remoteChanged) action = 'download';
+        else action = 'upload';
+      }
+
+      if (action === 'conflict') {
+        if (silent) {
+          setStatus('本地与云端都有新改动，请打开「API 设置 → GitHub 云备份」点「一键同步」选择保留哪一方', false);
+          result.action = 'conflict';
+          return result;
+        }
+        var pick = await askConflict(remote);
+        if (!pick) {
+          setProgress('已取消同步（本地与云端均未改动）', 100);
+          result.action = 'cancel';
+          return result;
+        }
+        action = pick;
+      }
+
+      if (action === 'download') {
+        if (silent) {
+          // 自动同步不擅自覆盖本机并刷新页面，只在状态里提示
+          setStatus('云端有更新（' + (remote && remote.updatedAt ? new Date(remote.updatedAt).toLocaleString() : '未知时间') + '），点「一键同步」拉取到本机', false);
+          result.action = 'remote-newer';
+          return result;
+        }
+        result.action = 'download';
+        await doDownload(c, false);
+        setTimeout(function () { window.location.reload(); }, 1200);
+        return result;
+      }
+
+      result.action = 'upload';
+      var silentUpload = !!silent;
+      setProgress('正在上传 ' + snap.totalRows + ' 条记录 / ' + snap.parts.length + ' 个分片…', 5);
+      await doUpload(c, snap, silentUpload);
+      if (!silent) setProgress('✅ 同步完成：本机数据已上传，云端与本地一致', 100);
+      return result;
+    } catch (e) {
+      console.error('[cloud-backup] sync failed', e);
+      setProgress('❌ ' + (e && e.message ? e.message : String(e)));
+      setStatus('同步失败：' + (e && e.message ? e.message : String(e)), false);
+      if (!silent) notify('同步失败：' + (e && e.message ? e.message : String(e)));
+      finishMini('同步失败', false);
+      result.action = 'error';
+      result.error = String((e && e.message) || e);
+      return result;
+    } finally {
+      busy = false;
+      quietMode = false;
+      background = false;
       var bbg = document.getElementById('gh-cloud-bg');
       if (bbg) bbg.style.display = 'none';
     }
@@ -647,9 +902,11 @@
   async function test() {
     if (busy) return;
     busy = true;
+    quietMode = false;
     var c = cfg();
     try {
       checkConfig(c);
+      ensureModal();
       showModal('🔌 连接测试', '<div class="gh-spinner"></div><div class="gh-msg">正在连接 GitHub…</div><div id="gh-cloud-bar"><i></i></div>');
       var res = await ghFetch(c, '', {});
       var data = await readJson(res);
@@ -666,15 +923,48 @@
     }
   }
 
-  /* ---------------- 替换旧按钮 + 注入状态 ---------------- */
+  /* ---------------- 自动同步定时器（接管主脚本自动备份） ---------------- */
 
-  function replaceButton(id, handler) {
-    var old = document.getElementById(id);
-    if (!old) return;
-    var fresh = old.cloneNode(true);
-    old.parentNode.replaceChild(fresh, old);
-    fresh.addEventListener('click', handler);
+  function autoEnabled() {
+    try { return localStorage.getItem(AUTO_KEY) === 'true'; } catch (e) { return false; }
   }
+  function setAuto(on) {
+    try { localStorage.setItem(AUTO_KEY, on ? 'true' : 'false'); } catch (e) {}
+  }
+  function autoIntervalMs() {
+    var m = parseInt(localStorage.getItem('github-backup-interval') || '30', 10);
+    if (!m || m < 1) m = 30;
+    return m * 60000;
+  }
+  var autoLastTry = 0;
+  async function autoTick(force) {
+    if (busy || !autoEnabled()) return;
+    var c = cfg();
+    if (!c.enabled || !c.user || !c.repo || !c.token) return;
+    if (!force && Date.now() - autoLastTry < autoIntervalMs()) return;
+    autoLastTry = Date.now();
+    await sync(true);
+  }
+  function startAutoTimer() {
+    setInterval(function () { autoTick(false); }, 30000);
+    setTimeout(function () { autoTick(true); }, 12000);
+    // 切回前台时检查一次（手机上从后台回来时云端可能已被桌面端更新）
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') autoTick(false);
+    });
+    window.addEventListener('online', function () { autoTick(false); });
+  }
+
+  /* 主脚本的自动备份定时器读 `github-auto-backup`，我们要让它永远不触发 */
+  function neutralizeMainAutoFlag() {
+    try {
+      var raw = localStorage.getItem('github-auto-backup');
+      if (raw === 'true' && !localStorage.getItem(AUTO_KEY)) setAuto(true); // 旧版本迁移
+      if (raw !== 'false') localStorage.setItem('github-auto-backup', 'false');
+    } catch (e) {}
+  }
+
+  /* ---------------- 接管按钮 + 注入 UI ---------------- */
 
   function buildStatus() {
     var btn = document.getElementById('github-download-btn');
@@ -683,26 +973,102 @@
     if (!row || !row.parentNode) return;
     var wrap = document.createElement('div');
     wrap.id = 'github-cloud-status-wrap';
-    wrap.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 10px;';
+    wrap.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 10px;flex-wrap:wrap;';
     wrap.innerHTML =
       '<div id="github-cloud-status">未进行过云端操作</div>' +
       '<button id="github-cloud-test-btn" class="settings-mini-btn" style="flex-shrink:0;">🔌 测试连接</button>';
     row.parentNode.insertBefore(wrap, row.nextSibling);
-    document.getElementById('github-cloud-test-btn').addEventListener('click', test);
+    document.getElementById('github-cloud-test-btn').addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation(); test();
+    });
+    var last = getLastSyncAt();
+    if (last) {
+      var el = document.getElementById('github-cloud-status');
+      if (el) el.innerHTML = '<b>🕘</b> 上次同步：' + new Date(last).toLocaleString();
+    }
+  }
+
+  function injectSyncButton() {
+    var up = document.getElementById('github-upload-btn');
+    var row = up && up.parentNode;
+    if (!row || document.getElementById('github-sync-btn')) return;
+    var b = document.createElement('button');
+    b.id = 'github-sync-btn';
+    b.className = 'settings-mini-btn';
+    b.textContent = '🔄 一键同步';
+    b.style.cssText = 'background:#8f6472;color:#fff;border:0;';
+    row.insertBefore(b, up);
+    // 让三个按钮在小屏也能排开
+    row.style.flexWrap = 'wrap';
+    row.style.gap = '8px';
+  }
+
+  function syncAutoUi() {
+    neutralizeMainAutoFlag();
+    var sw = document.getElementById('github-auto-backup-switch');
+    if (sw && !sw.__ghBound) {
+      sw.__ghBound = true;
+      sw.addEventListener('change', function () {
+        setAuto(!!sw.checked);
+        setTimeout(neutralizeMainAutoFlag, 0);
+      });
+    }
+    if (sw && document.getElementById('api-settings-screen') && document.getElementById('api-settings-screen').classList.contains('active')) {
+      var want = autoEnabled();
+      if (sw.checked !== want) sw.checked = want;
+    }
+    // 文案更新（只改一次）
+    try {
+      var item = sw && sw.closest ? sw.closest('.settings-item') : null;
+      var lab = item && item.querySelector('label');
+      if (lab && lab.textContent.indexOf('自动') >= 0 && lab.textContent.indexOf('同步') < 0) {
+        lab.textContent = '自动同步 (分钟)';
+      }
+    } catch (e) {}
+  }
+
+  function installHooks() {
+    // capture 阶段拦截：保证主脚本 2MB 里绑定的旧上传/恢复处理器不会执行
+    document.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('#github-upload-btn,#github-download-btn,#github-sync-btn') : null;
+      if (!t) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+      if (t.id === 'github-upload-btn') upload();
+      else if (t.id === 'github-download-btn') download();
+      else if (t.id === 'github-sync-btn') sync(false);
+    }, true);
+
+    // 保存 API 设置时：同步我们的自动同步开关，并把主脚本的自动备份标志压回 false
+    document.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('#save-api-settings-btn') : null;
+      if (!t) return;
+      var sw = document.getElementById('github-auto-backup-switch');
+      if (sw) setAuto(!!sw.checked);
+      setTimeout(neutralizeMainAutoFlag, 0);
+      setTimeout(neutralizeMainAutoFlag, 300);
+      setTimeout(syncAutoUi, 600);
+    }, true);
   }
 
   function init() {
     ensureModal(); // 提前建好弹窗与后台浮动条，供后台任务随时使用
-    replaceButton('github-upload-btn', upload);
-    replaceButton('github-download-btn', download);
+    neutralizeMainAutoFlag();
+    installHooks();
+    injectSyncButton();
     buildStatus();
+    syncAutoUi();
+    startAutoTimer();
+    setInterval(syncAutoUi, 1500);
   }
 
   window.cloudBackup = {
-    upload: upload, download: download, test: test,
+    upload: upload, download: download, test: test, sync: sync,
     // 供外部查询/触发后台任务
-    status: function () { return { busy: busy, background: background, progress: lastProgress }; },
-    minimize: minimize, restore: restoreModal
+    status: function () { return { busy: busy, background: background, progress: lastProgress, auto: autoEnabled(), lastSyncAt: getLastSyncAt(), lastHash: getSyncHash() }; },
+    minimize: minimize, restore: restoreModal,
+    AUTO_KEY: AUTO_KEY, SYNC_AT_KEY: SYNC_AT_KEY, SYNC_HASH_KEY: SYNC_HASH_KEY
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

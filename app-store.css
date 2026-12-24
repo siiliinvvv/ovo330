@@ -1,0 +1,382 @@
+/* app-store.css —— 应用商店（v2.9.67）
+ * 一个独立 .screen：头部沿用全局 .header，内容区 .as-scroll 可滚动；
+ * 移动端 2 列/1 列自适应，桌面端卡片两列；已安装应用的桌面图标注入主屏第二页 .left-app-grid。 */
+
+#app-store-screen {
+  background: #f6f3ee;
+  color: #1d1d22;
+}
+#app-store-screen .header {
+  background-color: rgba(246, 243, 238, 0.9);
+}
+
+.as-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 16px calc(30px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.as-scroll::-webkit-scrollbar { width: 6px; }
+.as-scroll::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.14); border-radius: 3px; }
+
+/* ---------- 顶部 hero ---------- */
+.as-hero {
+  position: relative;
+  border-radius: 20px;
+  padding: 18px 18px 16px;
+  background: linear-gradient(135deg, #262a36 0%, #34374a 52%, #453f68 100%);
+  color: #fff;
+  overflow: hidden;
+  box-shadow: 0 12px 26px -16px rgba(26, 22, 56, 0.6);
+}
+.as-hero::after {
+  content: '';
+  position: absolute;
+  right: -36px;
+  top: -48px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 32%, rgba(146, 172, 255, 0.55), rgba(146, 172, 255, 0) 70%);
+  pointer-events: none;
+}
+.as-hero-kicker {
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  opacity: 0.68;
+  font-weight: 700;
+}
+.as-hero-title {
+  font-size: 21px;
+  font-weight: 800;
+  margin-top: 4px;
+  letter-spacing: 0.01em;
+}
+.as-hero-sub {
+  font-size: 12.5px;
+  line-height: 1.6;
+  opacity: 0.82;
+  margin-top: 6px;
+  max-width: 34em;
+  position: relative;
+  z-index: 1;
+}
+.as-hero-stats {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  position: relative;
+  z-index: 1;
+}
+.as-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: rgba(255, 255, 255, 0.88);
+}
+.as-pill b { color: #fff; font-weight: 700; }
+
+/* ---------- 分段 tab ---------- */
+.as-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0 12px;
+}
+.as-tab {
+  border: 0;
+  background: rgba(0, 0, 0, 0.055);
+  color: #5c5c67;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 15px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.18s, color 0.18s;
+}
+.as-tab.active { background: #1f2026; color: #fff; }
+
+/* ---------- 卡片网格 ---------- */
+.as-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 760px) {
+  .as-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.as-card {
+  background: #fff;
+  border-radius: 18px;
+  padding: 14px;
+  border: 1px solid rgba(0, 0, 0, 0.045);
+  box-shadow: 0 1px 2px rgba(20, 20, 40, 0.04), 0 12px 26px -20px rgba(20, 20, 40, 0.4);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  transition: transform 0.18s, box-shadow 0.18s;
+}
+.as-card.is-installed {
+  border-color: rgba(40, 120, 90, 0.16);
+}
+.as-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.as-icon {
+  width: 54px;
+  height: 54px;
+  flex: 0 0 54px;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 8px 16px -10px rgba(0, 0, 0, 0.4);
+  background: #eee;
+}
+.as-icon svg { width: 100%; height: 100%; display: block; }
+.as-info { min-width: 0; flex: 1; }
+.as-name {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #1b1b21;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.3;
+}
+.as-cat {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #7c7c88;
+  background: rgba(0, 0, 0, 0.05);
+  padding: 2px 6px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.as-tag {
+  font-size: 12px;
+  color: #8b8b96;
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.as-desc {
+  font-size: 12.5px;
+  line-height: 1.62;
+  color: #5b5b66;
+  min-height: 2.9em;
+}
+.as-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: #93939f;
+}
+.as-cache {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #1c8f5a;
+  font-weight: 600;
+}
+.as-cache::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #27c06f;
+  box-shadow: 0 0 0 3px rgba(39, 192, 111, 0.16);
+}
+
+.as-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+}
+.as-btn {
+  border: 0;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-family: inherit;
+  line-height: 1.2;
+  transition: transform 0.12s, background 0.18s, opacity 0.18s;
+  -webkit-tap-highlight-color: transparent;
+}
+.as-btn:active { transform: scale(0.97); }
+.as-btn.as-install,
+.as-btn.as-primary {
+  flex: 1;
+  background: #1f2026;
+  color: #fff;
+}
+.as-btn.as-install:hover,
+.as-btn.as-primary:hover { background: #2c2d36; }
+.as-btn.as-ghost {
+  background: rgba(0, 0, 0, 0.055);
+  color: #666672;
+  flex: 0 0 auto;
+}
+.as-btn[disabled] {
+  opacity: 0.72;
+  cursor: default;
+}
+.as-btn[disabled]:active { transform: none; }
+.as-spin {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 7px;
+  vertical-align: -1.5px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.32);
+  border-top-color: #fff;
+  animation: as-spin 0.7s linear infinite;
+}
+@keyframes as-spin { to { transform: rotate(360deg); } }
+
+/* ---------- 空状态 & 页脚 ---------- */
+.as-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 40px 16px 34px;
+  color: #b3b3bd;
+}
+.as-empty-title {
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #6c6c78;
+}
+.as-empty-sub {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #9a9aa6;
+}
+.as-foot {
+  margin-top: 16px;
+  padding: 0 10px;
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: #9b9ba6;
+}
+
+/* ---------- 打开/加载遮罩 ---------- */
+#as-loading-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 900;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(250, 248, 244, 0.86);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 13px;
+  font-weight: 600;
+  color: #555;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+#as-loading-veil.show { display: flex; }
+.as-veil-spin {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(0, 0, 0, 0.1);
+  border-top-color: #4a4df5;
+  animation: as-spin 0.75s linear infinite;
+}
+
+/* ---------- 桌面图标（安装后注入） ---------- */
+@media (min-width: 760px) {
+  /* 桌面宽屏：原功能板块位置（第二页左侧网格）改 3 列，装 4~5 个也最多两行，不会顶到 Dock */
+  #page-2-app-container .left-app-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px 20px;
+  }
+}
+.ovo-installed-app .icon-bg-desktop.as-desk-icon {
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ovo-installed-app .icon-bg-desktop.as-desk-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 16px;
+}
+.ovo-installed-app .label {
+  max-width: 76px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Dock 商店角标 ---------- */
+#dock-app-store { position: relative; }
+.as-dock-badge {
+  position: absolute;
+  top: -4px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: #ff3b30;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(255, 59, 48, 0.4);
+  z-index: 3;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+/* ---------- 移动端：主屏第二页内容可滚动，装更多应用不至于被裁掉 ---------- */
+@media (max-width: 768px) {
+  #page-2-app-container {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 8px;
+    box-sizing: border-box;
+  }
+  .as-scroll { padding-left: 13px; padding-right: 13px; }
+  .as-hero { padding: 16px 15px 14px; border-radius: 18px; }
+  .as-hero-title { font-size: 19px; }
+  .as-card { padding: 13px; border-radius: 16px; }
+}
+
+@media (min-width: 760px) {
+  .as-scroll > * { max-width: 860px; margin-left: auto; margin-right: auto; }
+  .as-tabs, .as-grid, .as-foot { max-width: 860px; }
+}

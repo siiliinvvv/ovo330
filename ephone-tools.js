@@ -88,17 +88,33 @@
   function registerSkill(s) { if (s && s.name) { skills[s.name] = s; return true; } return false; }
   function getSkill(n) { return skills[n] || null; }
 
+  /* v2.9.67：小红书/番茄/晋江已改为应用商店按需加载。
+     工具被调用时若对应应用尚未加载，先走 appStoreLaunch 触发按需加载与打开。 */
+  function openStoreApp(id, fallback) {
+    if (typeof window.appStoreLaunch === 'function') {
+      try { window.appStoreLaunch(id); return '已触发按需加载并打开「' + id + '」，加载完成后再调用即可'; } catch (e) {}
+    }
+    if (typeof fallback === 'function') { try { return fallback(); } catch (e2) {} }
+    return null;
+  }
+
   /* ---------------- 登记 330 现有能力（都是已存在的全局函数，仅登记，不改写） ---------------- */
   function bootRegister() {
     // 小红书
-    if (fn('toggleFollowAuthor')) register({
+    if (fn('toggleFollowAuthor') || fn('showScreen')) register({
       name: 'xhs_follow_author', desc: '关注/取关某位发帖人', app: '小红书',
       params: [{ name: 'name', desc: '发帖人昵称' }],
-      run: function (a) { return fn('toggleFollowAuthor')(null, a.name); }
+      run: function (a) {
+        if (fn('toggleFollowAuthor')) return fn('toggleFollowAuthor')(null, a && a.name);
+        return openStoreApp('xhs', null);
+      }
     });
-    if (fn('deleteAllDms')) register({
+    if (fn('deleteAllDms') || fn('showScreen')) register({
       name: 'xhs_clear_dm', desc: '清空小红书私信', app: '小红书',
-      run: function () { return fn('deleteAllDms')(); }
+      run: function () {
+        if (fn('deleteAllDms')) return fn('deleteAllDms')();
+        return openStoreApp('xhs', null);
+      }
     });
     if (fn('showToast')) register({
       name: 'xhs_toast', desc: '在小红书内弹一条轻提示', app: '小红书',
@@ -113,11 +129,11 @@
     // 番茄小说（原生板块）/ 晋江 / QQ频道
     if (fn('showScreen')) register({
       name: 'fanqie_open', desc: '打开番茄小说板块', app: '番茄小说',
-      run: function () { return fn('showScreen')('fanqie-screen'); }
+      run: function () { return openStoreApp('fanqie', function () { return fn('showScreen')('fanqie-screen'); }); }
     });
-    if (fn('openJinjiangBoard')) register({
+    if (fn('openJinjiangBoard') || fn('showScreen')) register({
       name: 'jinjiang_open', desc: '打开晋江书架', app: '晋江',
-      run: function () { return fn('openJinjiangBoard')(); }
+      run: function () { return openStoreApp('jinjiang', function () { return fn('openJinjiangBoard')(); }); }
     });
     if (fn('openQQChannel')) register({
       name: 'qq_channel_open', desc: '打开 QQ 频道', app: 'QQ频道',

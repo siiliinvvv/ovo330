@@ -2,7 +2,7 @@
 // 依赖已全部本地化到 vendor/，这里只缓存同源资源，不再依赖外部 CDN。
 
 // 缓存版本号（每次发布核心文件有更新时 +1，会触发旧缓存清理）
-const CACHE_VERSION = 'v2.9.66';
+const CACHE_VERSION = 'v2.9.67';
 const CACHE_NAME = `ephone-cache-${CACHE_VERSION}`;
 
 // 安装时预缓存：只放体积小、首屏必需的文件
@@ -34,24 +34,22 @@ const PRECACHE = [
   './life-schedule.css?v=20261224f',
   './worldmap-data.js?v=20261212v294',
   './theme-switcher.js?v=20261222c',
-  './cloud-backup.js?v=20261214f',
+  './cloud-backup.js?v=20261224a',
+  './view-stack.css?v=20261224a',
+  './view-stack.js?v=20261224a',
+  './offline-info-layer.js?v=20261224a',
+  './char-privacy-apps.css?v=20261224a',
+  './char-privacy-apps.js?v=20261224a',
+  './app-store.css?v=20261224a',
+  './app-store.js?v=20261224a',
   './daon-mobile.css?v=20261222c',
   './daon-desktop.css?v=20261222c',
   './gr-cleanup.js',
   './chat-group.js?v=20261215v2928',
-  './jinjiang-bridge.css?v=20261215j',
-  './jinjiang-bridge.js?v=20261215j',
-  './fanqie-native.css?v=20261224b',
-  './fanqie-native.js?v=20261224b',
   './qqmail-bridge.css?v=20261216a',
   './qqmail-bridge.js?v=20261216a',
   './qqchannel-bridge.css?v=20261215k',
   './qqchannel-bridge.js?v=20261215k',
-  './xhs/xhs-app.css?v=20261216a',
-  './xhs/xhs-bridge.js?v=20261216a',
-  './xhs/xhs-core.js?v=20261216a',
-  './meituan/meituan.css?v=20261217a',
-  './meituan/meituan.js?v=20261217a',
   './qq-profile.css?v=20261214b',
   './qq-profile.js?v=20261215i',
   './qq-social.css?v=20261214c',
@@ -86,7 +84,6 @@ const PRECACHE = [
   './memory-table.js?v=20261224f',
   './linked-memory-bridge.js?v=20261224b',
   './group-chat-404-fix.js?v=20261224a',
-  './xhs/xhs-icon.svg',
   './vendor/remixicon/remixicon.css',
   './vendor/remixicon/remixicon.woff2',
   './vendor/dexie.min.js',
