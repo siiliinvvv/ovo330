@@ -1,0 +1,463 @@
+/* fanqie-native.css — 番茄小说原生板块（330 小手机内嵌主应用屏幕，非 iframe）
+ * 移植自 jrsy-web 的「同人论坛」板块，配色参考真实番茄小说 App（番茄橙红 / 暖白）。
+ * 所有选择器严格限定在 #fanqie-screen 内，不影响主应用其它屏幕。
+ */
+#fanqie-screen {
+  --fq-primary: #ff5a36;
+  --fq-primary-deep: #e84525;
+  --fq-primary-soft: #fff1ec;
+  --fq-primary-line: #ffdfd3;
+  --fq-ink: #22252a;
+  --fq-ink-2: #777d87;
+  --fq-ink-3: #a4a9b2;
+  --fq-bg: #f6f7f9;
+  --fq-card: #ffffff;
+  --fq-shadow: 0 2px 10px rgba(255, 90, 54, .06);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  color: var(--fq-ink);
+  background: var(--fq-bg);
+}
+#fanqie-screen *, #fanqie-screen *::before, #fanqie-screen *::after {
+  box-sizing: border-box;
+}
+
+#fanqie-screen #fq-app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--fq-bg);
+}
+
+/* ---------- 顶栏 ---------- */
+#fanqie-screen .fq-topbar {
+  flex: none;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  background: linear-gradient(90deg, #ff7344 0%, #ff4e2b 100%);
+  color: #fff;
+  z-index: 5;
+}
+#fanqie-screen .fq-back {
+  width: 30px; height: 30px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; line-height: 1;
+  color: #fff; cursor: pointer;
+  border-radius: 8px;
+}
+#fanqie-screen .fq-back:active { background: rgba(255,255,255,.18); }
+#fanqie-screen .fq-logo {
+  flex: 1;
+  display: flex; align-items: center; gap: 6px;
+  font-size: 17px; font-weight: 800; letter-spacing: .5px;
+}
+#fanqie-screen .fq-logo-mark {
+  width: 22px; height: 22px; border-radius: 7px;
+  background: #fff; color: var(--fq-primary);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 900;
+}
+#fanqie-screen .fq-top-btn {
+  width: 30px; height: 30px; border: none; background: rgba(255,255,255,.16);
+  color: #fff; border-radius: 8px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 14px;
+}
+#fanqie-screen .fq-top-btn:active { background: rgba(255,255,255,.28); }
+
+/* ---------- 分类标签 ---------- */
+#fanqie-screen .fq-tabs {
+  flex: none;
+  height: 38px;
+  display: flex; align-items: center;
+  background: #fff;
+  border-bottom: 1px solid #f0f0f0;
+  padding: 0 8px;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  z-index: 4;
+}
+#fanqie-screen .fq-tabs::-webkit-scrollbar { display: none; }
+#fanqie-screen .fq-tab {
+  flex: none;
+  padding: 5px 10px;
+  font-size: 13px;
+  color: var(--fq-ink-2);
+  border-radius: 16px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all .18s;
+}
+#fanqie-screen .fq-tab.active {
+  background: var(--fq-primary-soft);
+  color: var(--fq-primary);
+  font-weight: 700;
+}
+#fanqie-screen .fq-tab-manage {
+  flex: none;
+  margin-left: auto;
+  border: none; background: #fafafa;
+  color: var(--fq-ink-2);
+  font-size: 12px;
+  border-radius: 14px;
+  padding: 5px 9px;
+  cursor: pointer;
+}
+
+/* ---------- 页面容器 ---------- */
+#fanqie-screen .fq-pages {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+#fanqie-screen .fq-page {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: none;
+  background: var(--fq-bg);
+}
+#fanqie-screen .fq-page.active { display: block; }
+#fanqie-screen .fq-page-inner { padding: 10px 12px 18px; }
+
+/* ---------- 首页：轮播推荐 + 帖子卡片 ---------- */
+#fanqie-screen .fq-banner {
+  background: linear-gradient(135deg, #ff8a5b 0%, #ff5a36 62%, #f03d26 100%);
+  color: #fff;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  display: flex; align-items: center; justify-content: space-between;
+  box-shadow: 0 4px 12px rgba(255, 90, 54, .22);
+}
+#fanqie-screen .fq-banner-title { font-size: 15px; font-weight: 800; }
+#fanqie-screen .fq-banner-sub { font-size: 11px; opacity: .9; margin-top: 3px; }
+#fanqie-screen .fq-banner-btn {
+  border: none; background: #fff; color: var(--fq-primary);
+  font-size: 12px; font-weight: 700;
+  padding: 6px 11px; border-radius: 16px; cursor: pointer;
+}
+#fanqie-screen .fq-section-title {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 14px; font-weight: 700; margin: 4px 2px 8px;
+}
+#fanqie-screen .fq-section-title small { font-size: 11px; color: var(--fq-ink-3); font-weight: 400; }
+
+#fanqie-screen .fq-post-card,
+#fanqie-screen .fq-book-card {
+  background: var(--fq-card);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 10px;
+  box-shadow: var(--fq-shadow);
+  border: 1px solid #f6f0ee;
+  cursor: pointer;
+}
+#fanqie-screen .fq-post-head {
+  display: flex; align-items: center; gap: 9px; margin-bottom: 9px;
+}
+#fanqie-screen .fq-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: linear-gradient(135deg, #ff9671, #ff5a36);
+  color: #fff; font-size: 13px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; flex: none;
+  overflow: hidden;
+}
+#fanqie-screen .fq-avatar img { width: 100%; height: 100%; object-fit: cover; }
+#fanqie-screen .fq-post-user { flex: 1; min-width: 0; }
+#fanqie-screen .fq-post-name { font-size: 13px; font-weight: 600; }
+#fanqie-screen .fq-post-time { font-size: 11px; color: var(--fq-ink-3); margin-top: 1px; }
+#fanqie-screen .fq-post-title { font-size: 15px; font-weight: 700; line-height: 1.4; margin-bottom: 5px; }
+#fanqie-screen .fq-post-text {
+  font-size: 12.5px; color: var(--fq-ink-2); line-height: 1.65;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+#fanqie-screen .fq-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+#fanqie-screen .fq-tag {
+  font-size: 10.5px; color: var(--fq-primary);
+  background: var(--fq-primary-soft);
+  padding: 2px 7px; border-radius: 4px;
+}
+#fanqie-screen .fq-post-actions {
+  display: flex; gap: 18px; margin-top: 10px; padding-top: 9px;
+  border-top: 1px solid #f5f5f5;
+}
+#fanqie-screen .fq-action {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 12px; color: var(--fq-ink-2); cursor: pointer;
+}
+#fanqie-screen .fq-action.on { color: var(--fq-primary); font-weight: 700; }
+#fanqie-screen .fq-action:active { transform: scale(.94); }
+
+/* ---------- 通用子页头部 ---------- */
+#fanqie-screen .fq-subhead {
+  flex: none;
+  height: 44px;
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 10px;
+  background: #fff;
+  border-bottom: 1px solid #f0f0f0;
+}
+#fanqie-screen .fq-subhead h2 {
+  flex: 1; text-align: center; font-size: 15px; font-weight: 700; margin: 0;
+}
+#fanqie-screen .fq-subhead .fq-sub-back {
+  width: 30px; height: 30px; border: none; background: transparent;
+  color: var(--fq-ink); font-size: 22px; cursor: pointer; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+}
+#fanqie-screen .fq-subhead .fq-sub-space { width: 30px; }
+
+/* ---------- 书架 ---------- */
+#fanqie-screen .fq-bookshelf-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  padding: 12px;
+}
+#fanqie-screen .fq-book-item {
+  background: #fff; border-radius: 10px; padding: 7px;
+  box-shadow: var(--fq-shadow); position: relative; cursor: pointer;
+  border: 1px solid #f6f0ee;
+}
+#fanqie-screen .fq-book-item.selected { outline: 2px solid var(--fq-primary); }
+#fanqie-screen .fq-book-cover {
+  width: 100%; aspect-ratio: 3 / 4;
+  border-radius: 7px;
+  background: linear-gradient(150deg, #ffb08c, #ff5a36);
+  color: #fff; font-size: 13px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  text-align: center; padding: 6px; line-height: 1.35;
+  overflow: hidden;
+}
+#fanqie-screen .fq-book-item:nth-child(3n+2) .fq-book-cover { background: linear-gradient(150deg, #ffc98f, #ff8a4c); }
+#fanqie-screen .fq-book-item:nth-child(3n) .fq-book-cover { background: linear-gradient(150deg, #ff9a8b, #ef5b6b); }
+#fanqie-screen .fq-book-cover img { width: 100%; height: 100%; object-fit: cover; }
+#fanqie-screen .fq-book-name {
+  font-size: 12px; font-weight: 600; margin-top: 6px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#fanqie-screen .fq-book-meta { font-size: 10px; color: var(--fq-ink-3); margin-top: 2px; }
+#fanqie-screen .fq-check {
+  position: absolute; top: 11px; right: 11px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--fq-primary); color: #fff;
+  display: none; align-items: center; justify-content: center; font-size: 11px;
+}
+#fanqie-screen .fq-bookshelf-grid.manage .fq-check { display: flex; }
+#fanqie-screen .fq-batch-bar {
+  display: none; flex: none; height: 46px;
+  background: #fff; border-top: 1px solid #f0f0f0;
+  align-items: center; justify-content: space-between; padding: 0 14px;
+  font-size: 12px;
+}
+#fanqie-screen .fq-batch-bar.show { display: flex; }
+#fanqie-screen .fq-batch-bar span { cursor: pointer; color: var(--fq-ink-2); }
+#fanqie-screen .fq-batch-bar .danger { color: var(--fq-primary-deep); font-weight: 700; }
+
+/* ---------- 书籍详情 / 目录 / 阅读 ---------- */
+#fanqie-screen .fq-novel-head {
+  display: flex; gap: 12px; background: #fff; border-radius: 12px;
+  padding: 12px; box-shadow: var(--fq-shadow); margin-bottom: 12px;
+}
+#fanqie-screen .fq-novel-head .fq-book-cover { width: 82px; flex: none; }
+#fanqie-screen .fq-novel-info { flex: 1; min-width: 0; }
+#fanqie-screen .fq-novel-info h1 { font-size: 16px; margin: 0 0 6px; }
+#fanqie-screen .fq-novel-info p { font-size: 12px; color: var(--fq-ink-2); margin: 0 0 8px; }
+#fanqie-screen .fq-pill {
+  display: inline-block; font-size: 10.5px; padding: 2px 8px; border-radius: 10px;
+  background: var(--fq-primary-soft); color: var(--fq-primary); margin-right: 5px;
+}
+#fanqie-screen .fq-primary-btn {
+  border: none; background: linear-gradient(90deg, #ff7a45, #ff4e2a);
+  color: #fff; font-size: 13px; font-weight: 700;
+  padding: 8px 14px; border-radius: 18px; cursor: pointer;
+}
+#fanqie-screen .fq-chapter-list { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: var(--fq-shadow); }
+#fanqie-screen .fq-chapter-row {
+  padding: 12px 14px; font-size: 13px; border-bottom: 1px solid #f5f5f5; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between;
+}
+#fanqie-screen .fq-chapter-row:last-child { border-bottom: none; }
+#fanqie-screen .fq-chapter-row:active { background: var(--fq-primary-soft); }
+#fanqie-screen .fq-reader-body {
+  background: #fff; border-radius: 12px; padding: 16px 14px;
+  font-size: 15px; line-height: 1.95; white-space: pre-wrap;
+  box-shadow: var(--fq-shadow); margin-bottom: 12px;
+}
+#fanqie-screen .fq-comments-box { background: #fff; border-radius: 12px; padding: 12px; box-shadow: var(--fq-shadow); }
+#fanqie-screen .fq-comments-box h3 { font-size: 13px; margin: 0 0 10px; }
+#fanqie-screen .fq-comment {
+  padding: 8px 0; border-bottom: 1px solid #f6f6f6; font-size: 12px;
+}
+#fanqie-screen .fq-comment:last-child { border-bottom: none; }
+#fanqie-screen .fq-comment b { color: var(--fq-primary); }
+#fanqie-screen .fq-comment span { color: var(--fq-ink-3); font-size: 10px; margin-left: 6px; }
+#fanqie-screen .fq-comment-form {
+  display: flex; gap: 6px; padding: 8px 12px;
+  position: sticky; bottom: 0;
+  background: #fff; border-top: 1px solid #f0f0f0;
+}
+#fanqie-screen .fq-comment-form input {
+  flex: 1; border: 1px solid #eee; border-radius: 18px;
+  padding: 7px 12px; font-size: 12px; outline: none; background: #fafafa;
+}
+#fanqie-screen .fq-comment-form input:focus { border-color: var(--fq-primary); background: #fff; }
+#fanqie-screen .fq-comment-form button {
+  border: none; border-radius: 18px; padding: 0 14px;
+  background: var(--fq-primary); color: #fff; font-size: 12px; cursor: pointer;
+}
+
+/* ---------- 发布 ---------- */
+#fanqie-screen .fq-form-field { margin-bottom: 12px; }
+#fanqie-screen .fq-form-field label { display: block; font-size: 12px; color: var(--fq-ink-2); margin-bottom: 6px; }
+#fanqie-screen .fq-input, #fanqie-screen .fq-textarea {
+  width: 100%; border: 1px solid #ececec; border-radius: 10px;
+  padding: 10px 12px; font-size: 13px; outline: none; background: #fff;
+  font-family: inherit;
+}
+#fanqie-screen .fq-input:focus, #fanqie-screen .fq-textarea:focus { border-color: var(--fq-primary); }
+#fanqie-screen .fq-textarea { resize: vertical; min-height: 120px; line-height: 1.7; }
+#fanqie-screen .fq-category-pick {
+  display: flex; flex-wrap: wrap; gap: 6px;
+}
+#fanqie-screen .fq-cat-chip {
+  padding: 5px 12px; font-size: 12px; border-radius: 16px;
+  background: #fff; border: 1px solid #eee; color: var(--fq-ink-2); cursor: pointer;
+}
+#fanqie-screen .fq-cat-chip.active {
+  background: var(--fq-primary-soft); border-color: var(--fq-primary-line); color: var(--fq-primary); font-weight: 700;
+}
+#fanqie-screen .fq-submit-btn {
+  width: 100%; border: none; border-radius: 22px; padding: 11px;
+  background: linear-gradient(90deg, #ff7a45, #ff4e2a);
+  color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 3px 10px rgba(255, 90, 54, .25);
+}
+
+/* ---------- 排行榜 ---------- */
+#fanqie-screen .fq-rank-tabs {
+  display: flex; gap: 8px; padding: 10px 12px 4px;
+}
+#fanqie-screen .fq-rank-tab {
+  flex: 1; text-align: center; padding: 7px 0; font-size: 12.5px;
+  border-radius: 18px; background: #fff; color: var(--fq-ink-2); cursor: pointer;
+}
+#fanqie-screen .fq-rank-tab.active {
+  background: var(--fq-primary); color: #fff; font-weight: 700;
+}
+#fanqie-screen .fq-rank-row {
+  display: flex; align-items: center; gap: 10px;
+  background: #fff; border-radius: 10px; padding: 10px 12px;
+  margin: 8px 12px; box-shadow: var(--fq-shadow); cursor: pointer;
+}
+#fanqie-screen .fq-rank-num {
+  width: 24px; text-align: center; font-size: 16px; font-weight: 900; color: var(--fq-ink-3);
+}
+#fanqie-screen .fq-rank-num.top1 { color: #ff4e2a; }
+#fanqie-screen .fq-rank-num.top2 { color: #ff8a4c; }
+#fanqie-screen .fq-rank-num.top3 { color: #ffb36b; }
+#fanqie-screen .fq-rank-info { flex: 1; min-width: 0; }
+#fanqie-screen .fq-rank-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#fanqie-screen .fq-rank-meta { font-size: 11px; color: var(--fq-ink-3); margin-top: 3px; }
+
+/* ---------- 我的 ---------- */
+#fanqie-screen .fq-profile {
+  background: linear-gradient(135deg, #ff8a5b, #ff4e2b);
+  color: #fff; border-radius: 14px; padding: 16px 14px; margin-bottom: 12px;
+  display: flex; align-items: center; gap: 12px;
+}
+#fanqie-screen .fq-profile .fq-avatar {
+  width: 50px; height: 50px; background: #fff; color: var(--fq-primary); font-size: 20px;
+}
+#fanqie-screen .fq-profile-name { font-size: 16px; font-weight: 800; }
+#fanqie-screen .fq-profile-id { font-size: 11px; opacity: .85; margin-top: 2px; }
+#fanqie-screen .fq-edit-btn {
+  margin-left: auto; border: 1px solid rgba(255,255,255,.75); background: rgba(255,255,255,.15);
+  color: #fff; font-size: 11px; padding: 5px 10px; border-radius: 14px; cursor: pointer;
+}
+#fanqie-screen .fq-stats {
+  display: flex; background: #fff; border-radius: 12px; padding: 12px 0;
+  box-shadow: var(--fq-shadow); margin-bottom: 12px;
+}
+#fanqie-screen .fq-stat { flex: 1; text-align: center; }
+#fanqie-screen .fq-stat b { display: block; font-size: 16px; color: var(--fq-primary); }
+#fanqie-screen .fq-stat span { font-size: 11px; color: var(--fq-ink-3); }
+#fanqie-screen .fq-menu-list { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: var(--fq-shadow); }
+#fanqie-screen .fq-menu-row {
+  padding: 13px 14px; font-size: 13px; border-bottom: 1px solid #f5f5f5;
+  display: flex; align-items: center; cursor: pointer;
+}
+#fanqie-screen .fq-menu-row:last-child { border-bottom: none; }
+#fanqie-screen .fq-menu-row .arrow { margin-left: auto; color: var(--fq-ink-3); }
+
+/* ---------- CP 卡片 ---------- */
+#fanqie-screen .fq-cp-card {
+  background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 10px;
+  box-shadow: var(--fq-shadow); display: flex; align-items: center; gap: 10px;
+}
+#fanqie-screen .fq-cp-pair { flex: 1; font-size: 13px; font-weight: 700; }
+#fanqie-screen .fq-cp-pair small { display: block; font-size: 11px; color: var(--fq-ink-3); font-weight: 400; margin-top: 3px; }
+#fanqie-screen .fq-cp-del { border: none; background: var(--fq-primary-soft); color: var(--fq-primary); border-radius: 14px; padding: 5px 10px; font-size: 11px; cursor: pointer; }
+
+/* ---------- 底部导航 ---------- */
+#fanqie-screen .fq-bottom-nav {
+  flex: none;
+  height: 54px;
+  display: flex; align-items: center;
+  background: #fff; border-top: 1px solid #f0f0f0;
+  z-index: 5;
+}
+#fanqie-screen .fq-nav-item {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; cursor: pointer; color: var(--fq-ink-3); font-size: 10px;
+}
+#fanqie-screen .fq-nav-item .ico { font-size: 18px; line-height: 1; }
+#fanqie-screen .fq-nav-item.active { color: var(--fq-primary); font-weight: 700; }
+#fanqie-screen .fq-nav-item.publish .ico {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: linear-gradient(135deg, #ff7a45, #ff4e2a);
+  color: #fff; display: flex; align-items: center; justify-content: center;
+  font-size: 22px; box-shadow: 0 3px 8px rgba(255, 90, 54, .3);
+  margin-top: -10px;
+}
+
+/* ---------- 弹窗 ---------- */
+#fanqie-screen .fq-modal-mask {
+  position: absolute; inset: 0;
+  background: rgba(20, 20, 25, .45);
+  display: none; align-items: center; justify-content: center;
+  z-index: 30; padding: 20px;
+}
+#fanqie-screen .fq-modal-mask.show { display: flex; }
+#fanqie-screen .fq-modal {
+  width: 100%; max-width: 300px;
+  background: #fff; border-radius: 14px; padding: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.2);
+}
+#fanqie-screen .fq-modal h3 { font-size: 15px; margin: 0 0 12px; }
+#fanqie-screen .fq-modal-btns { display: flex; gap: 8px; margin-top: 14px; }
+#fanqie-screen .fq-modal-btns button {
+  flex: 1; border: none; border-radius: 18px; padding: 9px; font-size: 13px; cursor: pointer;
+}
+#fanqie-screen .fq-modal-btns .cancel { background: #f4f4f4; color: var(--fq-ink-2); }
+#fanqie-screen .fq-modal-btns .confirm { background: var(--fq-primary); color: #fff; font-weight: 700; }
+#fanqie-screen .fq-modal-tags { display: flex; flex-wrap: wrap; gap: 6px; max-height: 200px; overflow-y: auto; }
+#fanqie-screen .fq-toast {
+  position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%);
+  background: rgba(30,30,35,.85); color: #fff; font-size: 12px;
+  padding: 7px 14px; border-radius: 16px; z-index: 40;
+  opacity: 0; pointer-events: none; transition: opacity .2s;
+  white-space: nowrap;
+}
+#fanqie-screen .fq-toast.show { opacity: 1; }
+
+/* ---------- 宽屏适配（桌面 1440 时手机框内依然紧凑） ---------- */
+@media (min-width: 900px) {
+  #fanqie-screen .fq-bookshelf-grid { grid-template-columns: repeat(4, 1fr); }
+}
