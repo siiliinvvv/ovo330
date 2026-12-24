@@ -1,5 +1,5 @@
 /* ==================================================================
- * chat-status-sense.js —— 私聊顶栏状态「实时跟随日程 + 聊天内容」v2.9.66
+ * chat-status-sense.js —— 私聊顶栏状态「实时跟随日程 + 聊天内容」v2.9.68
  *
  * 需求：
  *   1. 私聊顶部栏角色名字下的状态栏（#chat-header-status .status-text）
@@ -133,6 +133,14 @@
   /* 返回 { text, busy } */
   function statusInfo(chat) {
     if (!chat || chat.isGroup) return { text: '', busy: false };
+    // v2.9.68：角色刚在聊天里说出的实时位置（ChatLiveSync，55 分钟内有效）最优先，
+    // 避免「聊天说在超市、顶栏却显示日程里的小馆子」这种打架
+    try {
+      if (window.ChatLiveSync && typeof window.ChatLiveSync.get === 'function') {
+        var live = window.ChatLiveSync.get(chat.id);
+        if (live && live.text) return { text: clipChars(live.text, LIMIT_STATUS), busy: false };
+      }
+    } catch (e) {}
     var st = chat.status || {};
     var aiText = clean(st.text || '');
     var fresh = !!(st.lastUpdate && (Date.now() - Number(st.lastUpdate) < STATUS_FRESH_MS));
@@ -406,6 +414,7 @@
 
   window.chatStatusSense = {
     refresh: refresh,
+    invalidate: function () { invalidateChat(); invalidateAll(); },
     VERSION: V,
     statusText: statusText,
     statusInfo: statusInfo,

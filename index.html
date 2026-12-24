@@ -166,6 +166,7 @@
   <link rel="stylesheet" href="view-stack.css?v=20261224a">
   <link rel="stylesheet" href="char-privacy-apps.css?v=20261224a">
   <link rel="stylesheet" href="app-store.css?v=20261224a">
+  <link rel="stylesheet" href="notify-bar.css?v=20261224a">
   <link rel="stylesheet" href="st-facts.css?v=20261224b">
   <link rel="stylesheet" href="st-facts-viz.css?v=20261224b">
   <link rel="stylesheet" href="st-facts-voice.css?v=20261224a">
@@ -225,7 +226,7 @@
   <!-- v2.9.8：生活地图视图（按当前时刻过滤 + 事件进度，地图缩放固定） -->
   <script src="life-map-view.js?v=20261216a" defer="defer"></script>
   <!-- v2.9.41：日程 SCHEDULE 界面（参考图复刻，接管生活地图按钮） -->
-  <script src="life-schedule.js?v=20261224f" defer="defer"></script>
+  <script src="life-schedule.js?v=20261224g" defer="defer"></script>
   <!-- v2.9.6：GitHub 云备份增强版（支持后台上传/下载） -->
   <script src="qq-profile.js?v=20261215i" defer="defer"></script>
   <!-- v2.9.13：GitHub 云备份增强版（支持后台上传/下载） -->
@@ -245,7 +246,9 @@
   <!-- v2.9.27：QQ 每个角色自定义「实际日期感应」开关（现实年月日 + 按出生年份算自己与“我”的年龄） -->
   <script src="role-time-sense.js?v=20261224e" defer="defer"></script>
   <!-- v2.9.51：聊天顶栏状态栏跟随生活地图日程实时刷新 / v2.9.53：文案精简 + 防误触 -->
-  <script src="chat-status-sense.js?v=20261224b" defer="defer"></script>
+  <script src="chat-status-sense.js?v=20261224c" defer="defer"></script>
+  <!-- v2.9.68：聊天里说出的实时位置 → 顶栏状态 / 生活日程同步（不再和日程打架） -->
+  <script src="chat-live-sync.js?v=20261224a" defer="defer"></script>
   <script src="app-usage-sense.js?v=20261224e" defer="defer"></script>
   <script src="npc-extract.js?v=20261216a" defer="defer"></script>
   <script src="desk-chat-layout.js?v=20261216a" defer="defer"></script>
@@ -280,6 +283,8 @@
   <script src="app-store.js?v=20261224a" defer="defer"></script>
   <!-- v2.9.67：离线信息层（角色背景生活细节，不挤占主模型预算） -->
   <script src="offline-info-layer.js?v=20261224a" defer="defer"></script>
+  <!-- v2.9.68：顶部轻量通知条 + 未读角标（角色发来消息时在手机顶部弹出，点击进入聊天） -->
+  <script src="notify-bar.js?v=20261224a" defer="defer"></script>
 </head>
 <body>
 <!-- ===== ovoii 开屏：手绘字体 + 心电图进度 ===== -->
@@ -365,7 +370,7 @@
                   <div class="desktop-widget icon-right"> <span id="widget-text-3" class="editable-text">* Keep your spirit free</span> <img loading="lazy" decoding="async" id="widget-avatar-2" src="assets/demo/avatar-d.svg" class="editable-image"> </div>
                 </div>
                 <div id="desktop-app-container">
-                  <div class="desktop-app-icon" onclick="showScreen('chat-list-screen')">
+                  <div class="desktop-app-icon" id="desktop-chat-icon" onclick="showScreen('chat-list-screen')">
                     <div class="icon-bg-desktop"><img loading="lazy" decoding="async" id="icon-img-qq" src="assets/app-icons/qq.png?v=20261130b" alt="QQ"></div> <span class="label"data-lang-key="homeAppQQ">QQ</span>
                   </div>
                   <div class="desktop-app-icon" onclick="showScreen('world-book-screen')">

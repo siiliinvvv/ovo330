@@ -1876,8 +1876,16 @@
     } catch (e) { return ''; }
   }
 
+  /* v2.9.68：聊天里说出实时位置后（ChatLiveSync 写入 live 站点），已打开的面板跟着重载 */
+  function reloadFromStore() {
+    if (!state.panel) return;
+    try { ensureProfiles(sources()); rerenderKeepScroll(); } catch (e) {}
+  }
+  window.addEventListener('life-schedule:live', function () { setTimeout(reloadFromStore, 30); });
+
   window.LifeSchedule = {
     open: open, close: close, rededuce: rededuce,
+    reloadFromStore: reloadFromStore,
     toggleMe: toggleMe, VERSION: VERSION,
     senseBlock: senseBlock, weatherForCity: weatherForCity, fetchWeather: fetchWeather,
     currentCity: currentCity, wxKind: wxKind,
