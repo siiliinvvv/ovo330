@@ -626,3 +626,7 @@ assets/               图标与演示图
   - 新增 `header-scroll-fix.css`：聊天顶栏按钮过多时支持横向滑动，标题带柔和背景置顶不重叠，顶栏骨架高度不变。
   - 新增 `api-doctor.js`：只读监听 4xx 失败并在 API 设置页提供「API 连通性自检」，检测主/副 API、显示实际 URL 与模型名、定位 404 原因并支持一键修正失效的 DeepSeek 模型名（deepseek-chat / deepseek-reasoner / deepseek-flash → deepseek-v4-flash）。
   - 资源版本 st-facts.js?v=20261224h、st-facts-ui.js?v=20261224d、st-facts-voice.js/css?v=20261224a、header-scroll-fix.css?v=20261224a、api-doctor.js?v=20261224c；SW v2.9.61。
+- **2026-12-24（顶栏统一功能浮窗 + 长期记忆表格可视化，v2.9.62）**：
+  - 新增 `chat-quick-menu.js` / `chat-quick-menu.css`：聊天顶栏的「一起听（音乐）」与「长期记忆」合并为统一「更多功能」按钮（四点网格图标），点击弹出功能浮窗选择；原按钮保留在 DOM 并沿用全部事件绑定，浮窗选择时转发点击，顶栏骨架高度 93/62px 不变。
+  - 新增 `memory-table.js` / `memory-table.css`：长期记忆页由卡片流改为「记忆表格」（角色 / 时间 / 记忆内容 / 操作四列，表头吸顶、斑马纹、搜索、角色筛选、时间排序）；直接转换原 `.favorite-item-card` 为表格行，完整保留 `.edit-memory-btn` / `.delete-memory-btn` 及 `data-author-id`、`data-memory-timestamp`，原有编辑/删除/精炼/总结/滚动懒加载全部生效。
+  - 资源版本 chat-quick-menu.js/css?v=20261224a、memory-table.js?v=20261224b、memory-table.css?v=20261224d；SW 升 v2.9.62。
