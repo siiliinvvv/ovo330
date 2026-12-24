@@ -18,10 +18,13 @@
   function tipFor(status, url, model, msg) {
     var text = String(msg || '');
     if (status === 404) {
-      if (BAD_DEEPSEEK[model] || /deepseek/i.test(model)) {
+      if (/\/v1\/v1|\/chat\/completions\/v1/.test(url)) return '反代地址重复拼接了 /v1 或 /chat/completions，请把反代地址填成根地址，如 https://api.deepseek.com。';
+      if (/file not found|cannot post|not found/i.test(text)) {
+        return '服务端返回「File not found」：反代地址路径不对或未转发 /v1/chat/completions（不是模型名问题）。请把反代地址填成根地址，或确认中转支持 OpenAI 兼容路径。';
+      }
+      if (BAD_DEEPSEEK[model]) {
         return 'DeepSeek 已下线旧模型名（deepseek-chat / deepseek-reasoner），请在 API 设置把模型改为 deepseek-v4-flash（或 deepseek-v4-pro）。';
       }
-      if (/\/v1\/v1|\/chat\/completions\/v1/.test(url)) return '反代地址重复拼接了 /v1 或 /chat/completions，请把反代地址填成根地址，如 https://api.deepseek.com。';
       return '请求路径或模型不存在（404）：检查反代地址末尾是否多写了 /v1/chat/completions，以及模型名是否正确。';
     }
     if (status === 401 || status === 403) return 'API Key 无效或无权访问该模型，请检查密钥与账号余额。';

@@ -630,3 +630,8 @@ assets/               图标与演示图
   - 新增 `chat-quick-menu.js` / `chat-quick-menu.css`：聊天顶栏的「一起听（音乐）」与「长期记忆」合并为统一「更多功能」按钮（四点网格图标），点击弹出功能浮窗选择；原按钮保留在 DOM 并沿用全部事件绑定，浮窗选择时转发点击，顶栏骨架高度 93/62px 不变。
   - 新增 `memory-table.js` / `memory-table.css`：长期记忆页由卡片流改为「记忆表格」（角色 / 时间 / 记忆内容 / 操作四列，表头吸顶、斑马纹、搜索、角色筛选、时间排序）；直接转换原 `.favorite-item-card` 为表格行，完整保留 `.edit-memory-btn` / `.delete-memory-btn` 及 `data-author-id`、`data-memory-timestamp`，原有编辑/删除/精炼/总结/滚动懒加载全部生效。
   - 资源版本 chat-quick-menu.js/css?v=20261224a、memory-table.js?v=20261224b、memory-table.css?v=20261224d；SW 升 v2.9.62。
+- **2026-12-24（群聊 404 自愈与诊断，v2.9.63）**：
+  - 新增 `group-chat-404-fix.js`：针对「私聊正常、群聊 404」的纯前端旁路修复，只作用于群聊请求，私聊零改动。
+  - 三层处理：① 前置瘦身（群聊 system 超过 16000 字时保留头尾与记忆/状态要点、裁剪历史、移除 tools/response_format 等非必需字段）；② URL 规范化（修正重复 `/v1`、倒序 `/chat/completions/v1`、末尾停在 `/v1`）；③ 404 最小上下文降级重试一次（≤5000 字 system + 最近 6 条消息），成功则静默恢复群聊，失败保留原 404。
+  - 诊断写入 `localStorage['ephone-group404-diag']`（不含密钥，纳入云备份），并在「API 连通性自检」弹窗展示群聊/私聊请求体积与恢复状态；`api-doctor.js` 修正 404 提示，区分「File not found 反代路径问题」与「模型名失效」。
+  - 资源版本 group-chat-404-fix.js?v=20261224a、api-doctor.js?v=20261224d；SW 升 v2.9.63。
