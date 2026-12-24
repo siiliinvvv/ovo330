@@ -2,7 +2,7 @@
 // 依赖已全部本地化到 vendor/，这里只缓存同源资源，不再依赖外部 CDN。
 
 // 缓存版本号（每次发布核心文件有更新时 +1，会触发旧缓存清理）
-const CACHE_VERSION = 'v2.9.68';
+const CACHE_VERSION = 'v2.9.69';
 const CACHE_NAME = `ephone-cache-${CACHE_VERSION}`;
 
 // 安装时预缓存：只放体积小、首屏必需的文件
@@ -81,6 +81,7 @@ const PRECACHE = [
   './st-facts-voice.js?v=20261224c',
   './header-scroll-fix.css?v=20261224a',
   './api-doctor.js?v=20261224d',
+  './api-model-fetch.js?v=20261224a',
   './chat-quick-menu.css?v=20261224a',
   './chat-quick-menu.js?v=20261224e',
   './memory-table.css?v=20261224f',
