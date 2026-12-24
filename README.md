@@ -39,6 +39,9 @@ xhs/                  小红书模块
 
 fanqie-native.css     番茄小说原生板块样式（橙红配色，作用域 #fanqie-screen）
 fanqie-native.js      番茄小说原生板块逻辑（自包含数据与交互，非 iframe）
+st-facts.js           结构化事实卡记忆引擎（冲突消解/旧记忆迁移/fetch 注入）
+st-facts-ui.js        结构化记忆管理界面（API 设置页「管理事实卡」入口）
+st-facts.css          结构化记忆界面样式（作用域 #st-facts-screen / .stf-modal）
 vendor/               本地化的第三方依赖（见下）
 assets/               图标与演示图
   app-icons/          应用图标（主屏用）
@@ -600,3 +603,9 @@ assets/               图标与演示图
   - 真机移动端 `viewport-fit=cover` + 系统状态栏/手势条覆盖番茄顶栏与底栏，导致返回键、搜索/刷新不可见以及底部五个功能按钮无法点击。
   - `fanqie-native.css`：`.fq-topbar` 高度与 padding-top 加 `env(safe-area-inset-top, 0px)`；`.fq-bottom-nav` 高度与 padding-bottom 加 `env(safe-area-inset-bottom, 0px)`；`.fq-toast` 底部位置同步避开手势区。
   - `index.html`（`fanqie-native.css/js?v=20261224b`）、`sw.js`（v2.9.57）；模拟 iPhone 安全区（上 47px / 下 34px）下顶栏与底栏按钮命中及点击全部通过。
+- **2026-12-24（结构化事实卡记忆，v2.9.58）**：
+  - 新增 `st-facts.js` / `st-facts-ui.js` / `st-facts.css`：把原来全量平铺的 `chat.longTermMemory` 升级为结构化事实卡（主体/关系/客体/类型/作用域/置信度/来源/有效期），不动混淆 `script.js` 与 `GeminiChatDB` 表结构。
+  - 冲突消解：相同主体 + 关系出现不同客体时，自动把旧卡标 `superseded` 并指向新卡；置顶卡不自动覆盖，新卡带冲突提示交用户裁决；支持恢复、置顶、待确认采纳。
+  - 分层作用域：`chat`（当前会话）/ `role`（跨会话跟随角色）/ `world`（全局共享）/ `user`（用户本人）；按置顶、与提问相关性、置信度、时间衰减打分，裁剪到条数与字数预算后以「事实线索」措辞注入 system（延续防死板原则）。
+  - 兼容与运维：旧 `longTermMemory` 保留原样，提供一次性「迁移旧记忆」；事实存 `localStorage['ephone-st-facts-v1']`，以 `ephone-` 前缀自动纳入 `cloud-backup.js` 的 GitHub 备份/恢复；支持离线规则抽取、可选 AI 抽取、JSON 导入导出与「查看注入」调试面板。
+  - 入口：API 设置页「参数设置 → 结构化记忆 → 管理事实卡」；资源 `?v=20261224a`，SW 升 v2.9.58。
