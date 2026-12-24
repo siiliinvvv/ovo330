@@ -150,6 +150,38 @@
       '<div><label>结构化记忆</label><div class="settings-desc">事实卡、冲突消解与按需召回（SillyTavern 风格）</div></div>' +
       '<button class="settings-mini-btn" id="stf-entry-btn">管理事实卡</button>';
     row.parentNode.insertBefore(item, row.nextSibling);
+    var entry = document.getElementById('stf-entry-btn');
+    if (entry) entry.addEventListener('click', open);
+  }
+
+  // 在「长期记忆」页顶部放一个显眼入口，避免设置页入口埋得太深
+  function injectMemoryBanner() {
+    var host = document.getElementById('long-term-memory-screen');
+    var list = document.getElementById('memory-list-container');
+    if (!host || !list || document.getElementById('stf-memory-banner')) return;
+    var banner = document.createElement('div');
+    banner.id = 'stf-memory-banner';
+    banner.setAttribute('role', 'button');
+    banner.setAttribute('tabindex', '0');
+    banner.innerHTML =
+      '<div class="stf-banner-text">' +
+        '<div class="stf-banner-title">结构化记忆 · 事实卡 <span class="stf-banner-badge" id="stf-banner-count"></span></div>' +
+        '<div class="stf-banner-desc">冲突自动消解 · 分层作用域 · 按需召回注入</div>' +
+      '</div>' +
+      '<span class="stf-banner-arrow">›</span>';
+    host.insertBefore(banner, list);
+    banner.addEventListener('click', open);
+    banner.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+    });
+    updateMemoryBanner();
+  }
+
+  function updateMemoryBanner() {
+    var badge = document.getElementById('stf-banner-count');
+    if (!badge || !window.StFacts) return;
+    var n = window.StFacts.list({ status: 'active' }).length;
+    badge.textContent = n ? n + ' 条生效' : '未添加';
   }
 
   function renderChips() {
@@ -225,6 +257,8 @@
         '</div>';
       }).join('');
     }
+
+    updateMemoryBanner();
 
     var elEn = document.getElementById('stf-cfg-enabled');
     var elMax = document.getElementById('stf-cfg-maxfacts');
@@ -471,17 +505,14 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') closeAllModals();
     });
-    var entry = d.getElementById('stf-entry-btn');
-    if (entry) entry.addEventListener('click', open);
-    // 若设置页 DOM 延迟生成，只在 api-settings-screen 子树观察一次，插入后立刻断开
-    if (!d.getElementById('stf-entry-btn')) {
-      var host = d.getElementById('api-settings-screen') || document.body;
+    // 设置页或长期记忆页若延迟重建 DOM，观察一次并在插入后断开
+    if (!d.getElementById('stf-entry-btn') || !d.getElementById('stf-memory-banner')) {
       var obs = new MutationObserver(function () {
-        if (d.getElementById('stf-entry-btn')) { obs.disconnect(); return; }
         injectSettingEntry();
-        if (d.getElementById('stf-entry-btn')) obs.disconnect();
+        injectMemoryBanner();
+        if (d.getElementById('stf-entry-btn') && d.getElementById('stf-memory-banner')) obs.disconnect();
       });
-      try { obs.observe(host, { childList: true, subtree: true }); } catch (e) {}
+      try { obs.observe(document.body, { childList: true, subtree: true }); } catch (e) {}
     }
   }
 
@@ -507,6 +538,7 @@
     buildDOM();
     bind();
     injectSettingEntry();
+    injectMemoryBanner();
     render();
   }
   if (document.readyState === 'loading') {
