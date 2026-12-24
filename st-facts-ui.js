@@ -8,7 +8,7 @@
   window.__stFactsUILoaded = true;
 
   var ROOT = 'st-facts-screen';
-  var ui = { scope: 'all', type: 'all', status: 'active', q: '', debug: false, editId: null };
+  var ui = { scope: 'all', type: 'all', status: 'active', q: '', debug: false, editId: null, role: '__current__' };
   var pendingCandidates = [];
 
   function toast(msg) {
@@ -55,6 +55,7 @@
       '<div class="stf-wrap">' +
         '<div class="stf-toolbar">' +
           '<input type="search" class="stf-search" id="stf-search" placeholder="搜索主体 / 关系 / 内容…">' +
+          '<select id="stf-role-select" class="stf-search" style="flex: 0 1 130px;"></select>' +
           '<div class="stf-chip-row" id="stf-scope-chips"></div>' +
         '</div>' +
         '<div class="stf-chip-row" id="stf-status-chips"></div>' +
@@ -90,6 +91,7 @@
           '<div class="stf-field"><label>作用域</label><select id="stf-f-scope"></select></div>' +
           '<div class="stf-field"><label>置信度（0.1~1）</label><input id="stf-f-confidence" type="number" min="0.1" max="1" step="0.05" value="0.9"></div>' +
         '</div>' +
+        '<div class="stf-field"><label>归属角色（role 作用域跨会话跟随）</label><input id="stf-f-role" placeholder="例如：林夏"></div>' +
         '<div class="stf-field"><label>原文 / 备注（可选）</label><textarea id="stf-f-raw" placeholder="记录这句话的原文或出处"></textarea></div>' +
         '<div class="stf-stats" id="stf-conflict-hint"></div>' +
         '<div class="stf-modal-foot">' +
@@ -207,7 +209,21 @@
     var pending = all.filter(function (f) { return f.status === 'pending'; });
     var superseded = all.filter(function (f) { return f.status === 'superseded'; });
     var c = activeChatInfo();
+    var curRole = c ? (c.name || c.originalName || '') : '';
+    var rs = F.roleNamesSync();
+    if (curRole && rs.indexOf(curRole) < 0) rs.unshift(curRole);
+    var roleSel = document.getElementById('stf-role-select');
+    if (roleSel) {
+      var roleOpts = [['__current__', curRole ? '当前角色：' + curRole : '当前角色'], ['__all__', '全部角色']].concat(
+        rs.map(function (r) { return [r, r]; })
+      );
+      roleSel.innerHTML = roleOpts.map(function (x) {
+        return '<option value="' + escHtml(x[0]) + '"' + (ui.role === x[0] ? ' selected' : '') + '>' + escHtml(x[1]) + '</option>';
+      }).join('');
+    }
+    var roleFilter = ui.role === '__all__' ? '' : (ui.role === '__current__' ? curRole : ui.role);
     var opts = { status: ui.status === 'all' ? null : ui.status, q: ui.q };
+    if (roleFilter) opts.roleName = roleFilter;
     if (ui.scope === 'chat') {
       opts.scope = 'chat';
       if (c) opts.chatId = c.id;
@@ -217,7 +233,7 @@
     document.getElementById('stf-stats').textContent =
       '生效 ' + active.length + ' · 待确认 ' + pending.length + ' · 已覆盖 ' + superseded.length +
       '　|　当前注入：' + (cfg.enabled && cfg.inject ? '开' : '关') + '，最多 ' + cfg.maxFacts + ' 条 / ' + cfg.maxChars + ' 字' +
-      (c ? '　|　会话：' + (c.name || c.originalName || '') : '');
+      (roleFilter ? '　|　角色：' + roleFilter : '　|　全部角色');
 
     var listEl = document.getElementById('stf-list');
     if (!rows.length) {
@@ -300,8 +316,11 @@
     document.getElementById('stf-f-predicate').value = fact ? fact.predicate : '';
     document.getElementById('stf-f-object').value = fact ? fact.object : '';
     document.getElementById('stf-f-type').value = fact ? fact.type : 'preference';
-    document.getElementById('stf-f-scope').value = fact ? fact.scope : 'chat';
     document.getElementById('stf-f-confidence').value = fact ? fact.confidence : 0.9;
+    var curRole = activeChatInfo();
+    var roleName = curRole ? (curRole.name || curRole.originalName || '') : '';
+    document.getElementById('stf-f-role').value = fact ? (fact.roleName || roleName) : roleName;
+    document.getElementById('stf-f-scope').value = fact ? fact.scope : (roleName ? 'role' : 'chat');
     document.getElementById('stf-f-raw').value = fact ? (fact.raw || '') : '';
     document.getElementById('stf-conflict-hint').textContent = '';
     openModal('stf-editor-modal');
@@ -315,6 +334,7 @@
       object: document.getElementById('stf-f-object').value,
       type: document.getElementById('stf-f-type').value,
       scope: document.getElementById('stf-f-scope').value,
+      roleName: document.getElementById('stf-f-role').value.trim(),
       confidence: parseFloat(document.getElementById('stf-f-confidence').value) || 0.9,
       raw: document.getElementById('stf-f-raw').value,
       status: 'active'
@@ -359,6 +379,7 @@
     });
     d.getElementById('stf-add-btn').addEventListener('click', function () { openEditor(null); });
     d.getElementById('stf-search').addEventListener('input', function (e) { ui.q = e.target.value; render(); });
+    d.getElementById('stf-role-select').addEventListener('change', function (e) { ui.role = e.target.value; render(); });
     d.getElementById('stf-scope-chips').addEventListener('click', function (e) {
       var b = e.target.closest('[data-scope]');
       if (b) { ui.scope = b.getAttribute('data-scope'); render(); }
@@ -439,7 +460,8 @@
       var c = activeChatInfo();
       var cands = window.StFacts.extractRules(txt, {
         chatId: c ? c.id : window.StFacts._state.activeChatId,
-        roleName: c ? (c.name || c.originalName || '') : ''
+        roleName: c ? (c.name || c.originalName || '') : '',
+        scope: c ? 'role' : 'chat'
       });
       pendingCandidates = [];
       cands.forEach(function (x) {
@@ -459,7 +481,8 @@
         var c = activeChatInfo();
         var cands = await window.StFacts.extractAI(txt, {
           chatId: c ? c.id : window.StFacts._state.activeChatId,
-          roleName: c ? (c.name || c.originalName || '') : ''
+          roleName: c ? (c.name || c.originalName || '') : '',
+          scope: c ? 'role' : 'chat'
         });
         pendingCandidates = [];
         cands.forEach(function (x) {

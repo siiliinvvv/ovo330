@@ -1,0 +1,336 @@
+/* st-facts-viz.css — v2.9.60 · 记忆图谱/时间线、角色状态面板、消息级溯源与体检
+ * 作用域：#stf-viz-screen / #stf-state-widget / #stf-chat-state-bar / .stf-trace
+ */
+#stf-viz-screen {
+  display: flex;
+  flex-direction: column;
+  background: var(--secondary-bg, #fff);
+  color: var(--text-primary, #1f1f1f);
+  overflow: hidden;
+}
+#stf-viz-screen .stfv-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 15px 28px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#stf-viz-screen .stfv-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#stf-viz-screen .stfv-tab {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color, #e0e0e0);
+  background: transparent;
+  color: var(--text-secondary, #8a8a8a);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#stf-viz-screen .stfv-tab.on {
+  border-color: var(--accent-color, #007bff);
+  background: var(--accent-color, #007bff);
+  color: #fff;
+}
+#stf-viz-screen .stfv-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#stf-viz-screen .stfv-filters select {
+  flex: 1 1 120px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border-color, #e0e0e0);
+  background: var(--secondary-bg, #fff);
+  color: var(--text-primary, #1f1f1f);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+#stf-viz-screen .stfv-card {
+  border: 1px solid var(--border-color, #e0e0e0);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--secondary-bg, #fff);
+  box-sizing: border-box;
+}
+#stf-viz-screen .stfv-hint {
+  font-size: 11px;
+  color: var(--text-secondary, #8a8a8a);
+  line-height: 1.5;
+}
+#stf-viz-screen .stfv-svg-wrap {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+#stf-viz-screen .stfv-svg-wrap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#stf-viz-screen .stfv-svg-wrap svg .stfv-edge {
+  stroke: var(--border-color, #c8c8c8);
+  stroke-width: 1.2;
+  fill: none;
+}
+#stf-viz-screen .stfv-svg-wrap svg .stfv-node {
+  cursor: pointer;
+}
+#stf-viz-screen .stfv-svg-wrap svg .stfv-node circle {
+  fill: var(--secondary-bg, #fff);
+  stroke: var(--accent-color, #007bff);
+  stroke-width: 1.5;
+}
+#stf-viz-screen .stfv-svg-wrap svg .stfv-node.center circle {
+  fill: var(--accent-color, #007bff);
+}
+#stf-viz-screen .stfv-svg-wrap svg .stfv-node.selected circle {
+  stroke-width: 3;
+}
+#stf-viz-screen .stfv-svg-wrap svg text {
+  font-family: inherit;
+  font-size: 10px;
+  fill: var(--text-primary, #1f1f1f);
+  text-anchor: middle;
+  pointer-events: none;
+}
+#stf-viz-screen .stfv-svg-wrap svg .stfv-node.center text,
+#stf-viz-screen .stfv-svg-wrap svg .stfv-elabel {
+  fill: #fff;
+}
+#stf-viz-screen .stfv-svg-wrap svg .stfv-elabel {
+  font-size: 9px;
+  fill: var(--text-primary, #1f1f1f);
+  paint-order: stroke;
+  stroke: var(--secondary-bg, #fff);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+#stf-viz-screen .stfv-detail {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#stf-viz-screen .stfv-item {
+  border: 1px solid var(--border-color, #e0e0e0);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#stf-viz-screen .stfv-item-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#stf-viz-screen .stfv-item b { font-weight: 600; }
+#stf-viz-screen .stfv-rel { color: var(--accent-color, #007bff); margin: 0 3px; }
+#stf-viz-screen .stfv-ops { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+#stf-viz-screen .stfv-op {
+  padding: 2px 7px;
+  font-size: 11px;
+  border-radius: 5px;
+  border: 1px solid var(--border-color, #e0e0e0);
+  background: transparent;
+  color: var(--text-secondary, #8a8a8a);
+  cursor: pointer;
+}
+#stf-viz-screen .stfv-day {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-color, #007bff);
+  margin: 10px 0 6px;
+  padding-left: 8px;
+  border-left: 3px solid var(--accent-color, #007bff);
+}
+#stf-viz-screen .stfv-schedule {
+  font-size: 11px;
+  color: var(--text-secondary, #8a8a8a);
+  background: var(--muted-bg, rgba(127, 127, 127, .08));
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  line-height: 1.5;
+}
+#stf-viz-screen .stfv-audit-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+#stf-viz-screen .stfv-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color, #e0e0e0);
+  color: var(--text-secondary, #8a8a8a);
+}
+#stf-viz-screen .stfv-badge.warn {
+  border-color: var(--accent-color, #007bff);
+  color: var(--accent-color, #007bff);
+}
+#stf-viz-screen .stfv-group-title {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 10px 0 6px;
+}
+#stf-viz-screen .stfv-empty {
+  text-align: center;
+  padding: 34px 16px;
+  color: var(--text-secondary, #8a8a8a);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.stfv-flash {
+  outline: 2px solid var(--accent-color, #007bff);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* 角色状态面板：手机桌面小组件 */
+#stf-state-widget {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  background: rgba(255, 255, 255, .42);
+  color: #1f1f1f;
+  border-radius: 16px;
+  padding: 10px 12px;
+  font-size: 12px;
+  box-sizing: border-box;
+  cursor: default;
+}
+#stf-state-widget .stfw-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+  font-size: 12px;
+}
+#stf-state-widget .stfw-role {
+  font-weight: 400;
+  font-size: 11px;
+  opacity: .8;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#stf-state-widget .stfw-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+#stf-state-widget .stfw-chip {
+  border: 1px solid rgba(0, 0, 0, .12);
+  background: rgba(255, 255, 255, .55);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#stf-state-widget .stfw-chip b { font-weight: 600; }
+#stf-state-widget .stfw-foot {
+  font-size: 10px;
+  opacity: .7;
+  cursor: pointer;
+}
+#phone-screen.dark-mode #stf-state-widget {
+  background: rgba(40, 40, 46, .72);
+  color: #f2f2f7;
+  border-color: rgba(255, 255, 255, .16);
+}
+#phone-screen.dark-mode #stf-state-widget .stfw-chip {
+  background: rgba(255, 255, 255, .1);
+  border-color: rgba(255, 255, 255, .18);
+}
+
+/* 聊天页顶部状态条 */
+#stf-chat-state-bar {
+  position: absolute;
+  top: 93px;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  overflow-x: auto;
+  background: var(--secondary-bg, #fff);
+  border-bottom: 1px solid var(--border-color, #e0e0e0);
+  box-sizing: border-box;
+  scrollbar-width: none;
+}
+@media (min-width: 900px) {
+  #stf-chat-state-bar { top: 62px; }
+}
+#chat-messages.stf-has-state-bar { padding-top: 144px; }
+#stf-chat-state-bar::-webkit-scrollbar { display: none; }
+#stf-chat-state-bar[hidden] { display: none; }
+#stf-chat-state-bar .stfw-chat-chip {
+  flex: 0 0 auto;
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-color, #007bff);
+  color: var(--accent-color, #007bff);
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#stf-chat-state-bar .stfw-chat-empty {
+  font-size: 11px;
+  color: var(--text-secondary, #8a8a8a);
+}
+
+/* 消息级溯源 */
+.stf-trace {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--text-secondary, #8a8a8a);
+}
+.stf-trace-btn {
+  cursor: pointer;
+  opacity: .85;
+  user-select: none;
+}
+.stf-trace-body {
+  margin-top: 4px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px dashed var(--border-color, #d0d0d0);
+  background: var(--secondary-bg, #fff);
+  line-height: 1.6;
+  word-break: break-word;
+}
+.stf-trace-body[hidden] { display: none; }
+.stf-trace-body div { margin: 1px 0; }
+.stf-trace-body .stf-trace-tag {
+  color: var(--accent-color, #007bff);
+  margin-left: 4px;
+}
+
+@media (min-width: 900px) {
+  #stf-viz-screen .stfv-wrap {
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+}

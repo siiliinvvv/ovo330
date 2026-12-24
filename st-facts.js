@@ -56,8 +56,8 @@
     user: '用户本人'
   };
 
-  var store = { v: 1, cfg: Object.assign({}, DEFAULT_CFG), facts: [], migrated: {} };
-  var state = { activeChatId: null, activeChat: null };
+  var store = { v: 1, cfg: Object.assign({}, DEFAULT_CFG), facts: [], migrated: {}, hits: {} };
+  var state = { activeChatId: null, activeChat: null, lastInjected: null };
   var chatCache = { at: 0, list: null };
   var hookInstalled = false;
 
@@ -122,11 +122,13 @@
         store.v = 1;
         store.facts = Array.isArray(parsed.facts) ? parsed.facts : [];
         store.migrated = parsed.migrated && typeof parsed.migrated === 'object' ? parsed.migrated : {};
+        store.hits = parsed.hits && typeof parsed.hits === 'object' ? parsed.hits : {};
         store.cfg = Object.assign({}, DEFAULT_CFG, parsed.cfg || {});
       }
     } catch (e) {
       store.facts = [];
       store.migrated = {};
+      store.hits = {};
       store.cfg = Object.assign({}, DEFAULT_CFG);
     }
     try {
@@ -141,21 +143,26 @@
     return store;
   }
 
+  function emitChange() {
+    try { if (window.dispatchEvent) window.dispatchEvent(new CustomEvent('stf:changed')); } catch (e) {}
+  }
+
   var saveTimer = null;
   function save() {
     try {
+      emitChange();
       clearTimeout(saveTimer);
       saveTimer = setTimeout(function () {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            v: 1, cfg: store.cfg, facts: store.facts, migrated: store.migrated
+            v: 1, cfg: store.cfg, facts: store.facts, migrated: store.migrated, hits: store.hits
           }));
         } catch (e) {
           // 配额紧张时裁剪已废弃条目后重试一次
           prune(true);
           try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify({
-              v: 1, cfg: store.cfg, facts: store.facts, migrated: store.migrated
+              v: 1, cfg: store.cfg, facts: store.facts, migrated: store.migrated, hits: store.hits
             }));
           } catch (e2) { console.warn('[st-facts] 保存失败', e2); }
         }
@@ -163,16 +170,17 @@
     } catch (e) {}
   }
   function saveNow() {
+    emitChange();
     clearTimeout(saveTimer);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        v: 1, cfg: store.cfg, facts: store.facts, migrated: store.migrated
+        v: 1, cfg: store.cfg, facts: store.facts, migrated: store.migrated, hits: store.hits
       }));
     } catch (e) {
       prune(true);
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          v: 1, cfg: store.cfg, facts: store.facts, migrated: store.migrated
+          v: 1, cfg: store.cfg, facts: store.facts, migrated: store.migrated, hits: store.hits
         }));
       } catch (e2) {}
     }
@@ -198,6 +206,16 @@
   /* ---------------- 冲突消解 ---------------- */
 
   function findConflicts(candidate) {
+    if (candidate.type === 'state') {
+      var ck = norm(stateKeyOf(candidate));
+      var cv = norm(stateValueOf(candidate));
+      if (!ck || !cv) return [];
+      return store.facts.filter(function (f) {
+        if (!f || f.status !== 'active' || f.type !== 'state') return false;
+        if (norm(stateKeyOf(f)) !== ck) return false;
+        return norm(stateValueOf(f)) !== cv;
+      });
+    }
     var cp = canonicalPredicate(candidate.predicate);
     var cs = norm(candidate.subject);
     var co = norm(candidate.object);
@@ -333,6 +351,31 @@
     return store.facts.filter(function (f) { return f.id === id; })[0] || null;
   }
 
+  function chatRoleOf(chatId) {
+    if (chatId == null || !Array.isArray(chatCache.list)) return '';
+    var c = chatCache.list.filter(function (x) { return sameId(x.id, chatId); })[0];
+    return c ? (c.name || c.originalName || '') : '';
+  }
+
+  function roleNamesSync() {
+    var set = {};
+    (chatCache.list || []).forEach(function (c) {
+      var nm = c && (c.name || c.originalName);
+      if (nm) set[norm(nm)] = nm;
+    });
+    store.facts.forEach(function (f) {
+      if (f && f.roleName) set[norm(f.roleName)] = f.roleName;
+    });
+    return Object.keys(set).map(function (k) { return set[k]; }).sort(function (a, b) {
+      return a.localeCompare(b, 'zh-CN');
+    });
+  }
+
+  async function roleNames() {
+    await allChats(true);
+    return roleNamesSync();
+  }
+
   function list(opts) {
     opts = opts || {};
     var out = store.facts.filter(function (f) {
@@ -340,6 +383,13 @@
       if (opts.type && f.type !== opts.type) return false;
       if (opts.scope && f.scope !== opts.scope) return false;
       if (opts.chatId && f.scope === 'chat' && !sameId(f.chatId, opts.chatId)) return false;
+      if (opts.roleName) {
+        var rn = norm(opts.roleName);
+        var own = f.roleName || chatRoleOf(f.chatId);
+        if (!own || norm(own) !== rn) return false;
+        if (opts.onlyRole && f.scope !== 'role' &&
+            !(f.scope === 'chat' && norm(chatRoleOf(f.chatId)) === rn)) return false;
+      }
       if (opts.q) {
         var hay = [f.subject, f.predicate, f.object, f.raw, labelOf(f.type)].join(' ').toLowerCase();
         if (hay.indexOf(String(opts.q).toLowerCase()) < 0) return false;
@@ -413,8 +463,9 @@
     }).sort(function (a, b) { return b.score - a.score; });
   }
 
-  function buildBlock(systemText, query, chat) {
+  function buildBlock(systemText, query, chat, opts) {
     if (!store.cfg.enabled || !store.cfg.inject) return '';
+    opts = opts || {};
     var ranked = eligible(chat, query || systemText || '');
     if (!ranked.length) return '';
     var maxFacts = clamp(store.cfg.maxFacts, 1, 60);
@@ -429,6 +480,25 @@
       chars += line.length;
     }
     if (!lines.length) return '';
+    if (opts.record) {
+      var used = [];
+      for (var j = 0; j < lines.length; j++) {
+        var id = ranked[j].f.id;
+        used.push(ranked[j].f);
+        var h = store.hits[id] || { count: 0, lastAt: 0 };
+        h.count = (h.count || 0) + 1;
+        h.lastAt = now();
+        store.hits[id] = h;
+      }
+      state.lastInjected = {
+        ids: used.map(function (x) { return x.id; }),
+        facts: used,
+        at: now(),
+        chatId: chat ? normId(chat.id) : null,
+        roleName: chat ? (chat.name || chat.originalName || '') : ''
+      };
+      save();
+    }
     return '【' + MARK + '】以下是已确认的事实线索，只用来保证前后设定一致：\n' +
       lines.join('\n') +
       '\n注意：这些是事实底线，不是要你说的话；怎么表达、说不说、用什么语气，完全由你此刻决定。';
@@ -455,10 +525,11 @@
         setSys = function (v) { payload.system_instruction = { parts: [{ text: v }] }; };
       } else return null;
       if (String(sysText).indexOf(MARK) >= 0) return null;
-      if (!store.facts.some(function (f) { return f && f.status === 'active'; })) return null;
+      if (!store.facts.some(function (f) { return f && f.status === 'active'; })) { state.lastInjected = null; return null; }
+      state.lastInjected = null;
       var chat = await resolveChat(String(sysText));
       var query = lastUserText(payload) || (chat && (chat.name || chat.originalName)) || '';
-      var block = buildBlock(String(sysText), query, chat);
+      var block = buildBlock(String(sysText), query, chat, { record: true });
       if (!block) return null;
       setSys((sysText ? sysText + '\n\n' : '') + block);
       return [input, Object.assign({}, init || {}, { body: JSON.stringify(payload) })];
@@ -673,7 +744,7 @@
 
   function exportJSON() {
     saveNow();
-    return JSON.stringify({ app: 'ovo330-st-facts', v: 1, exportedAt: now(), facts: store.facts, cfg: store.cfg }, null, 2);
+    return JSON.stringify({ app: 'ovo330-st-facts', v: 1, exportedAt: now(), facts: store.facts, hits: store.hits, cfg: store.cfg }, null, 2);
   }
 
   function importJSON(text) {
@@ -688,6 +759,62 @@
     });
     saveNow();
     return { added: added, skipped: skipped };
+  }
+
+  /* ---------------- 状态变量（供桌面小组件与未来 {{setvar}} 联动） ---------------- */
+
+  function stateKeyOf(f) {
+    var p = String(f.predicate || '');
+    if (/^状态[:：]/.test(p)) return p.replace(/^状态[:：]/, '').trim();
+    var m = String(f.object || '').match(/^([\u4e00-\u9fa5A-Za-z0-9_]{1,16})\s*[=＝:：]/);
+    if (m) return m[1];
+    return p && p !== '相关' ? p : f.subject;
+  }
+
+  function stateValueOf(f) {
+    var obj = String(f.object || '').trim();
+    var m = obj.match(/^(?:[\u4e00-\u9fa5A-Za-z0-9_]{1,16}\s*[=＝:：]\s*)?(.+)$/);
+    var v = m ? m[1].trim() : obj;
+    return /^-?\d+(?:\.\d+)?$/.test(v) ? Number(v) : v;
+  }
+
+  function getStates(roleName) {
+    var opts = { status: 'active', type: 'state' };
+    if (roleName) opts.roleName = roleName;
+    var seen = {};
+    return list(opts).filter(function (f) {
+      var k = norm(stateKeyOf(f));
+      if (!k || seen[k]) return false;
+      seen[k] = 1;
+      return true;
+    }).map(function (f) {
+      return { key: stateKeyOf(f), value: stateValueOf(f), fact: f, roleName: f.roleName || chatRoleOf(f.chatId) };
+    }).sort(function (a, b) { return a.key.localeCompare(b.key, 'zh-CN'); });
+  }
+
+  function setVar(key, value, ctx) {
+    ctx = ctx || {};
+    var k = esc(key).slice(0, 20);
+    if (!k) return { ok: false, error: '状态名不能为空' };
+    var roleName = ctx.roleName || (state.activeChat && (state.activeChat.name || state.activeChat.originalName)) || '';
+    var r = add({
+      subject: ctx.subject || roleName || '我',
+      predicate: '状态',
+      object: k + '=' + esc(String(value)).slice(0, 120),
+      type: 'state',
+      scope: ctx.scope || (roleName ? 'role' : 'chat'),
+      chatId: ctx.chatId || state.activeChatId || null,
+      roleName: roleName,
+      confidence: 0.98,
+      source: ctx.source || 'state',
+      status: 'active'
+    });
+    return r;
+  }
+
+  function hitInfo(id) {
+    var h = store.hits && store.hits[id];
+    return h ? { count: Number(h.count) || 0, lastAt: Number(h.lastAt) || 0 } : { count: 0, lastAt: 0 };
   }
 
   function cfg() { return Object.assign({}, store.cfg); }
@@ -715,8 +842,10 @@
           chatCache.at = 0;
           var cached = (chatCache.list || []).filter(function (c) { return sameId(c.id, cid); })[0];
           state.activeChat = cached || null;
+          emitChange();
           allChats(true).then(function (list) {
             state.activeChat = (list || []).filter(function (c) { return sameId(c.id, cid); })[0] || null;
+            emitChange();
           });
         }
       }
@@ -736,6 +865,13 @@
     setStatus: setStatus,
     get: get,
     list: list,
+    roleNames: roleNames,
+    roleNamesSync: roleNamesSync,
+    getStates: getStates,
+    setVar: setVar,
+    hitInfo: hitInfo,
+    lastInjected: function () { return state.lastInjected; },
+    emitChange: emitChange,
     eligible: eligible,
     buildBlock: buildBlock,
     extractRules: extractRules,
