@@ -155,10 +155,11 @@
     if (typeof orig !== 'function') return;
     window.__ephoneMemoryHooked = true;
     window.fetch = function (input, init) {
-      var p = null;
+      var p = null, self = this, args = arguments;
       try { p = adjustFetch(orig, input, init); } catch (e) { p = null; }
       if (p && typeof p.then === 'function') {
-        return p.then(function (arr) { return arr ? orig.apply(window, arr) : orig.apply(window, arguments); }.bind(this));
+        // v2.9.64：回放外层原始参数；此前回调里用 arguments 实为 [null]，会 fetch(null) → /null 404
+        return p.then(function (arr) { return arr ? orig.apply(self, arr) : orig.apply(self, args); });
       }
       if (p) return orig.apply(this, p);
       return orig.apply(this, arguments);

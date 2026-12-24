@@ -186,10 +186,12 @@
     if (typeof orig !== 'function') return;
     window.__ausFetchHooked = true;
     window.fetch = function (input, init) {
-      var p = null;
+      var p = null, self = this, args = arguments;
       try { p = adjustFetch(orig, input, init); } catch (e) { p = null; }
       if (p && typeof p.then === 'function') {
-        return p.then(function (arr) { return arr ? orig.apply(this, arr) : orig.apply(this, arguments); }.bind(this));
+        // v2.9.64：必须回放外层原始参数（input/init）；此前写成回调内的 arguments（=[null]），
+        // 导致 adjustFetch 返回 null 时把请求发到相对路径 /null → 404，群聊等请求全挂。
+        return p.then(function (arr) { return arr ? orig.apply(self, arr) : orig.apply(self, args); });
       }
       if (p) return orig.apply(this, p);
       return orig.apply(this, arguments);

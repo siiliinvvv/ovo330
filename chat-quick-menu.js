@@ -1,13 +1,21 @@
-/* chat-quick-menu.js — v2.9.62
- * 聊天顶栏「音乐（一起听）」与「长期记忆」合并为一个统一入口，
+/* chat-quick-menu.js — v2.9.64
+ * 聊天顶栏「日程（生活地图）」「音乐（一起听）」「长期记忆」合并为一个统一入口，
  * 点击弹出功能浮窗选择；原按钮留在 DOM 中并保留全部事件绑定，
  * 浮窗选择时转发点击，避免改动 2MB 混淆 script.js。
  */
 (function () {
   var BTN_ID = 'chat-quick-menu-btn';
   var POP_ID = 'chat-quick-menu-pop';
-  var HIDDEN_IDS = ['open-memory-screen-btn', 'listen-together-btn'];
+  var HIDDEN_IDS = ['open-life-map-btn', 'open-memory-screen-btn', 'listen-together-btn'];
   var ITEMS = [
+    {
+      id: 'open-life-map-btn',
+      label: '日程',
+      desc: '生活日程 · 此刻在做什么',
+      icon: '<polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21 3 6" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>' +
+            '<line x1="9" y1="3" x2="9" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +
+            '<line x1="15" y1="6" x2="15" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+    },
     {
       id: 'open-memory-screen-btn',
       label: '长期记忆',

@@ -15,6 +15,7 @@
 
   var MARK = '现实日期与年龄感应';
   var SCHED_MARK = '生活日程自我感应';
+  var FLOW_MARK = '对话时间流逝感应';
   var state = {
     activeChatId: null,
     editingChatId: null,
@@ -166,6 +167,98 @@
     return lines.join('\n');
   }
 
+  /* v2.9.64：对话时间流逝感应块
+   * 角色对「时间流逝」不敏感的根因：提示词里只有「现在几点」和日程表，没有任何消息的时间戳，
+   * 模型不知道上一条消息是几分钟前还是几小时前，于是把隔了 4 小时的对话当成刚聊完。
+   * 这里读取该会话 history 的时间戳，算出「上一条消息 → 现在」的真实间隔，并明确要求
+   * 角色意识到空白时间、按当前日程站行动，不要沿用上一次对话时的时间点与活动。 */
+  function flowPad2(n) { return (n < 10 ? '0' : '') + n; }
+  function flowDayStart(ts) { var d = new Date(ts); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+  function flowClock(ts) { var d = new Date(ts); return flowPad2(d.getHours()) + ':' + flowPad2(d.getMinutes()); }
+  function flowWhen(ts, now) {
+    var dayDiff = Math.round((flowDayStart(now) - flowDayStart(ts)) / 86400000);
+    if (dayDiff <= 0) return '今天 ' + flowClock(ts);
+    if (dayDiff === 1) return '昨天 ' + flowClock(ts);
+    var d = new Date(ts);
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + flowClock(ts);
+  }
+  function flowGap(ms) {
+    if (ms < 0) ms = 0;
+    var sec = Math.round(ms / 1000);
+    if (sec < 60) return sec + ' 秒';
+    var mins = Math.round(ms / 60000);
+    if (mins < 60) return mins + ' 分钟';
+    var h = Math.floor(mins / 60), m = mins % 60;
+    if (h < 24) return h + ' 小时' + (m ? ' ' + m + ' 分钟' : '');
+    var days = Math.floor(h / 24), rh = h % 24;
+    return days + ' 天' + (rh ? ' ' + rh + ' 小时' : '');
+  }
+  function flowSpeaker(chat, m) {
+    if (!m) return '';
+    if (m.role === 'user') return '我（用户）';
+    if (chat && chat.isGroup) return String(m.senderName || m.sender || chat.name || '角色').trim() || '角色';
+    return String((chat && (chat.originalName || chat.name)) || m.senderName || '角色').trim() || '角色';
+  }
+  function flowSnippet(m) {
+    var s = String((m && m.content) == null ? '' : m.content).replace(/\s+/g, ' ').trim();
+    if (s.length > 20) s = s.slice(0, 20) + '…';
+    return s;
+  }
+  function buildFlowBlock(chat) {
+    if (!chat) return '';
+    try {
+      var now = Date.now();
+      var raw = Array.isArray(chat.history) ? chat.history : [];
+      var hist = raw.filter(function (m) {
+        return m && m.timestamp && !m.isHidden && (m.role === 'user' || m.role === 'assistant');
+      });
+      var lines = [];
+      lines.push('');
+      lines.push('---');
+      lines.push('# 【' + FLOW_MARK + '（实时注入，优先级高于旧设定）】');
+      var d = nowDateInfo(getSettings(chat).timeZone);
+      lines.push('- 现在是 ' + d.y + '年' + d.m + '月' + d.d + '日 ' + d.wd + ' ' + d.hh + ':' + d.mm + '。');
+
+      var prev = null, recent = [];
+      if (hist.length) {
+        var last = hist[hist.length - 1];
+        var lastIsTrigger = (now - last.timestamp) < 20000 && last.role === 'user';
+        if (lastIsTrigger && hist.length >= 2) {
+          prev = hist[hist.length - 2];
+          recent = hist.slice(Math.max(0, hist.length - 5), hist.length - 1);
+        } else {
+          prev = last;
+          recent = hist.slice(Math.max(0, hist.length - 4));
+        }
+      }
+
+      if (prev) {
+        var gap = now - prev.timestamp;
+        var prevName = flowSpeaker(chat, prev);
+        var prevWhen = flowWhen(prev.timestamp, now);
+        lines.push('- 上一条消息是「' + prevName + '」在 ' + prevWhen + ' 发的（' + flowSnippet(prev) + '），距现在已经过去 **' + flowGap(gap) + '**。');
+        if (recent.length) {
+          lines.push('- 最近几条消息的真实时间：' + recent.map(function (m) {
+            return flowClock(m.timestamp) + ' ' + flowSpeaker(chat, m) + '：' + flowSnippet(m);
+          }).join(' ｜ '));
+        }
+        var dayDiff = Math.round((flowDayStart(now) - flowDayStart(prev.timestamp)) / 86400000);
+        if (dayDiff >= 1) {
+          lines.push('- 这已经是' + (dayDiff === 1 ? '第二天' : ' ' + dayDiff + ' 天之后') + '了：上一次对话是' + (dayDiff === 1 ? '昨天' : '之前') + '的事，已经过去 **' + flowGap(gap) + '**。绝不要把上一次对话当成刚刚发生，也不要说「刚才」「刚刚」来指代那时候的事。');
+        } else if (gap >= 2 * 3600 * 1000) {
+          lines.push('- 时间已经过去很久了（' + flowGap(gap) + '）：绝不要把对话当成刚刚还在继续，也不要用「刚才」「刚刚」来指代上一次对话。你要清楚地意识到这段空白，并结合上面的生活日程（你此刻在哪、在做什么）自然反应——可以问对方这段时间去哪了/怎么现在才出现，可以提到自己刚忙完什么或等了多久；你的状态和心情应按现在的时刻来写。');
+        } else if (gap >= 30 * 60 * 1000) {
+          lines.push('- 距离上一条消息已经过去 ' + flowGap(gap) + '：对话不是连续的，请在回复里自然体现这段时间的间隔（例如问对方刚才去忙什么了、说说自己这半小时在做什么），不要当成秒回。');
+        } else if (gap >= 5 * 60 * 1000) {
+          lines.push('- 距离上一条消息已过去 ' + flowGap(gap) + '，注意对话不是秒回，按当前时刻衔接即可。');
+        }
+      }
+
+      lines.push('- 你对时间的流逝保持敏感：每条消息发生在不同时刻，你的位置、活动、状态和心情会随现实时间推进而变化；回复时始终以「现在」的时刻为准来理解「今天 / 刚才 / 等会儿」等说法，不要停留在上一次对话的时点，也不要重复已经过去的日程站。');
+      return lines.join('\n');
+    } catch (e) { return ''; }
+  }
+
   /* ---------------- 找当前请求对应的聊天 ---------------- */
   function sigOf(text, n) {
     return String(text || '').replace(/\s+/g, '').slice(0, n || 28);
@@ -267,13 +360,15 @@
       if (ref && sysText) {
         var needDate = sysText.indexOf(MARK) === -1;
         var needSched = sysText.indexOf(SCHED_MARK) === -1;
-        if (needDate || needSched) {
-          // 日程块对所有角色注入；日期/年龄块只对开了「实际日期感应」的角色注入
-          var chat = await pickChat(sysText, needDate && !needSched);
+        var needFlow = sysText.indexOf(FLOW_MARK) === -1;
+        if (needDate || needSched || needFlow) {
+          // 日程块与时间流逝块对所有角色注入；日期/年龄块只对开了「实际日期感应」的角色注入
+          var chat = await pickChat(sysText, needDate && !needSched && !needFlow);
           if (chat) {
             var block = '';
             if (needDate && getRds(chat).enabled) block += buildBlock(chat, getSettings(chat).timeZone);
             if (needSched) block += buildScheduleBlock(chat);
+            if (needFlow) block += buildFlowBlock(chat);
             if (block) {
               if (ref.kind === 'oai') ref.obj.content = sysText + block;
               else ref.obj.text = sysText + block;
@@ -628,6 +723,7 @@
     parseBirthYear: parseBirthYear,
     buildBlock: buildBlock,
     buildScheduleBlock: buildScheduleBlock,
+    buildFlowBlock: buildFlowBlock,
     nowDateInfo: nowDateInfo,
     _state: state,
     refreshEditingFromDom: refreshEditingFromDom
