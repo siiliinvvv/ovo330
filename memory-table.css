@@ -261,9 +261,9 @@ col.mt-c-ops { width: 60px; }
   line-height: 1.5;
   background: var(--secondary-bg, #f2f4f7);
   color: var(--text-primary, #333);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.45;
   vertical-align: top;
 }
 .mt-c-who .mt-chip {
