@@ -1,0 +1,217 @@
+/* sticker-studio.css — 独立表情包管理页 + 聊天表情面板（v2.9.73）
+ * 全部样式限定在 #sticker-studio-screen / #sticker-panel，不污染主应用。
+ */
+#sticker-studio-screen {
+  --ss-primary: #ff5a36;
+  --ss-soft: #fff2ec;
+  --ss-card: #fff;
+  --ss-ink: #1f2026;
+  --ss-sub: #8b8f98;
+  --ss-line: #f0ebe8;
+  background: #faf7f5;
+  color: var(--ss-ink);
+}
+#phone-screen.dark-mode #sticker-studio-screen {
+  --ss-card: #24252b;
+  --ss-ink: #eceef2;
+  --ss-sub: #92969f;
+  --ss-line: #34363e;
+  --ss-soft: #3a2a25;
+  background: #191a1f;
+}
+
+#sticker-studio-screen .ss-header {
+  flex: none;
+  height: calc(48px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) 14px 0;
+  display: flex; align-items: center; gap: 10px;
+  background: linear-gradient(90deg, #ff7848, #ff4f2c);
+  color: #fff;
+  box-sizing: border-box;
+}
+#sticker-studio-screen .ss-back {
+  width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;
+  border: none; background: rgba(255,255,255,.18); color: #fff;
+  border-radius: 10px; cursor: pointer; font-size: 24px; line-height: 1;
+}
+#sticker-studio-screen .ss-title { flex: 1; font-size: 18px; font-weight: 800; letter-spacing: .3px; }
+#sticker-studio-screen .ss-header-btn {
+  border: none; background: rgba(255,255,255,.2); color: #fff;
+  font-size: 12px; font-weight: 700; padding: 7px 12px; border-radius: 16px; cursor: pointer;
+}
+#sticker-studio-screen .ss-header-btn:active { opacity: .75; }
+
+#sticker-studio-screen .ss-body {
+  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+#sticker-studio-screen .ss-stats {
+  display: flex; gap: 8px; padding: 12px 14px 4px;
+}
+#sticker-studio-screen .ss-stat {
+  flex: 1; background: var(--ss-card); border: 1px solid var(--ss-line);
+  border-radius: 12px; padding: 9px 10px; text-align: center;
+}
+#sticker-studio-screen .ss-stat b { display: block; font-size: 17px; color: var(--ss-primary); }
+#sticker-studio-screen .ss-stat span { font-size: 10.5px; color: var(--ss-sub); }
+
+#sticker-studio-screen .ss-tip {
+  margin: 10px 14px 4px; padding: 9px 11px; border-radius: 10px;
+  background: var(--ss-soft); color: var(--ss-primary);
+  font-size: 11.5px; line-height: 1.55;
+}
+#sticker-studio-screen .ss-toolbar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 10px 14px 6px;
+}
+#sticker-studio-screen .ss-btn {
+  border: 1px solid var(--ss-line); background: var(--ss-card); color: var(--ss-ink);
+  font-size: 12px; font-weight: 600; padding: 7px 11px; border-radius: 16px; cursor: pointer;
+}
+#sticker-studio-screen .ss-btn.primary { background: var(--ss-primary); border-color: var(--ss-primary); color: #fff; }
+#sticker-studio-screen .ss-btn:active { transform: scale(.97); }
+#sticker-studio-screen .ss-search {
+  margin: 4px 14px 8px;
+}
+#sticker-studio-screen .ss-search input {
+  width: 100%; box-sizing: border-box; border: 1px solid var(--ss-line);
+  background: var(--ss-card); color: var(--ss-ink); border-radius: 14px;
+  padding: 8px 12px; font-size: 12.5px; outline: none;
+}
+#sticker-studio-screen .ss-search input:focus { border-color: var(--ss-primary); }
+#sticker-studio-screen .ss-groups {
+  display: flex; gap: 7px; overflow-x: auto; padding: 2px 14px 10px;
+  scrollbar-width: none;
+}
+#sticker-studio-screen .ss-groups::-webkit-scrollbar { display: none; }
+#sticker-studio-screen .ss-group-chip {
+  flex: none; border: 1px solid var(--ss-line); background: var(--ss-card);
+  color: var(--ss-sub); font-size: 12px; font-weight: 600;
+  padding: 6px 12px; border-radius: 16px; cursor: pointer;
+}
+#sticker-studio-screen .ss-group-chip.active {
+  background: var(--ss-primary); border-color: var(--ss-primary); color: #fff;
+}
+#sticker-studio-screen .ss-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+  padding: 0 14px calc(18px + env(safe-area-inset-bottom, 0px));
+}
+#sticker-studio-screen .ss-item {
+  background: var(--ss-card); border: 1px solid var(--ss-line); border-radius: 12px;
+  padding: 8px 7px; cursor: pointer; text-align: center; min-width: 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,.03);
+}
+#sticker-studio-screen .ss-item:active { transform: scale(.97); }
+#sticker-studio-screen .ss-item-img {
+  width: 100%; aspect-ratio: 1 / 1; object-fit: contain;
+  background: linear-gradient(145deg, #fff6f0, #ffe9de);
+  border-radius: 9px; display: block;
+}
+#phone-screen.dark-mode #sticker-studio-screen .ss-item-img {
+  background: linear-gradient(145deg, #322a27, #2a2422);
+}
+#sticker-studio-screen .ss-item-name {
+  margin-top: 6px; font-size: 11.5px; font-weight: 700;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#sticker-studio-screen .ss-item-meta {
+  margin-top: 2px; font-size: 9.5px; color: var(--ss-sub);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#sticker-studio-screen .ss-empty {
+  grid-column: 1 / -1; text-align: center; padding: 36px 16px;
+  color: var(--ss-sub); font-size: 12.5px; line-height: 1.7;
+}
+
+/* 弹窗 */
+#sticker-studio-screen .ss-modal-mask {
+  position: absolute; inset: 0; z-index: 60; display: none;
+  background: rgba(0,0,0,.42); align-items: flex-end;
+}
+#sticker-studio-screen .ss-modal-mask.show { display: flex; }
+#sticker-studio-screen .ss-modal {
+  width: 100%; max-height: 82%; overflow-y: auto;
+  background: var(--ss-card); color: var(--ss-ink);
+  border-radius: 18px 18px 0 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+}
+#sticker-studio-screen .ss-modal h3 { margin: 0 0 12px; font-size: 15px; font-weight: 800; }
+#sticker-studio-screen .ss-field { margin-bottom: 10px; }
+#sticker-studio-screen .ss-field label {
+  display: block; font-size: 11.5px; color: var(--ss-sub); margin-bottom: 5px;
+}
+#sticker-studio-screen .ss-field input,
+#sticker-studio-screen .ss-field select {
+  width: 100%; box-sizing: border-box; border: 1px solid var(--ss-line);
+  background: var(--ss-card); color: var(--ss-ink); border-radius: 10px;
+  padding: 8px 10px; font-size: 12.5px; outline: none;
+}
+#sticker-studio-screen .ss-field input:focus,
+#sticker-studio-screen .ss-field select:focus { border-color: var(--ss-primary); }
+#sticker-studio-screen .ss-role-list {
+  display: flex; flex-wrap: wrap; gap: 7px; max-height: 180px; overflow-y: auto;
+}
+#sticker-studio-screen .ss-role-chip {
+  border: 1px solid var(--ss-line); background: var(--ss-card); color: var(--ss-ink);
+  font-size: 11.5px; padding: 6px 10px; border-radius: 14px; cursor: pointer;
+}
+#sticker-studio-screen .ss-role-chip.on {
+  background: var(--ss-primary); border-color: var(--ss-primary); color: #fff;
+}
+#sticker-studio-screen .ss-modal-btns { display: flex; gap: 8px; margin-top: 14px; }
+#sticker-studio-screen .ss-modal-btns button {
+  flex: 1; border: none; border-radius: 12px; padding: 10px; font-size: 13px; font-weight: 700;
+  cursor: pointer;
+}
+#sticker-studio-screen .ss-modal-btns .cancel { background: var(--ss-line); color: var(--ss-ink); }
+#sticker-studio-screen .ss-modal-btns .save { background: var(--ss-primary); color: #fff; }
+#sticker-studio-screen .ss-modal-btns .danger { background: #ffe9e6; color: #d93025; }
+#sticker-studio-screen .ss-group-row {
+  display: flex; align-items: center; gap: 8px; padding: 8px 0;
+  border-bottom: 1px solid var(--ss-line); font-size: 12.5px;
+}
+#sticker-studio-screen .ss-group-row b { flex: 1; }
+#sticker-studio-screen .ss-group-row button {
+  border: none; background: var(--ss-soft); color: var(--ss-primary);
+  font-size: 11px; padding: 5px 9px; border-radius: 10px; cursor: pointer;
+}
+
+/* 聊天输入框表情面板增强 */
+#sticker-panel .ss-quick-head {
+  display: flex; align-items: center; gap: 7px; padding: 8px 12px;
+  border-bottom: 1px solid var(--border-color, #e8e8ec); overflow-x: auto;
+  scrollbar-width: none;
+}
+#sticker-panel .ss-quick-head::-webkit-scrollbar { display: none; }
+#sticker-panel .ss-quick-chip {
+  flex: none; border: 1px solid var(--border-color, #e8e8ec);
+  background: transparent; color: var(--text-secondary, #666);
+  font-size: 12px; padding: 5px 11px; border-radius: 15px; cursor: pointer;
+}
+#sticker-panel .ss-quick-chip.active {
+  background: var(--ss-primary, #ff5a36); border-color: var(--ss-primary, #ff5a36); color: #fff;
+}
+#sticker-panel .ss-quick-manage {
+  margin-left: auto; flex: none; border: none;
+  background: var(--ss-soft, #fff2ec); color: var(--ss-primary, #ff5a36);
+  font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 15px; cursor: pointer;
+}
+#sticker-panel .ss-quick-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 10px; padding: 12px; overflow-y: auto; flex: 1;
+}
+#sticker-panel .ss-quick-item {
+  text-align: center; cursor: pointer; padding: 5px; border-radius: 10px;
+}
+#sticker-panel .ss-quick-item:active { background: rgba(0,0,0,.06); }
+#sticker-panel .ss-quick-item img {
+  width: 62px; height: 62px; object-fit: contain; display: block; margin: 0 auto;
+}
+#sticker-panel .ss-quick-item span {
+  display: block; font-size: 10.5px; color: var(--text-secondary, #888);
+  margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#sticker-panel .ss-quick-empty {
+  grid-column: 1 / -1; text-align: center; color: var(--text-secondary, #888);
+  font-size: 12px; padding: 28px 10px;
+}

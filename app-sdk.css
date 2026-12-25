@@ -1,0 +1,127 @@
+/* app-sdk.css — 自定义应用运行时 + 应用商店编辑器 / 角色搓 App 弹窗（v2.9.73） */
+
+/* ---------------- 自定义应用屏幕骨架 ---------------- */
+#phone-screen .ovo-custom-screen {
+  background: #fafafa;
+  color: #1f2026;
+  display: none;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+}
+#phone-screen .ovo-custom-screen.active { display: flex; }
+#phone-screen.dark-mode .ovo-custom-screen { background: #1b1c21; color: #e8e9ec; }
+#phone-screen .ovo-custom-screen .ovo-custom-header {
+  flex: none;
+  height: calc(48px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) 14px 0;
+  display: flex; align-items: center; gap: 10px;
+  color: #fff; box-sizing: border-box;
+}
+#phone-screen .ovo-custom-screen .ovo-custom-back {
+  width: 34px; height: 34px; border: none; border-radius: 10px;
+  background: rgba(255,255,255,.2); color: #fff; font-size: 24px; line-height: 1;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+}
+#phone-screen .ovo-custom-screen .ovo-custom-title { flex: 1; font-size: 17px; font-weight: 800; }
+#phone-screen .ovo-custom-screen .ovo-custom-badge {
+  font-size: 10px; background: rgba(255,255,255,.22); padding: 4px 8px; border-radius: 10px;
+}
+#phone-screen .ovo-custom-screen .ovo-custom-body {
+  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  padding: 14px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  -webkit-overflow-scrolling: touch;
+}
+#phone-screen .ovo-custom-screen .ovo-custom-err {
+  background: #fff0ed; color: #c62828; border-radius: 10px; padding: 10px;
+  font-size: 12px; line-height: 1.6; white-space: pre-wrap;
+}
+
+/* ---------------- 应用商店：我的应用 / 编辑器 ---------------- */
+#as-tabs { flex-wrap: wrap; }
+#as-new-app-btn {
+  margin-left: auto; border: none; border-radius: 16px; padding: 6px 12px;
+  background: linear-gradient(90deg, #ff7848, #ff4f2c); color: #fff;
+  font-size: 12px; font-weight: 700; cursor: pointer;
+}
+#app-store-screen .as-card.is-custom .as-icon {
+  display: flex; align-items: center; justify-content: center; font-size: 26px;
+}
+#app-store-screen .as-card.is-custom .as-cat { background: #fff0e8; color: #ff5a36; }
+#phone-screen.dark-mode #app-store-screen .as-card.is-custom .as-cat { background: #3b2a24; color: #ff9a72; }
+
+.as-editor-mask {
+  position: absolute; inset: 0; z-index: 120; display: none;
+  background: rgba(0,0,0,.48); align-items: flex-end;
+}
+.as-editor-mask.show { display: flex; }
+.as-editor {
+  width: 100%; max-height: 90%; display: flex; flex-direction: column;
+  background: #fff; color: #1f2026; border-radius: 18px 18px 0 0;
+  padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box;
+}
+#phone-screen.dark-mode .as-editor { background: #24252b; color: #e8e9ec; }
+.as-editor h3 { margin: 0 0 10px; font-size: 16px; font-weight: 800; display: flex; align-items: center; }
+.as-editor h3 span { margin-left: auto; font-size: 12px; color: #8b8f98; font-weight: 500; }
+.as-editor-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.as-editor-row { display: flex; gap: 8px; }
+.as-editor-field { margin-bottom: 9px; flex: 1; min-width: 0; }
+.as-editor-field label { display: block; font-size: 11px; color: #8b8f98; margin-bottom: 4px; }
+.as-editor-field input,
+.as-editor-field select,
+.as-editor-field textarea {
+  width: 100%; box-sizing: border-box; border: 1px solid #e7e7eb; border-radius: 10px;
+  padding: 7px 9px; font-size: 12.5px; background: #fafafa; color: #1f2026; outline: none;
+  font-family: inherit;
+}
+#phone-screen.dark-mode .as-editor-field input,
+#phone-screen.dark-mode .as-editor-field select,
+#phone-screen.dark-mode .as-editor-field textarea {
+  background: #1c1d22; color: #e8e9ec; border-color: #383a42;
+}
+.as-editor-field textarea { resize: vertical; min-height: 56px; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; line-height: 1.5; }
+.as-editor-field input:focus, .as-editor-field textarea:focus { border-color: #ff5a36; }
+.as-editor-btns { display: flex; gap: 8px; margin-top: 10px; }
+.as-editor-btns button {
+  flex: 1; border: none; border-radius: 12px; padding: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.as-editor-btns .cancel { background: #eee; color: #444; }
+.as-editor-btns .save { background: linear-gradient(90deg, #ff7848, #ff4f2c); color: #fff; }
+.as-editor-btns .danger { background: #ffe9e6; color: #d93025; flex: 0 0 72px; }
+
+/* ---------------- 聊天内「让 TA 搓个应用」入口与弹窗 ---------------- */
+#chat-ai-app-btn {
+  color: #8b5cf6;
+}
+#ovo-appgen-modal {
+  position: absolute; inset: 0; z-index: 130; display: none;
+  background: rgba(0,0,0,.45); align-items: flex-end;
+}
+#ovo-appgen-modal.show { display: flex; }
+#ovo-appgen-modal .og-box {
+  width: 100%; max-height: 78%; overflow-y: auto;
+  background: #fff; color: #1f2026; border-radius: 18px 18px 0 0;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box;
+}
+#phone-screen.dark-mode #ovo-appgen-modal .og-box { background: #24252b; color: #e8e9ec; }
+#ovo-appgen-modal h3 { margin: 0 0 6px; font-size: 16px; font-weight: 800; }
+#ovo-appgen-modal .og-sub { font-size: 11.5px; color: #8b8f98; margin-bottom: 12px; line-height: 1.5; }
+#ovo-appgen-modal .og-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+#ovo-appgen-modal .og-preset {
+  border: 1px solid #e7e7eb; background: #fafafa; color: #555;
+  font-size: 11.5px; padding: 6px 10px; border-radius: 14px; cursor: pointer;
+}
+#ovo-appgen-modal textarea {
+  width: 100%; box-sizing: border-box; min-height: 76px; resize: vertical;
+  border: 1px solid #e7e7eb; border-radius: 12px; padding: 10px; font-size: 13px;
+  font-family: inherit; background: #fafafa; color: #1f2026; outline: none;
+}
+#phone-screen.dark-mode #ovo-appgen-modal textarea { background: #1c1d22; color: #e8e9ec; border-color: #383a42; }
+#ovo-appgen-modal textarea:focus { border-color: #8b5cf6; }
+#ovo-appgen-modal .og-btns { display: flex; gap: 8px; margin-top: 12px; }
+#ovo-appgen-modal .og-btns button {
+  flex: 1; border: none; border-radius: 12px; padding: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+#ovo-appgen-modal .og-btns .cancel { background: #eee; color: #444; }
+#ovo-appgen-modal .og-btns .go { background: linear-gradient(90deg, #a78bfa, #7c3aed); color: #fff; }
+#ovo-appgen-modal .og-status { font-size: 11.5px; color: #8b5cf6; margin-top: 8px; min-height: 16px; }

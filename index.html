@@ -52,7 +52,7 @@
        浏览器与其余资源并行下载，首屏即可带上美化。theme-switcher.js 后续会复用这些 link。 -->
   <script>
   (function () {
-    var KEY = 'ephone-builtin-theme', VER = '20261222c';
+    var KEY = 'ephone-builtin-theme', VER = '20261225c';
     var AMP = { none: [], auto: ['mobile','desktop'], mobile: ['mobile'], desktop: ['desktop'] };
     var v = 'none';
     try { v = localStorage.getItem(KEY) || 'none'; } catch (e) {}
@@ -166,6 +166,8 @@
   <link rel="stylesheet" href="view-stack.css?v=20261224a">
   <link rel="stylesheet" href="char-privacy-apps.css?v=20261224a">
   <link rel="stylesheet" href="app-store.css?v=20261224a">
+  <link rel="stylesheet" href="sticker-studio.css?v=20261225c">
+  <link rel="stylesheet" href="app-sdk.css?v=20261225c">
   <link rel="stylesheet" href="notify-bar.css?v=20261224a">
   <link rel="stylesheet" href="st-facts.css?v=20261224b">
   <link rel="stylesheet" href="st-facts-viz.css?v=20261224b">
@@ -282,7 +284,9 @@
   <!-- v2.9.67：查手机可选「手记」「♥视频」隐私软件（R18 开关控制） -->
   <script src="char-privacy-apps.js?v=20261224a" defer="defer"></script>
   <!-- v2.9.67：应用商店（小红书/番茄/美团/晋江/X 按需安装加载并缓存到桌面） -->
-  <script src="app-store.js?v=20261225b" defer="defer"></script>
+  <script src="app-store.js?v=20261225c" defer="defer"></script>
+  <script src="sticker-studio.js?v=20261225c" defer="defer"></script>
+  <script src="app-sdk.js?v=20261225c" defer="defer"></script>
   <!-- v2.9.67：离线信息层（角色背景生活细节，不挤占主模型预算） -->
   <script src="offline-info-layer.js?v=20261224a" defer="defer"></script>
   <!-- v2.9.68：顶部轻量通知条 + 未读角标（角色发来消息时在手机顶部弹出，点击进入聊天） -->

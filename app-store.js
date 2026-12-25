@@ -67,6 +67,15 @@
       '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
       '<rect width="48" height="48" rx="12" fill="#0f1013"/>' +
       '<path d="M27.6 21.7 37.4 10h-2.3l-8.5 10.1L19.9 10H11l10.3 15L11 38h2.3l9-10.7L29.2 38H38L27.6 21.7Zm-3.2 3.8-1-1.5-8.3-11.8h3.6l6.7 9.6 1 1.5 8.7 12.4h-3.6l-7.1-10.2Z" fill="#fff"/>' +
+      '</svg>',
+    'sticker-studio':
+      '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<defs><linearGradient id="asg-ss" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb36b"/><stop offset="1" stop-color="#ff5a36"/></linearGradient></defs>' +
+      '<rect width="48" height="48" rx="12" fill="url(#asg-ss)"/>' +
+      '<path d="M10 10h28v20l-10 10H10z" fill="#fff" opacity=".95"/>' +
+      '<path d="M28 40v-10h10z" fill="#ffd9c9"/>' +
+      '<circle cx="18.5" cy="22" r="1.8" fill="#ff5a36"/><circle cx="27.5" cy="22" r="1.8" fill="#ff5a36"/>' +
+      '<path d="M18 28c1.6 2.2 3.2 3 4.5 3s2.9-.8 4.5-3" fill="none" stroke="#ff5a36" stroke-width="2" stroke-linecap="round"/>' +
       '</svg>'
   };
 
@@ -118,11 +127,54 @@
       rating: '4.5', size: '约 5.4 MB',
       bare: true, // 资源由 lazy-apps.js / pp.js 在打开时按需加载
       open: function () { if (typeof window.openXSocialApp === 'function') window.openXSocialApp(); }
+    },
+    {
+      id: 'sticker-studio', name: '表情包', cat: '工具', tag: '导入 · 分组 · 角色绑定',
+      desc: '本地 Blob 存储的表情包管理：导入图片、分组、绑定角色；聊天里发 [表情:名称] 就会自动冒出来。',
+      rating: '4.9', size: '约 36 KB',
+      bare: true, // 随主页面预加载（聊天表情面板与提示词注入需要常驻）
+      screen: 'sticker-studio-screen',
+      open: function () {
+        if (window.StickerStudio && typeof window.StickerStudio.open === 'function') window.StickerStudio.open('home-screen');
+        else if (typeof window.showScreen === 'function') window.showScreen('sticker-studio-screen');
+      }
     }
   ];
   function appById(id) {
-    for (var i = 0; i < CATALOG.length; i++) if (CATALOG[i].id === id) return CATALOG[i];
+    var all = allApps();
+    for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
     return null;
+  }
+  /* ---------------- 自定义应用（OVOApp SDK） ---------------- */
+  var external = [];
+  function extFromDef(def) {
+    return {
+      id: def.id, name: def.name, cat: '自制', tag: def.desc || '自定义小应用',
+      desc: def.desc || '自定义小应用', rating: '自建', size: '本地存储',
+      icon: def.icon || '✨', color: def.color || '#7c3aed', custom: true,
+      bare: true, // 运行时由 app-sdk.js 现场构建屏幕
+      open: function () {
+        if (window.OVOApp && typeof window.OVOApp.run === 'function') window.OVOApp.run(def);
+      }
+    };
+  }
+  function syncExternal() {
+    var defs = (window.OVOApp && typeof window.OVOApp.all === 'function') ? window.OVOApp.all() : [];
+    external = defs.map(extFromDef);
+  }
+  function allApps() {
+    syncExternal();
+    return CATALOG.concat(external);
+  }
+  function registerExternal(def) {
+    syncExternal();
+    renderDesktop(); renderStore();
+  }
+  function unregisterExternal(id) {
+    state.apps = state.apps.filter(function (x) { return x !== id; });
+    saveState();
+    syncExternal();
+    renderDesktop(); renderStore();
   }
 
   /* ---------------- 安装状态 ---------------- */
@@ -331,9 +383,11 @@
           '<div class="as-tabs" id="as-tabs">' +
             '<button type="button" class="as-tab active" data-tab="all">全部应用</button>' +
             '<button type="button" class="as-tab" data-tab="installed">已安装</button>' +
+            '<button type="button" class="as-tab" data-tab="custom">我的应用</button>' +
+            '<button type="button" id="as-new-app-btn">＋ 新建应用</button>' +
           '</div>' +
           '<div class="as-grid" id="as-grid"></div>' +
-          '<div class="as-foot">安装 = 按需下载并缓存该应用的样式、界面与脚本 · 移除只清桌面图标，角色数据仍保留在本机。<br>按需加载：小红书 · 番茄小说 · 美团外卖 · 晋江文学城 · X</div>' +
+          '<div class="as-foot">安装 = 按需下载并缓存该应用的样式、界面与脚本 · 移除只清桌面图标，角色数据仍保留在本机。<br>支持用 OVOApp SDK 写自己的小应用，或在聊天里让 TA 一句话现搓一个。</div>' +
         '</div>' +
       '</div>';
     var el = box.firstElementChild;
@@ -350,6 +404,7 @@
       });
       renderStore();
     });
+    $('as-new-app-btn').addEventListener('click', function () { openEditor(); });
     $('as-grid').addEventListener('click', function (e) {
       var b = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
       if (!b) return;
@@ -358,6 +413,7 @@
       if (act === 'install') install(id);
       else if (act === 'remove') remove(id);
       else if (act === 'open') launch(id);
+      else if (act === 'edit') openEditor(id);
     });
   }
 
@@ -375,15 +431,20 @@
     if (inst) {
       actions =
         '<button type="button" class="as-btn as-primary" data-action="open" data-id="' + app.id + '">打开</button>' +
+        (app.custom ? '<button type="button" class="as-btn as-ghost" data-action="edit" data-id="' + app.id + '">编辑</button>' : '') +
         '<button type="button" class="as-btn as-ghost" data-action="remove" data-id="' + app.id + '">移除</button>';
     } else if (busy) {
       actions = '<button type="button" class="as-btn as-install" disabled><span class="as-spin"></span>正在下载并缓存…</button>';
     } else {
-      actions = '<button type="button" class="as-btn as-install" data-action="install" data-id="' + app.id + '">安装到桌面</button>';
+      actions = '<button type="button" class="as-btn as-install" data-action="install" data-id="' + app.id + '">安装到桌面</button>' +
+        (app.custom ? '<button type="button" class="as-btn as-ghost" data-action="edit" data-id="' + app.id + '">编辑</button>' : '');
     }
-    return '<div class="as-card' + (inst ? ' is-installed' : '') + '" data-app="' + app.id + '">' +
+    var iconHtml = app.custom
+      ? '<span style="font-size:26px;line-height:1;">' + esc(app.icon || '✨') + '</span>'
+      : (ICONS[app.id] || '');
+    return '<div class="as-card' + (inst ? ' is-installed' : '') + (app.custom ? ' is-custom' : '') + '" data-app="' + app.id + '">' +
       '<div class="as-card-top">' +
-        '<div class="as-icon">' + (ICONS[app.id] || '') + '</div>' +
+        '<div class="as-icon"' + (app.custom ? ' style="background:' + esc(app.color || '#7c3aed') + '"' : '') + '>' + iconHtml + '</div>' +
         '<div class="as-info">' +
           '<div class="as-name">' + esc(app.name) + '<span class="as-cat">' + esc(app.cat) + '</span></div>' +
           '<div class="as-tag">' + esc(app.tag) + '</div>' +
@@ -400,13 +461,13 @@
     if (!app) return;
     var el = document.querySelector('#as-grid [data-cache-for="' + id + '"]');
     if (el) el.style.display = (isInstalled(id) && app._cached === true) ? '' : 'none';
-    var cached = CATALOG.filter(function (a) { return isInstalled(a.id) && a._cached === true; }).length;
+    var cached = allApps().filter(function (a) { return isInstalled(a.id) && a._cached === true; }).length;
     if ($('as-stat-cache')) $('as-stat-cache').textContent = String(cached);
   }
 
   function refreshCacheBadges() {
     if (!window.caches || typeof caches.match !== 'function') return;
-    CATALOG.forEach(function (app) {
+    allApps().forEach(function (app) {
       if (!isInstalled(app.id)) return;
       checkCached(app).then(function (ok) { app._cached = ok; updateCardCache(app.id); });
     });
@@ -415,18 +476,23 @@
   function renderStore() {
     var grid = $('as-grid');
     if (!grid) return;
-    var list = CATALOG.filter(function (a) { return curTab === 'all' || isInstalled(a.id); });
+    var list = allApps().filter(function (a) {
+      if (curTab === 'custom') return !!a.custom;
+      if (curTab === 'installed') return isInstalled(a.id);
+      return true;
+    });
     if (!list.length) {
       grid.innerHTML =
         '<div class="as-empty">' + EMPTY_SVG +
-          '<div class="as-empty-title">还没有安装应用</div>' +
-          '<div class="as-empty-sub">去「全部应用」挑几个装到桌面，桌面上点开即用</div>' +
+          '<div class="as-empty-title">' + (curTab === 'custom' ? '还没有自制应用' : '还没有安装应用') + '</div>' +
+          '<div class="as-empty-sub">' + (curTab === 'custom' ? '点右上角「＋ 新建应用」用 SDK 写一个小应用，或在聊天里让 TA 现搓' : '去「全部应用」挑几个装到桌面，桌面上点开即用') + '</div>' +
         '</div>';
     } else {
       grid.innerHTML = list.map(cardHtml).join('');
     }
-    var cached = CATALOG.filter(function (a) { return isInstalled(a.id) && a._cached === true; }).length;
-    if ($('as-stat-all')) $('as-stat-all').textContent = String(CATALOG.length);
+    var all = allApps();
+    var cached = all.filter(function (a) { return isInstalled(a.id) && a._cached === true; }).length;
+    if ($('as-stat-all')) $('as-stat-all').textContent = String(all.length);
     if ($('as-stat-on')) $('as-stat-on').textContent = String(state.apps.length);
     if ($('as-stat-cache')) $('as-stat-cache').textContent = String(cached);
     refreshCacheBadges();
@@ -460,8 +526,11 @@
       var d = document.createElement('div');
       d.className = 'desktop-app-icon ' + DESK_CLASS;
       d.setAttribute('data-ovo-app', id);
+      var deskIcon = app.custom
+        ? '<span style="font-size:26px;line-height:1;display:flex;align-items:center;justify-content:center;width:100%;height:100%;">' + esc(app.icon || '✨') + '</span>'
+        : (ICONS[id] || '');
       d.innerHTML =
-        '<div class="icon-bg-desktop as-desk-icon">' + (ICONS[id] || '') + '</div>' +
+        '<div class="icon-bg-desktop as-desk-icon"' + (app.custom ? ' style="background:' + esc(app.color || '#7c3aed') + '"' : '') + '>' + deskIcon + '</div>' +
         '<span class="label">' + esc(app.name) + '</span>';
       d.addEventListener('click', function () { launch(id); });
       host.appendChild(d);
@@ -475,7 +544,7 @@
     var b = dock.querySelector('.as-dock-badge');
     var seen = false;
     try { seen = localStorage.getItem(SEEN_KEY) === '1'; } catch (e) {}
-    var left = CATALOG.filter(function (a) { return !isInstalled(a.id); }).length;
+    var left = allApps().filter(function (a) { return !isInstalled(a.id); }).length;
     if (!seen && left > 0) {
       if (!b) { b = document.createElement('span'); b.className = 'as-dock-badge'; dock.appendChild(b); }
       b.textContent = String(left);
@@ -484,9 +553,97 @@
     }
   }
 
+  /* ---------------- 自定义应用编辑器（OVOApp SDK） ---------------- */
+  var SDK_EXAMPLE = [
+    '<div style="padding:8px 0">',
+    '  <div style="font-size:22px;font-weight:800;" id="og-count">0</div>',
+    '  <div style="font-size:12px;color:#8b8f98;margin-bottom:14px;">今天已经记下啦</div>',
+    '  <button id="og-add" style="border:none;border-radius:12px;padding:11px 16px;background:#7c3aed;color:#fff;font-weight:700;">＋ 记一次</button>',
+    '</div>'
+  ].join('\n');
+  var SDK_JS_EXAMPLE = [
+    'var n = api.data.get("count", 0);',
+    'api.text("og-count", String(n));',
+    'api.on("og-add", "click", function () {',
+    '  n += 1; api.data.set("count", n);',
+    '  api.text("og-count", String(n));',
+    '  api.toast("已记下第 " + n + " 次～");',
+    '});'
+  ].join('\n');
+
+  function ensureEditor() {
+    if ($('as-editor-mask')) return;
+    var box = document.createElement('div');
+    box.id = 'as-editor-mask';
+    box.className = 'as-editor-mask';
+    box.innerHTML =
+      '<div class="as-editor">' +
+        '<h3 id="as-editor-title">新建自定义应用 <span>OVOApp SDK v1.0</span></h3>' +
+        '<div class="as-editor-scroll">' +
+          '<div class="as-editor-row">' +
+            '<div class="as-editor-field" style="flex:2"><label>应用名称</label><input id="ae-name" maxlength="12" placeholder="例如：今日打卡"></div>' +
+            '<div class="as-editor-field" style="flex:1"><label>图标 emoji</label><input id="ae-icon" maxlength="4" value="✨"></div>' +
+            '<div class="as-editor-field" style="flex:1"><label>主题色</label><input id="ae-color" value="#7c3aed"></div>' +
+          '</div>' +
+          '<div class="as-editor-field"><label>一句话简介</label><input id="ae-desc" maxlength="60" placeholder="这个小应用能做什么"></div>' +
+          '<div class="as-editor-field"><label>HTML（界面片段）</label><textarea id="ae-html" rows="4"></textarea></div>' +
+          '<div class="as-editor-field"><label>CSS（自动限定在本应用内）</label><textarea id="ae-css" rows="3"></textarea></div>' +
+          '<div class="as-editor-field"><label>JS（已注入 OVOApp / api / root）</label><textarea id="ae-js" rows="5"></textarea></div>' +
+          '<div style="font-size:10.5px;color:#8b8f98;line-height:1.6;">SDK：<b>api.html / api.on / api.text / api.val / api.data.get|set / api.ai / api.chat.send / api.toast / api.router.back</b></div>' +
+        '</div>' +
+        '<div class="as-editor-btns"><button class="danger" id="ae-del" style="display:none">删除</button>' +
+          '<button class="cancel" id="ae-cancel">取消</button><button class="save" id="ae-save">保存并安装</button></div>' +
+      '</div>';
+    ($('phone-screen') || document.body).appendChild(box);
+    $('ae-cancel').onclick = function () { box.classList.remove('show'); };
+    box.addEventListener('click', function (e) { if (e.target === box) box.classList.remove('show'); });
+    $('ae-save').onclick = function () {
+      var name = ($('ae-name').value || '').trim();
+      if (!name) return toast('请填写应用名称');
+      if (!window.OVOApp) return toast('SDK 尚未加载');
+      var def = window.OVOApp.register({
+        id: $('ae-del').getAttribute('data-id') || undefined,
+        name: name, icon: ($('ae-icon').value || '✨').trim(),
+        color: ($('ae-color').value || '#7c3aed').trim(),
+        desc: ($('ae-desc').value || '').trim(),
+        html: $('ae-html').value, css: $('ae-css').value, js: $('ae-js').value
+      });
+      if (!def) return;
+      if (!isInstalled(def.id)) install(def.id);
+      else { renderDesktop(); renderStore(); }
+      box.classList.remove('show');
+      toast('「' + def.name + '」已保存并安装到桌面');
+    };
+    $('ae-del').onclick = function () {
+      var id = $('ae-del').getAttribute('data-id');
+      if (!id || !window.confirm('删除这个自制应用？')) return;
+      if (window.OVOApp) window.OVOApp.unregister(id);
+      box.classList.remove('show');
+      toast('已删除自制应用');
+    };
+  }
+
+  function openEditor(id) {
+    ensureEditor();
+    var def = id && window.OVOApp ? window.OVOApp.get(id) : null;
+    $('as-editor-title').firstChild.textContent = def ? '编辑自定义应用 ' : '新建自定义应用 ';
+    $('ae-name').value = def ? def.name : '';
+    $('ae-icon').value = def ? def.icon : '✨';
+    $('ae-color').value = def ? def.color : '#7c3aed';
+    $('ae-desc').value = def ? def.desc : '';
+    $('ae-html').value = def ? def.html : SDK_EXAMPLE;
+    $('ae-css').value = def ? def.css : '#og-count{color:#7c3aed}';
+    $('ae-js').value = def ? def.js : SDK_JS_EXAMPLE;
+    var del = $('ae-del');
+    del.style.display = def ? '' : 'none';
+    del.setAttribute('data-id', def ? def.id : '');
+    $('as-editor-mask').classList.add('show');
+  }
+
   /* ---------------- 启动 ---------------- */
   function boot() {
     if (typeof window.showToast === 'function' && window.showToast.ex) savedGlobalToast = window.showToast;
+    syncExternal();
     ensureScreen();
     renderDesktop();
     renderStore();
@@ -507,7 +664,10 @@
     remove: remove,
     launch: launch,
     open: openStore,
-    checkCached: checkCached
+    checkCached: checkCached,
+    registerExternal: registerExternal,
+    unregisterExternal: unregisterExternal,
+    allApps: allApps
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
