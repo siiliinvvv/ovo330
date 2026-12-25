@@ -546,6 +546,13 @@ col.mt-c-ops { width: 46px; }
   word-break: break-word;
 }
 .mt-detail-dash { color: var(--text-secondary, #9aa0aa); opacity: .6; font-size: 11.5px; }
+.mt-detail-foot { display: flex; justify-content: flex-end; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--border-color, rgba(0,0,0,.08)); }
+.mt-reparse-btn {
+  border: 1px solid var(--accent-color, #1677ff); background: transparent;
+  color: var(--accent-color, #1677ff); font-size: 11.5px; border-radius: 14px;
+  padding: 5px 11px; cursor: pointer;
+}
+.mt-reparse-btn:active { background: color-mix(in srgb, var(--accent-color, #1677ff) 10%, transparent); }
 
 /* 暗色模式（弹窗挂在 body 下，同时兼容两种标记） */
 #phone-screen.dark-mode ~ .mt-detail-mask .mt-detail,

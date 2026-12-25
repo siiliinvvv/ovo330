@@ -1188,6 +1188,71 @@
   var EYE_ON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/></svg>';
   var EYE_OFF = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 6.2A10.7 10.7 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.6M6.2 8.2C3.6 9.9 2 12 2 12s3.6 6 10 6c1.3 0 2.5-.2 3.6-.6"/></svg>';
 
+  /* v2.9.71：大城市底图——密集路网 / 楼群 / 公园水系 / 路标地标
+     纯装饰层（pointer-events:none，z-index 低于所有头像与站点图钉），
+     不随角色变化，保证日程点位始终清晰可点。 */
+  function cityMapInner() {
+    var blocks = [
+      // 第一排（顶环城路以北）
+      [2, 2, 13, 10, 'b1'], [16, 2, 14, 10, 'b2'], [32, 2, 14, 10, 'tower'], [48, 2, 14, 10, 'b3'], [64, 2, 14, 10, 'b1'], [80, 2, 18, 10, 'b2'],
+      // 第二排（15% ~ 28%）
+      [2, 18, 13, 10, 'b3'], [16, 18, 14, 10, 'b1'], [32, 18, 14, 10, 'b2'], [48, 18, 14, 10, 'tower'], [64, 18, 14, 10, 'b3'], [80, 18, 18, 10, 'b1'],
+      // 第三排（31% ~ 44%）
+      [2, 34, 13, 10, 'b2'], [16, 34, 14, 10, 'tower'], [32, 34, 14, 10, 'b1'], [48, 34, 14, 10, 'b2'], [64, 34, 14, 10, 'b1'], [80, 34, 18, 10, 'tower'],
+      // 第四排（50% ~ 60%）
+      [2, 50, 13, 10, 'b1'], [16, 50, 14, 10, 'b3'], [32, 50, 14, 10, 'tower'], [48, 50, 14, 10, 'b1'], [64, 50, 14, 10, 'b2'], [80, 50, 18, 10, 'b3'],
+      // 第五排（66% ~ 75%）
+      [2, 66, 13, 9, 'b2'], [16, 66, 14, 9, 'b1'], [32, 66, 14, 9, 'b3'], [48, 66, 14, 9, 'b2'], [64, 66, 14, 9, 'tower'], [80, 66, 18, 9, 'b1'],
+      // 第六排（82% ~ 89%）
+      [2, 82, 13, 7, 'b3'], [16, 82, 14, 7, 'b2'], [32, 82, 14, 7, 'b1'], [48, 82, 14, 7, 'b3'],
+      // 第七排（93% ~ 98%）
+      [2, 93, 13, 5, 'b1'], [16, 93, 14, 5, 'b3'], [32, 93, 14, 5, 'b2'], [48, 93, 14, 5, 'b1'], [64, 93, 14, 5, 'b2'], [80, 93, 18, 5, 'b3']
+    ];
+    var blockHtml = blocks.map(function (b) {
+      return '<div class="ls-city-b ' + b[4] + '" style="left:' + b[0] + '%;top:' + b[1] + '%;width:' + b[2] + '%;height:' + b[3] + '%"></div>';
+    }).join('');
+    var roads =
+      '<div class="ls-city-rd h sub" style="top:15%"></div>' +
+      '<div class="ls-city-rd h dash main" style="top:47%"></div>' +
+      '<div class="ls-city-rd h sub" style="top:78%"></div>' +
+      '<div class="ls-city-rd h lane" style="top:31%"></div>' +
+      '<div class="ls-city-rd h lane" style="top:63%"></div>' +
+      '<div class="ls-city-rd h lane" style="top:91%"></div>' +
+      '<div class="ls-city-rd v sub" style="left:19%"></div>' +
+      '<div class="ls-city-rd v dash main" style="left:50%"></div>' +
+      '<div class="ls-city-rd v sub" style="left:81%"></div>' +
+      '<div class="ls-city-rd v lane" style="left:35%"></div>' +
+      '<div class="ls-city-rd v lane" style="left:65%"></div>' +
+      '<div class="ls-city-rd v lane" style="left:94%"></div>' +
+      '<div class="ls-city-rd v ring" style="left:3%"></div>';
+    var parks =
+      '<div class="ls-city-park" style="left:64%;top:18%;width:14%;height:10%"></div>' +
+      '<div class="ls-city-park" style="left:2%;top:66%;width:13%;height:9%"></div>' +
+      '<div class="ls-city-water" style="left:64%;top:82%;width:34%;height:14%"></div>' +
+      '<div class="ls-city-plaza" style="left:32%;top:50%;width:14%;height:10%"></div>';
+    var metro =
+      '<div class="ls-city-metro" style="left:6%;top:57%;width:86%;"><i style="left:9%"></i><i style="left:33%"></i><i style="left:56%"></i><i style="left:79%"></i></div>';
+    var signs =
+      '<span class="ls-city-sign" style="left:4%;top:42%">中山大道</span>' +
+      '<span class="ls-city-sign" style="left:51%;top:3%">建国路</span>' +
+      '<span class="ls-city-sign" style="left:66%;top:73%">滨江路</span>' +
+      '<span class="ls-city-sign" style="left:3%;top:20%">解放街</span>' +
+      '<span class="ls-city-sign" style="left:70%;top:10%">人民路</span>' +
+      '<span class="ls-city-sign" style="left:82%;top:55%">环城高架</span>';
+    var landmarks =
+      '<span class="ls-city-land" style="left:65%;top:21%">中央公园</span>' +
+      '<span class="ls-city-land" style="left:33%;top:53%">市民广场</span>' +
+      '<span class="ls-city-land" style="left:49%;top:21%">CBD金融区</span>' +
+      '<span class="ls-city-land" style="left:3%;top:69%">滨河公园</span>' +
+      '<span class="ls-city-land" style="left:81%;top:37%">大学城</span>' +
+      '<span class="ls-city-land" style="left:17%;top:37%">中心医院</span>' +
+      '<span class="ls-city-land" style="left:65%;top:69%">体育馆</span>' +
+      '<span class="ls-city-land" style="left:17%;top:85%">老城区</span>' +
+      '<span class="ls-city-land" style="left:81%;top:85%">科技园</span>' +
+      '<span class="ls-city-land" style="left:49%;top:85%">火车站</span>';
+    return '<div class="ls-city-layer">' + parks + blockHtml + roads + metro + landmarks + signs + '</div>';
+  }
+
   function render() {
     if (!state.panel) return;
     var shell = state.panel.querySelector('.ls-shell');
@@ -1262,12 +1327,7 @@
       '    <div class="ls-map-hint">点节点看详情 · 双指缩放</div>';
 
     var mapOpen = '<div class="ls-map" id="lsMap"><div class="ls-map-stage" id="lsMapStage" style="transform:translate(' + state.panX + 'px,' + state.panY + 'px) scale(' + state.zoom + ')">' +
-      '<div class="ls-map-grid"></div>' +
-      '<div class="ls-map-block" style="left:6%;top:14%;width:32%;height:24%"></div>' +
-      '<div class="ls-map-block" style="left:56%;top:8%;width:36%;height:28%"></div>' +
-      '<div class="ls-map-block" style="left:14%;top:60%;width:30%;height:30%"></div>' +
-      '<div class="ls-map-block" style="left:60%;top:62%;width:32%;height:28%"></div>' +
-      '<div class="ls-road h"></div><div class="ls-road v"></div>';
+      '<div class="ls-map-grid"></div>' + cityMapInner();
     var mapClose = '</div>' + wxFx(wx) + zoomHtml + '</div>';
 
     if (isGroupAll()) {

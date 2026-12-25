@@ -13,6 +13,7 @@
   var ROOT = 'fanqie-screen';
   var state = null;
   var ui = { cat: '推荐', page: 'home', history: [], rank: 'heat', manage: false, selected: {}, detailBook: null, detailPost: null, readChapter: null, publishCat: '都市', publishTags: [] };
+  var busy = false;
 
   function esc(s) {
     return String(s == null ? '' : s)
@@ -27,7 +28,7 @@
 
   /* ---------- 内置示例数据（番茄小说风格） ---------- */
   function seed() {
-    return {
+    var d = {
       profile: { name: '番茄书虫', id: '12345678', heat: '1.2M', fans: '35.6k', following: '128', avatar: '' },
       cats: CATS.slice(),
       tropes: ['甜宠', '破镜重圆', '先婚后爱', '青梅竹马', '双向奔赴', '追妻火葬场'],
@@ -109,6 +110,9 @@
       shelf: ['p1', 'p3'],
       myPosts: []
     };
+    // v2.9.71：内置示例也改成完整长篇章节，避免「篇幅太短」
+    d.posts.forEach(seedLong);
+    return d;
   }
 
   function load() {
@@ -123,6 +127,10 @@
           if (!Array.isArray(state.cps)) state.cps = [];
           if (!Array.isArray(state.shelf)) state.shelf = [];
           if (!state.profile) state.profile = seed().profile;
+          if (!Array.isArray(state.myPosts)) state.myPosts = [];
+          state.posts.forEach(seedLong);
+          state.myPosts.forEach(function (p) { seedLong(p, -1, true); });
+          save();
           return;
         }
       }
@@ -135,6 +143,264 @@
   }
   function allPosts() { return state.myPosts.concat(state.posts); }
   function findPost(id) { return allPosts().filter(function (p) { return p.id === id; })[0]; }
+
+  /* ---------- v2.9.71：长篇同人文生成（主 API + 离线长篇兜底） ---------- */
+  var CN_NUM = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十'];
+  var SCENES = {
+    '都市': { place: '写字楼下那条种满梧桐的街', time: '傍晚六点半', item: '还冒着热气的纸袋', sound: '车流与红灯倒计时的滴答声' },
+    '校园': { place: '教学楼三楼靠窗的走廊', time: '下午最后一节课后', item: '夹着便签的练习册', sound: '操场上传来的哨声与笑声' },
+    '甜宠': { place: '楼下亮着暖灯的小饭馆', time: '下过雨的晚上', item: '一碗特意留着的热汤', sound: '屋檐滴水和碗筷轻碰的声音' },
+    '末世': { place: '临时营地外侧的瞭望台', time: '风声渐紧的黄昏', item: '清点过两遍的物资箱', sound: '铁皮被风掀动的轻响' },
+    'ABO': { place: '安静得能听见钟摆的休息室', time: '午后', item: '一枚搁在桌角的文件标记', sound: '走廊尽头压低的脚步声' },
+    '年代': { place: '供销社门口那棵老槐树下', time: '飘着细雪的清早', item: '用报纸包好的糖票与馒头', sound: '自行车铃与远处广播声' },
+    '无限流': { place: '街角那家永远亮灯的便利店', time: '凌晨两点', item: '一张边角泛黄的规则纸', sound: '冷柜压缩机低低的嗡鸣' },
+    '悬疑': { place: '旧楼四层的档案室', time: '雨夜', item: '一页被折过角的旧记录', sound: '窗外雨点敲在铁皮雨棚上' },
+    '磕CP': { place: '家里那盏没关的厨房灯下', time: '加完班的深夜', item: '温在锅里的粥', sound: '挂钟秒针不紧不慢的走动声' },
+    '推荐': { place: '城市天台被晚风拂过的角落', time: '华灯初上时', item: '一条迟迟没发出去的消息', sound: '远处霓虹与车流汇成的低鸣' }
+  };
+  function pick(arr, seed) { return arr[Math.abs(seed) % arr.length]; }
+  function pairNames(p) {
+    var cp = ((state && state.cps) || []).filter(function (c) { return c && c.left && c.right; })[0];
+    if (cp) return [cp.left, cp.right];
+    var t = String(p && p.title || '').replace(/^【[^】]+】/, '');
+    var m = t.match(/([\u4e00-\u9fa5]{2,3})\s*[×xX和]\s*([\u4e00-\u9fa5]{2,3})/);
+    return m ? [m[1], m[2]] : ['他', '她'];
+  }
+  function composeLongChapter(p, num, trope) {
+    var sc = SCENES[p.category] || SCENES['推荐'];
+    var nm = pairNames(p);
+    var A = nm[0], B = nm[1];
+    var seed = String(p.id || 'fq').length * 17 + (num || 1) * 31 + String(p.title || '').length;
+    var tp = trope || pick((state && state.tropes) || ['双向奔赴'], seed);
+    var title = '第' + (CN_NUM[(num || 1) - 1] || (num || 1)) + '章：' + pick([
+      '没说出口的半句话', '晚风经过时', '那件还留着温度的事', '再靠近一点', '灯火之下', '未完的约定'
+    ], seed + 3);
+    var paras = [
+      sc.time + '，' + sc.place + '比平时安静一些。' + sc.sound + '混在一起，像一层薄薄的幕布，把外面的世界隔得很远。' + A + '站在原地，指尖无意识地摩挲着' + sc.item + '，明明只是一桩再寻常不过的小事，却怎么也迈不出下一步。',
+      '这段时间发生了太多事，多到连回忆都需要挑一个顺序。' + A + '想起第一次见到' + B + '的时候，谁都没有多说一句话，可有些东西就在那一刻悄悄落了根，后来无论怎么绕路，都会重新回到同一个地方。',
+      '「你又站在这里发呆。」' + B + '的声音从身后传来，不高，却刚好把' + A + '从思绪里捞了回来。' + B + '把手里的伞收好，水珠顺着伞骨落在地砖上，一点一点洇开，「我猜你还在想昨天那件事。」',
+      A + '回过头，先是愣了一下，才低声笑出来：「你怎么每次都猜得这么准。」话是这么说，眼神却往旁边避了避，像是怕被看得太清楚。' + B + '没有追问，只是把' + sc.item + '往' + A + '手边推了推，动作自然得仿佛已经做过很多次。',
+      '关于「' + tp + '」这回事，两个人谁都没有正式提过。可那些没说出口的默契，早藏进了每一次多等的三分钟、每一句欲言又止的「算了」里。' + A + '忽然觉得，与其急着把一切摊开，不如先让这一刻多停一会儿。',
+      '风从街口转了个弯，卷起几片落叶。' + B + '侧过身挡了一下，肩膀离' + A + '不过半步，近到能看清对方睫毛上沾着的一点水光。' + B + '轻声说：「我不是来问你答案的，我只是想确认，你还在。」',
+      A + '喉结动了动，原本备好的几句轻松话全卡在喉咙里。过了好一会儿，才慢慢开口：「我一直在。」停了停，又补上一句，「只是有些事，我还没想好该怎么跟你讲。」',
+      '就在这时，手机屏幕亮了一下。一条新消息跳出来，发件人没有备注，内容却只有短短一行，看得出对方打得急，连标点都漏了。' + A + '的指尖顿在半空，方才松弛下来的肩膀不知不觉又绷紧了。',
+      '「怎么了？」' + B + '立刻察觉到不对，没有伸手去拿手机，只是安静地站在旁边，把选择权完完整整留给' + A + '。这个细小的动作让' + A + '心里一软——原来被人信任，是这种不必解释也能被接住的感觉。',
+      '两人并肩往街灯更亮的地方走了几步。' + A + '把事情一点一点说出来，从起因到那个始终没被解开的疑点，声音起初有些发涩，说到后来反倒稳了。' + B + '始终没有打断，只在关键处轻轻应一声，像在告诉' + A + '：我听懂了，也记得住。',
+      '「那就别一个人扛了。」' + B + '终于开口，语气平得像在说今天吃什么，却比任何承诺都更有分量，「不管是明天去问清楚，还是先等一等，我都跟你一起。」' + A + '抬起眼，路灯把' + B + '的轮廓勾得很柔，一时竟分不清到底是灯光，还是别的什么让胸口发烫。',
+      '正要回答，街角忽然传来一阵熟悉的脚步声，急促、规律，像是有人一路小跑着找来。' + A + '下意识握紧了手里那' + sc.item + '，抬头看向拐角——灯光扫过的一瞬，来人的脸让' + A + '所有到嘴边的话都停住了。',
+      '「……怎么会是你？」' + B + '先一步开了口，声音压得很低。风忽然停了，整条街安静得只剩那人的呼吸声，以及' + A + '尚未发出、却已经沉甸甸压在心口的下一句。'
+    ];
+    // 章节较长时追加一段承上启下的场景，避免连续章节雷同
+    if ((num || 1) > 1) {
+      paras.splice(4, 0, '上一章留下的那点余温还没散尽，' + A + '却已经察觉到，有些细节和' + B + '当初说的不太一样。' + sc.item + '被重新翻出来，边角那道不起眼的折痕，忽然有了另一层意思。');
+    }
+    return { title: title, fulltext: paras.join('\n\n'), author_words: '这一章写得很慢，想让两个人都再靠近一点点。下一章就揭晓拐角那个人啦～' };
+  }
+  function seedLong(p, idx, onlyExpand) {
+    if (!p) return;
+    if (!Array.isArray(p.chapters) || !p.chapters.length) {
+      p.chapters = [{ title: '第一章', content: p.full || p.text || '' }];
+    }
+    p.chapters.forEach(function (ch, ci) {
+      var body = String(ch.content || '').trim();
+      if (Array.from(body).length < 500) {
+        var extra = composeLongChapter(p, ci + 1, ci === 0 ? (p.tags || []).join('、') : '');
+        body = (body ? body + '\n\n' : '') + extra.fulltext.split('\n\n').slice(body ? 1 : 0).join('\n\n');
+        ch.content = body;
+      }
+    });
+    if (!onlyExpand && p.chapters.length < 2) {
+      var c2 = composeLongChapter(p, 2);
+      p.chapters.push({ title: c2.title, content: c2.fulltext, author_words: c2.author_words });
+    }
+    p.full = p.chapters[0].content;
+    p.text = p.full.slice(0, 120);
+  }
+  function normCfg(r) {
+    if (!r) return null;
+    var url = r.proxyUrl || r.apiProxyUrl || r.baseUrl || r.url || '';
+    var key = r.apiKey || r.key || '';
+    var model = r.model || r.apiModel || '';
+    if (!url || !key) return null;
+    return { url: url, key: key, model: model || 'gpt-4o-mini' };
+  }
+  function buildApiURL(base) {
+    base = String(base || '').replace(/\/+$/, '');
+    if (/\/chat\/completions$/.test(base)) return base;
+    if (/\/v1$/.test(base)) return base + '/chat/completions';
+    return base + '/v1/chat/completions';
+  }
+  function loadApiCfg(cb) {
+    try {
+      if (window.db && window.db.apiConfig && window.db.apiConfig.toArray) {
+        window.db.apiConfig.toArray().then(function (rows) {
+          rows = rows || [];
+          var main = null;
+          for (var i = 0; i < rows.length; i++) {
+            if (rows[i] && (rows[i].id === 'main' || rows[i].name === 'main' || rows[i].type === 'main')) { main = rows[i]; break; }
+          }
+          cb(normCfg(main || rows[0]));
+        }).catch(function () { cb(null); });
+        return;
+      }
+    } catch (e) {}
+    cb(null);
+  }
+  function aiChat(cfg, prompt, cb) {
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', buildApiURL(cfg.url), true);
+      xhr.timeout = 90000;
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.setRequestHeader('Authorization', 'Bearer ' + cfg.key);
+      xhr.onload = function () {
+        if (xhr.status < 200 || xhr.status >= 300) return cb(new Error('HTTP ' + xhr.status));
+        try {
+          var d = JSON.parse(xhr.responseText);
+          var content = ((((d.choices || [])[0] || {}).message || {}).content) || '';
+          cb(null, content);
+        } catch (e) { cb(e); }
+      };
+      xhr.onerror = function () { cb(new Error('网络不可用')); };
+      xhr.ontimeout = function () { cb(new Error('生成超时')); };
+      xhr.send(JSON.stringify({ model: cfg.model, temperature: 0.9, stream: false, messages: [{ role: 'user', content: prompt }] }));
+    } catch (e) { cb(e); }
+  }
+  function parseObj(text) {
+    var t = String(text || '').replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
+    var a = t.indexOf('{'), b = t.lastIndexOf('}');
+    if (a >= 0 && b > a) {
+      try { var o = JSON.parse(t.slice(a, b + 1)); if (o && typeof o === 'object') return o; } catch (e) {}
+    }
+    return null;
+  }
+  function ensureLong(text, fallback) {
+    var t = String(text || '').trim();
+    if (Array.from(t).length >= 600) return t;
+    var extra = fallback.fulltext.split('\n\n').slice(t ? 1 : 0).join('\n\n');
+    return (t ? t + '\n\n' : '') + extra;
+  }
+  function setBusy(on, btn, label) {
+    busy = on;
+    if (btn) {
+      btn.disabled = on;
+      if (on) btn.textContent = '✍ 码字中…';
+      else btn.textContent = label;
+    }
+  }
+  function bannerGenerate() {
+    if (busy) return toast('正在生成，请稍等…');
+    var btn = q('#fq-banner-gen');
+    var cats = (state.cats || []).filter(function (c) { return c !== '推荐'; });
+    var cat = ui.cat === '推荐' ? pick(cats.length ? cats : ['都市'], Date.now()) : ui.cat;
+    var trope = pick(state.tropes || ['双向奔赴'], Date.now() + 7);
+    var cp = ((state && state.cps) || []).filter(function (c) { return c && c.left && c.right; })[0];
+    var cpText = cp ? (cp.left + ' × ' + cp.right) : '两位虚构主角（自创人设，保持性格一致）';
+    var avoid = allPosts().slice(0, 8).map(function (x) { return x.title; }).join(' / ');
+    var prompt =
+      '你是一位擅长番茄/晋江风格的中文网络小说作者。请为「' + cat + '」板块创作一篇同人文的开篇（第一章），可结合同人梗「' + trope + '」，人物参考：' + cpText + '。\n' +
+      '硬性要求：\n' +
+      '1. 正文 fulltext 必须是完整、连贯、有画面感的第三人称中文小说，至少 1500 字，用 \\n\\n 分段，包含环境、动作、对话、心理与情绪递进；严禁只写一小段或写大纲。\n' +
+      '2. 标题 title 要有文学美感（如《于凛冬中吻你》），不要「XX和XX的故事」；结尾在关键处留悬念，让人想看下一章。\n' +
+      '3. 附 60 字以内简介 synopsis、一句作者有话说 author_words、3~4 个标签 tags 数组。\n' +
+      '4. 内容健康向，严禁露骨色情、未成年人不当内容或违法情节，严禁引用任何私密聊天记录。\n' +
+      '5. 避免与已有标题重复：' + (avoid || '无') + '。\n' +
+      '6. 只输出一个纯净 JSON 对象，不要解释或代码块：{"title":"","synopsis":"","fulltext":"","author_words":"","tags":[]}';
+    setBusy(true, btn);
+    q('#fq-banner-sub').textContent = '正在为「' + cat + '」创作长篇同人文…';
+    toast('正在为「' + cat + '」生成同人文，请稍候…');
+    function finish(obj, fromAI) {
+      var title = String((obj && obj.title) || '').trim() || ('【' + cat + '】未完的约定');
+      var fallback = composeLongChapter({ id: title + Date.now(), category: cat, title: title }, 1, trope);
+      var full = ensureLong(obj && obj.fulltext, fallback);
+      var p = {
+        id: uid(), category: cat, title: title,
+        author: fromAI ? (state.profile.name || '番茄写手') : '番茄AI码字机',
+        avatar: '番', time: nowText(),
+        text: full.slice(0, 120),
+        synopsis: String((obj && obj.synopsis) || '').trim() || ('【' + cat + '】' + trope + ' · 连载开篇'),
+        full: full,
+        authorWords: String((obj && obj.author_words) || '').trim() || fallback.author_words,
+        tags: (Array.isArray(obj && obj.tags) && obj.tags.length ? obj.tags : ['#' + cat, '#' + trope, '#连载']).map(function (t) { return '#' + String(t).replace(/^#/, ''); }),
+        likes: 12, comments: 2, stars: 3,
+        liked: false, starred: false,
+        chapters: [{ title: '第一章：' + title.replace(/^第[^章]*章[:：]?\s*/, ''), content: full, author_words: fallback.author_words }],
+        commentList: [{ user: '番茄书虫', text: '开篇就有画面感了，收藏追更！', time: nowText() }]
+      };
+      state.myPosts.unshift(p);
+      if (state.shelf.indexOf(p.id) < 0) state.shelf.unshift(p.id);
+      save();
+      ui.cat = cat;
+      if (ui.page !== 'home') go('home', false);
+      else renderHome();
+      setBusy(false, btn, '↻ 生成同人文');
+      toast('已生成《' + title + '》· ' + Array.from(full).length + ' 字，已加入书架');
+    }
+    loadApiCfg(function (cfg) {
+      if (!cfg) return finish(null, false);
+      aiChat(cfg, prompt, function (err, content) {
+        var obj = err ? null : parseObj(content);
+        if (!obj || !obj.fulltext || !String(obj.fulltext).trim()) return finish(obj, false);
+        finish(obj, true);
+      });
+    });
+  }
+  function generateNextChapter(postId) {
+    if (busy) return toast('作者正在码字中，请稍等…');
+    var p = findPost(postId);
+    if (!p) return;
+    if (state.shelf.indexOf(p.id) < 0) return toast('先「加入书架 / 收藏」后再催更生成下一章');
+    var chs = (p.chapters && p.chapters.length) ? p.chapters : [{ title: '第一章', content: p.full || p.text }];
+    if (!p.chapters) p.chapters = chs;
+    var num = chs.length + 1;
+    var fallback = composeLongChapter(p, num);
+    var btn = q('#fq-chapter-next-btn') || q('#fq-novel-next-btn');
+    setBusy(true, btn);
+    toast('正在为《' + p.title.replace(/^【[^】]+】/, '') + '》码第 ' + num + ' 章…');
+    var prev = chs.slice(-2).map(function (c, i) {
+      return '【' + c.title + '】\n' + String(c.content || '').slice(-2600);
+    }).join('\n\n');
+    var prompt =
+      '你是一位顶级中文网络小说作者。请为下面这部连载作品续写第 ' + num + ' 章，必须与前文紧密衔接，人物性格不OOC。\n' +
+      '【作品信息】标题：《' + p.title + '》；分类：' + (p.category || '都市') + '；标签：' + (p.tags || []).join('、') + '；简介：' + (p.synopsis || '无') + '\n' +
+      '【前情提要】\n' + (prev || (p.full || p.text || '')) + '\n\n' +
+      '硬性要求：\n' +
+      '1. 正文 fulltext 至少 1500 字，第三人称，分段自然（用 \\n\\n），有环境、动作、对话、心理与情绪递进；严禁只写几句话或写大纲，严禁重复前文情节。\n' +
+      '2. 标题 title 简短有美感，不要带「第几章」前缀；附一句作者有话说 author_words。\n' +
+      '3. 内容健康向，严禁露骨色情、未成年人不当内容或违法情节。\n' +
+      '4. 只输出一个纯净 JSON 对象：{"title":"","fulltext":"","author_words":""}';
+    function finish(obj, fromAI) {
+      var rawTitle = String((obj && obj.title) || '').trim().replace(/^第\S+章[:：]\s*/, '');
+      var title = '第' + (CN_NUM[num - 1] || num) + '章：' + (rawTitle || fallback.title.split('：')[1] || '新的线索');
+      var content = ensureLong(obj && obj.fulltext, fallback);
+      p.chapters.push({
+        title: title, content: content,
+        author_words: String((obj && obj.author_words) || '').trim() || fallback.author_words
+      });
+      p.text = String(p.chapters[0].content || content).slice(0, 120);
+      p.full = p.chapters[0].content || content;
+      save();
+      setBusy(false, btn);
+      if (fromAI) toast('第 ' + num + ' 章已生成 · ' + Array.from(content).length + ' 字');
+      else toast('第 ' + num + ' 章已续写（离线长篇）· ' + Array.from(content).length + ' 字');
+      if (ui.page === 'chapter') {
+        ui.readChapter = p.chapters.length - 1;
+        renderChapter();
+      } else if (ui.page === 'novel-detail') {
+        renderNovelDetail();
+      } else if (ui.page === 'post-detail') {
+        renderPostDetail();
+      }
+    }
+    loadApiCfg(function (cfg) {
+      if (!cfg) return finish(null, false);
+      aiChat(cfg, prompt, function (err, content) {
+        var obj = err ? null : parseObj(content);
+        if (!obj || !obj.fulltext || !String(obj.fulltext).trim()) return finish(obj, false);
+        finish(obj, true);
+      });
+    });
+  }
 
   function toast(msg) {
     var el = q('.fq-toast');
@@ -188,6 +454,10 @@
   }
   function renderHome() {
     renderTabs();
+    var sub = q('#fq-banner-sub');
+    if (sub) sub.textContent = '当前：' + ui.cat + ' · 一键生成同人文';
+    var sec = q('#fq-home-section');
+    if (sec) sec.innerHTML = esc(ui.cat === '推荐' ? '精选推荐' : ui.cat + '板块') + ' <small id="fq-home-count"></small>';
     var list = allPosts();
     if (ui.cat !== '推荐') {
       list = list.filter(function (p) {
@@ -230,6 +500,7 @@
       '<span class="fq-action' + (p.starred ? ' on' : '') + '" data-act="star" data-id="' + esc(p.id) + '">★ ' + (p.stars || 0) + '</span>' +
       '<span class="fq-action" data-act="shelf" data-id="' + esc(p.id) + '">' + (state.shelf.indexOf(p.id) >= 0 ? '✓ 已在书架' : '＋ 加入书架') + '</span>' +
       (p.chapters && p.chapters.length ? '<span class="fq-action" data-act="read-book" data-id="' + esc(p.id) + '">📖 开始阅读</span>' : '') +
+      (state.shelf.indexOf(p.id) >= 0 ? '<span class="fq-action fq-gen-next" data-act="gen-next" data-id="' + esc(p.id) + '">✍ 生成下一章</span>' : '') +
       '</div>';
     q('#fq-detail-actions').innerHTML = acts;
     renderComments('#fq-detail-comments', p);
@@ -281,10 +552,12 @@
   function toggleShelf(id) {
     var i = state.shelf.indexOf(id);
     if (i >= 0) { state.shelf.splice(i, 1); toast('已从书架移除'); }
-    else { state.shelf.push(id); toast('已加入书架'); }
+    else { state.shelf.push(id); toast('已加入书架，点「生成下一章」可续写'); }
     save();
     renderShelf();
     if (ui.page === 'post-detail') renderPostDetail();
+    else if (ui.page === 'novel-detail') renderNovelDetail();
+    else if (ui.page === 'chapter') renderChapter();
   }
 
   /* ---------- 书籍详情与章节阅读 ---------- */
@@ -294,11 +567,16 @@
     q('#fq-novel-cover').textContent = p.title.replace(/^【[^】]+】/, '');
     q('#fq-novel-title').textContent = p.title;
     q('#fq-novel-author').textContent = '作者：' + p.author + ' · ' + (p.category || '都市');
-    q('#fq-novel-status').textContent = state.shelf.indexOf(p.id) >= 0 ? '已在书架 · 连载中' : '连载中';
-    q('#fq-novel-shelf-btn').textContent = state.shelf.indexOf(p.id) >= 0 ? '✓ 已在书架' : '＋ 加入书架';
+    var inShelf = state.shelf.indexOf(p.id) >= 0;
+    q('#fq-novel-status').textContent = inShelf ? '已在书架 · 连载中' : '连载中';
+    q('#fq-novel-shelf-btn').textContent = inShelf ? '✓ 已在书架' : '＋ 加入书架';
+    var nextBtn = q('#fq-novel-next-btn');
+    if (nextBtn) nextBtn.style.display = inShelf ? '' : 'none';
     var chs = p.chapters && p.chapters.length ? p.chapters : [{ title: '第一章', content: p.full || p.text }];
+    var cnt = q('#fq-chapter-count');
+    if (cnt) cnt.textContent = '共 ' + chs.length + ' 章';
     q('#fq-chapters-list').innerHTML = chs.map(function (c, i) {
-      return '<div class="fq-chapter-row" data-read="' + esc(p.id) + '" data-idx="' + i + '"><span>' + esc(c.title) + '</span><span style="color:#a4a9b2">›</span></div>';
+      return '<div class="fq-chapter-row" data-read="' + esc(p.id) + '" data-idx="' + i + '"><span>' + esc(c.title) + '</span><span style="color:#a4a9b2">' + Array.from(c.content || '').length + ' 字 ›</span></div>';
     }).join('');
   }
   function renderChapter() {
@@ -309,7 +587,10 @@
     var ch = chs[idx] || chs[0];
     q('#fq-chapter-title').textContent = ch.title;
     q('#fq-reader-body').textContent = ch.content;
-    q('#fq-chapter-comments').innerHTML = '<div style="font-size:12px;color:#a4a9b2;">章评功能与作品评论同步</div>';
+    var cbtn = q('#fq-chapter-next-btn');
+    if (cbtn) cbtn.style.display = (state.shelf.indexOf(p.id) >= 0) ? '' : 'none';
+    q('#fq-chapter-comments').innerHTML = '<div style="font-size:12px;color:#a4a9b2;">本章 ' + Array.from(ch.content || '').length + ' 字 · ' +
+      (state.shelf.indexOf(p.id) >= 0 ? '点右下「✍ 下章」可继续生成' : '加入书架后可生成下一章') + '</div>';
     q('#fq-chapter-input').value = '';
     save();
   }
@@ -497,6 +778,8 @@
           ui.detailBook = id; ui.readChapter = 0; go('novel-detail');
         } else if (d.act === 'manage-tags') {
           openTagModal();
+        } else if (d.act === 'gen-next') {
+          generateNextChapter(id);
         }
         return;
       }
@@ -510,6 +793,9 @@
     q('#fq-top-refresh').addEventListener('click', function () {
       state.posts.reverse(); save(); renderHome(); toast('已为你刷新推荐');
     });
+    q('#fq-banner-gen').addEventListener('click', bannerGenerate);
+    q('#fq-novel-next-btn').addEventListener('click', function () { generateNextChapter(ui.detailBook); });
+    q('#fq-chapter-next-btn').addEventListener('click', function () { generateNextChapter(ui.detailBook); });
     // 子页返回
     qa('.fq-sub-back').forEach(function (b) { b.addEventListener('click', back); });
     // 书架管理 / 批量
@@ -583,6 +869,8 @@
     open: function () { if (window.showScreen) window.showScreen(ROOT); },
     go: go,
     back: back,
+    generate: bannerGenerate,
+    generateNext: generateNextChapter,
     state: function () { return state; }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

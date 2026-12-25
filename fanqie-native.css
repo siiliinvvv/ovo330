@@ -143,10 +143,20 @@
 #fanqie-screen .fq-banner-title { font-size: 15px; font-weight: 800; }
 #fanqie-screen .fq-banner-sub { font-size: 11px; opacity: .9; margin-top: 3px; }
 #fanqie-screen .fq-banner-btn {
-  border: none; background: #fff; color: var(--fq-primary);
-  font-size: 12px; font-weight: 700;
+  flex: none; border: none; background: #fff; color: var(--fq-primary);
+  font-size: 12px; font-weight: 700; white-space: nowrap;
   padding: 6px 11px; border-radius: 16px; cursor: pointer;
 }
+#fanqie-screen .fq-banner-btn:disabled { opacity: .7; cursor: wait; }
+#fanqie-screen .fq-novel-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+#fanqie-screen .fq-next-btn {
+  border: 1px solid var(--fq-primary); background: var(--fq-primary-soft);
+  color: var(--fq-primary); font-size: 12.5px; font-weight: 700;
+  padding: 7px 12px; border-radius: 18px; cursor: pointer;
+}
+#fanqie-screen .fq-next-btn:disabled { opacity: .6; cursor: wait; }
+#fanqie-screen .fq-comment-form .fq-next-btn { padding: 0 11px; font-size: 11.5px; white-space: nowrap; }
+#fanqie-screen .fq-action.fq-gen-next { color: var(--fq-primary); font-weight: 700; }
 #fanqie-screen .fq-section-title {
   display: flex; align-items: center; justify-content: space-between;
   font-size: 14px; font-weight: 700; margin: 4px 2px 8px;

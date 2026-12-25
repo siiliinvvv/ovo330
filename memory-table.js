@@ -9,7 +9,7 @@
 (function () {
   var CONTAINER = 'memory-list-container';
   var WRAP = 'mt-wrap';
-  var CACHE_KEY = 'ovo330_mem_struct_v2';
+  var CACHE_KEY = 'ovo330_mem_struct_v3';
   var PREF_KEY = 'ovo330_mem_ai_pref';
   var MAX_CACHE = 4000;
 
@@ -90,6 +90,10 @@
       localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
     } catch (e) {}
   }
+  function dropCache(key) {
+    delete cache[key];
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
+  }
   function loadPref() {
     try {
       var v = localStorage.getItem(PREF_KEY);
@@ -110,6 +114,7 @@
     '动容', '痛快', '爽快', '自在', '温馨', '暖意', '欣慰', '庆幸', '心疼', '甜滋滋', '美滋滋', '乐滋滋'
   ];
   var MOOD_RE = new RegExp(MOOD_WORDS.join('|'));
+  var MOOD_EXTRA_RE = /被(?:嫌|骂|凶|误会|冤枉|批评|夸|表扬|感谢|拒绝|放鸽子|忽略|冷落)/;
 
   var GAIN_RE = /(得到|获得|收到|拿到|学会|学到|买[到了]?|拥有|收获|赚[到了]?|送[给了]?|赠|奖励|表扬|夸奖|认可|答应|承诺|约定|建议|提醒|启示|教训|明白|意识到|发现|决定|记下|知道了|祝福|礼物|红包|升职|加薪|通过|考了|借到|换到|领到|奖|获赠|受赠|救|帮了|发了?(?:夜宵|红包|工资|奖金|福利|零食|奶茶|礼物|奖品|纪念品|水果|衣服|装备|花|书|糖))/;
 
@@ -196,8 +201,18 @@
     return String(s || '').replace(/^(?:我|用户|他|她|对方|TA|ta|这让我|让我感到|让我|使得|使|令|让)\s*/, '').trim();
   }
   function cleanMood(s) {
-    var t = cleanSubject(s).replace(/^(?:觉得|感到|感觉|心里|内心)\s*/, '');
-    return t || s;
+    var t = stripPunct(cleanSubject(s)).replace(/^(?:觉得|感到|感觉|心里|内心|有些|有点|很|非常|特别|稍微|略|最)\s*/, '');
+    var found = MOOD_WORDS.filter(function (w) { return t.indexOf(w) >= 0; })
+      .sort(function (a, b) { return b.length - a.length; });
+    var out = [], seen = {};
+    found.forEach(function (w) {
+      if (seen[w]) return;
+      // 跳过已被更长情绪词包含的短词（如「安全感」与「安心」无包含，但「开心」与「心」不冲突）
+      for (var i = 0; i < out.length; i++) if (out[i].indexOf(w) >= 0) return;
+      seen[w] = 1; out.push(w);
+    });
+    if (out.length) return out.join('、');
+    return truncate(t, 12) || s;
   }
   function cleanGain(s) {
     var t = cleanSubject(s).replace(/^(?:还|又|也|并且|最后|于是|然后|同时|另外)\s*/, '');
@@ -222,7 +237,7 @@
       extractPersons(c, cast).forEach(function (p) { out.who.push(p); });
 
       // 心情
-      if (MOOD_RE.test(c)) {
+      if (MOOD_RE.test(c) || MOOD_EXTRA_RE.test(c)) {
         out.mood.push(cleanMood(c));
         // 同时含明显动作的长分句，也保留为「事情」
         if (c.length > 10 && /[去到了见吃买送说聊玩做看听写打跑走开回给拿找带学住坐站笑哭抱亲牵拍发收遇约陪帮]/.test(c)) {
@@ -277,15 +292,15 @@
       return '<span class="mt-chip" title="' + esc(x) + '">' + esc(truncate(x, 14)) + '</span>';
     }).join('');
   }
-  /* 表格内「事情」概括：取第一个分句，最多 16 字（超出截断加省略号）；
+  /* 表格内「事情」概括：保留完整事件句，最多 24 字（超出截断加省略号）；
      完整内容保留在浮窗里（tr._whatFull / tr._raw） */
   function briefWhat(what, raw) {
     var t = stripPunct(norm(what || raw || '')).replace(/[“”"「」『』]/g, '');
     if (!t) return '';
-    var first = t.split(/[，,；;。！？!?\n]/)[0] || t;
+    var first = t.split(/[；;。！？!?\n]/)[0] || t;
     first = stripPunct(first);
     var chars = Array.from(first);
-    if (chars.length > 16) chars = chars.slice(0, 15).concat('…');
+    if (chars.length > 24) chars = chars.slice(0, 23).concat('…');
     return chars.join('');
   }
 
@@ -378,9 +393,22 @@
             detailRow('心情', 'mood', mood) +
           '</div>' +
         '</div>' +
+        '<div class="mt-detail-foot"><button type="button" class="mt-reparse-btn">↻ 重新解析这条记忆</button></div>' +
       '</div>';
     document.body.appendChild(mask);
     detailEl = mask;
+    var reparseBtn = mask.querySelector('.mt-reparse-btn');
+    if (reparseBtn) reparseBtn.addEventListener('click', function () {
+      try { dropCache(tr._key); } catch (e) {}
+      ai.on = true; ai.unavailable = false; ai.fails = 0; ai.cfgTried = false; ai.cfg = null;
+      try { localStorage.setItem(PREF_KEY, '1'); } catch (e) {}
+      tr.setAttribute('data-ai', '0');
+      renderStruct(tr, heuristic(raw, owner), raw, owner);
+      enqueueRow(tr);
+      updateAIStatus();
+      closeDetail();
+      applyFilter();
+    });
     var closeBtn = mask.querySelector('.mt-detail-close');
     if (closeBtn) closeBtn.addEventListener('click', closeDetail);
     mask.addEventListener('click', function (e) { if (e.target === mask) closeDetail(); });
@@ -567,10 +595,11 @@
     card.remove();
 
     var cached = cache[tr._key];
-    if (cached) {
+    if (cached && validWhat(cached.what, raw, cached)) {
       tr.setAttribute('data-ai', '1');
       renderStruct(tr, cached, raw, name);
     } else {
+      if (cached) dropCache(tr._key);
       renderStruct(tr, heuristic(raw, name), raw, name);
       enqueueRow(tr);
     }
@@ -697,11 +726,34 @@
   var SYS_PROMPT = '你是长期记忆结构化助手。把每条记忆拆成五列：\n' +
     '- who：涉及的人（多人用顿号分隔，没有就填"—"）\n' +
     '- where：地点（多个用顿号分隔，没有就填"—"）\n' +
-    '- what：概括发生了什么 / 做了什么（用于表格展示，必须精炼，8~14 个字以内，不要复述整段、不要超过 16 字）\n' +
+    '- what：用一句完整、通顺的话概括这条记忆里「实际发生了什么事」，必须保留谁做了什么/发生了什么，长度 10~24 字；严禁压缩成「互相催睡」这类残缺或生造的短语，严禁把心情或收获当成事情，严禁编造原文没有的情节，也不要整段复述原文\n' +
     '- gain：得到了什么（物品、礼物、承诺、帮助、认知、教训等，没有就填"—"）\n' +
-    '- mood：感受 / 心情（多个用顿号分隔，没有就填"—"）\n' +
+    '- mood：感受 / 心情词（多个用顿号分隔，只填情绪词本身，如「担心、无奈」，不要填整句话；没有就填"—"）\n' +
     '要求：忠于原文，不要编造；每条都要输出。只输出 JSON 数组，不要任何解释或代码块标记。\n' +
     '格式：[{"i":0,"who":"","where":"","what":"","gain":"","mood":""}]';
+
+  /* v2.9.71：校验 AI 生成的「事情」，失真时回退本地规则解析 */
+  function validWhat(what, raw, s) {
+    if (!what) return false;
+    var len = Array.from(what).length;
+    if (len < 10 || len > 40) return false;
+    var gain = toArr(s.gain), mood = toArr(s.mood);
+    if (gain.indexOf(what) >= 0 || mood.indexOf(what) >= 0) return false;
+    // 纯情绪短语不能当事件
+    var rest = what;
+    MOOD_WORDS.forEach(function (w) { rest = rest.split(w).join(''); });
+    rest = rest.replace(/[的得了吗呢吧啊呀又和与被把让给向对很太挺最、，。！？\s]/g, '');
+    if (Array.from(rest).length < 3) return false;
+    // 检查是否有明显凭空捏造：至少 75% 汉字能在原文找到
+    var base = String(raw || '').replace(/[^\u4e00-\u9fa5]/g, '');
+    var chars = Array.from(what).filter(function (ch) { return /[\u4e00-\u9fa5]/.test(ch); });
+    if (chars.length >= 6 && base) {
+      var hit = 0;
+      chars.forEach(function (ch) { if (base.indexOf(ch) >= 0) hit++; });
+      if (hit / chars.length < 0.75) return false;
+    }
+    return true;
+  }
 
   function buildURL(base) {
     base = String(base || '').replace(/\/+$/, '');
@@ -860,6 +912,10 @@
             who: cleanCell(it.who), where: cleanCell(it.where), what: cleanCell(it.what),
             gain: cleanCell(it.gain), mood: cleanCell(it.mood)
           };
+          if (!validWhat(s.what, tr._raw, s)) {
+            var fb = heuristic(tr._raw, tr._owner || tr.getAttribute('data-owner') || '');
+            s.what = fb.what || String(tr._raw || '').slice(0, 40);
+          }
           tr._ai = s;
           tr.setAttribute('data-ai', '1');
           saveCache(tr._key, s);

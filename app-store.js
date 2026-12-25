@@ -18,7 +18,7 @@
   if (window.__appStoreLoaded) return;
   window.__appStoreLoaded = true;
 
-  var VERSION = '20261224a';
+  var VERSION = '20261225a';
   var V = VERSION;
   var STORE_KEY = 'ovo330_appstore_v1';
   var SEEN_KEY = 'ovo330_appstore_seen_v1';

@@ -2,7 +2,7 @@
 // 依赖已全部本地化到 vendor/，这里只缓存同源资源，不再依赖外部 CDN。
 
 // 缓存版本号（每次发布核心文件有更新时 +1，会触发旧缓存清理）
-const CACHE_VERSION = 'v2.9.70';
+const CACHE_VERSION = 'v2.9.71';
 const CACHE_NAME = `ephone-cache-${CACHE_VERSION}`;
 
 // 安装时预缓存：只放体积小、首屏必需的文件
@@ -31,8 +31,8 @@ const PRECACHE = [
   './life-map-view.js?v=20261216a',
   './chat-status-sense.js?v=20261224c',
   './chat-live-sync.js?v=20261224a',
-  './life-schedule.js?v=20261224g',
-  './life-schedule.css?v=20261224f',
+  './life-schedule.js?v=20261225a',
+  './life-schedule.css?v=20261225a',
   './worldmap-data.js?v=20261212v294',
   './theme-switcher.js?v=20261222c',
   './cloud-backup.js?v=20261225a',
@@ -42,7 +42,7 @@ const PRECACHE = [
   './char-privacy-apps.css?v=20261224a',
   './char-privacy-apps.js?v=20261224a',
   './app-store.css?v=20261224a',
-  './app-store.js?v=20261224a',
+  './app-store.js?v=20261225a',
   './notify-bar.css?v=20261224a',
   './notify-bar.js?v=20261224a',
   './daon-mobile.css?v=20261222c',
@@ -84,8 +84,8 @@ const PRECACHE = [
   './api-model-fetch.js?v=20261225a',
   './chat-quick-menu.css?v=20261224a',
   './chat-quick-menu.js?v=20261224e',
-  './memory-table.css?v=20261224f',
-  './memory-table.js?v=20261224f',
+  './memory-table.css?v=20261225a',
+  './memory-table.js?v=20261225a',
   './linked-memory-bridge.js?v=20261224b',
   './group-chat-404-fix.js?v=20261225a',
   './vendor/remixicon/remixicon.css',

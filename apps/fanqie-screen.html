@@ -13,10 +13,10 @@
       <div class="fq-page active" data-page="home">
         <div class="fq-page-inner">
           <div class="fq-banner">
-            <div><div class="fq-banner-title">好故事，每天都有新惊喜</div><div class="fq-banner-sub">原创 · 同人 · 追更 · 一起磕CP</div></div>
-            <button class="fq-banner-btn" data-nav="publish">去创作</button>
+            <div><div class="fq-banner-title">好故事，每天都有新惊喜</div><div class="fq-banner-sub" id="fq-banner-sub">当前：推荐 · 一键生成同人文</div></div>
+            <button class="fq-banner-btn" id="fq-banner-gen" title="按当前分类 AI 生成一篇同人文">↻ 生成同人文</button>
           </div>
-          <div class="fq-section-title">精选推荐 <small id="fq-home-count"></small></div>
+          <div class="fq-section-title" id="fq-home-section">精选推荐 <small id="fq-home-count"></small></div>
           <div id="fq-home-list"></div>
         </div>
       </div>
@@ -100,10 +100,13 @@
               <h1 id="fq-novel-title"></h1>
               <p id="fq-novel-author"></p>
               <span class="fq-pill" id="fq-novel-status"></span><br><br>
-              <button class="fq-primary-btn" id="fq-novel-shelf-btn">＋ 加入书架</button>
+              <div class="fq-novel-btns">
+                <button class="fq-primary-btn" id="fq-novel-shelf-btn">＋ 加入书架</button>
+                <button class="fq-next-btn" id="fq-novel-next-btn" style="display:none;">✍ 生成下一章</button>
+              </div>
             </div>
           </div>
-          <div class="fq-section-title">目录</div>
+          <div class="fq-section-title">目录 <small id="fq-chapter-count"></small></div>
           <div class="fq-chapter-list" id="fq-chapters-list"></div>
         </div>
       </div>
@@ -116,6 +119,7 @@
         </div>
         <div class="fq-comment-form">
           <input type="text" id="fq-chapter-input" placeholder="发表你的评论...">
+          <button class="fq-next-btn" id="fq-chapter-next-btn" title="续写下一章" style="display:none;">✍ 下章</button>
           <button id="fq-chapter-send">发送</button>
         </div>
       </div>
