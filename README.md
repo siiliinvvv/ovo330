@@ -686,3 +686,10 @@ assets/               图标与演示图
   - `app-store.js`：支持外部自定义应用动态注册（`CATALOG + external`）、自制图标与「编辑」按钮、桌面图标同步。
   - `index.html` / `sw.js`：新增样式与脚本 `?v=20261225c`、内联 `VER=20261225c`、`CACHE_VERSION=v2.9.73`。
   - 验证：`_verify_v2973.cjs`（8 张内置 Blob 表情 + 导入 PNG、分组与角色绑定筛选、`findBestStickerMatch` 桥接、聊天面板发图写库与气泡渲染、提示词注入与 `[表情:好耶]` → 表情指令改写、应用商店 6 个应用与「我的应用」编辑器、SDK 计数器读写持久化、角色自然语言生成「喝水打卡」并自动安装打开、聊天意图自动识别；零 JS 错误）。
+- **2026-12-25（生活地图拖动 / 表情包网格 / 主页状态 / Token 占比面板，v2.9.74）**：
+  - `life-schedule.js` + `life-schedule.css`：地图 `.ls-map` / `.ls-map-stage` 改 `touch-action:none` 并加 `cursor:grab/grabbing`；重写 `bindMapGestures()`，触摸支持双指缩放 + 单指拖动、鼠标/触控笔支持按住拖动，缩放 100% 时也可小幅平移，拖动超过 5px 时抑制误触站点详情；解决了「能放大缩小但拖不动」。
+  - `sticker-studio.css`：表情包管理页由 3 列 10px 间距改为 5 列（行距 5px / 列距 6px、紧凑卡片与字号），聊天表情面板单元降到 52px / 46px 图片，一屏可见更多表情。
+  - `st-facts-viz.js` + `st-facts-viz.css`：主页 `#desktop-widget-column` 不再插入「角色状态」小组件并清理旧节点；聊天页状态条保留不变。
+  - `token-meter.js` + `token-meter.css`：聊天顶栏「统一管理」浮窗新增当前会话 Token 占比条与「Token 占比」入口，打开全量面板按角色/会话列出估算 token 与上下文占比（历史消息 / 人设与系统 / 记忆注入三段拆分）；支持 8K–200K 上下文预算切换并持久化，数据从 `GeminiChatDB.chats` 读取，零额外请求。
+  - `index.html` / `sw.js`：新增资源 `?v=20261225d`、`CACHE_VERSION=v2.9.74`。
+  - 验证：`_verify_v2974.cjs`（主页无角色状态组件；表情 5 列 / 行距 5px；浮窗占比条 8.9%、面板 2 个会话；地图触摸拖动 `translate(60px,40px)` 与鼠标拖动 `translate(50px,34px)` 均生效；零 JS 错误）。
