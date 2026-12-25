@@ -197,7 +197,8 @@
   border-radius: 8px;
 }
 
-/* 角色状态面板：手机桌面小组件 */
+/* 角色状态面板：v2.9.74 起主页不再展示，仅保留聊天页状态条 */
+#stf-state-widget { display: none !important; }
 #stf-state-widget {
   flex-direction: column;
   align-items: stretch;

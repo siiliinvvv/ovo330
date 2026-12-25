@@ -135,9 +135,13 @@
 /* CITY 地图 */
 .ls-map {
   position: relative; height: 262px; margin: 0 14px; border-radius: 16px; overflow: hidden;
-  background: var(--ls-soft); border: 1px solid var(--ls-line); touch-action: pan-y;
+  background: var(--ls-soft); border: 1px solid var(--ls-line); touch-action: none;
 }
-.ls-map-stage { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform, translate; }
+.ls-map-stage {
+  position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform, translate;
+  touch-action: none; cursor: grab;
+}
+.ls-map-stage.ls-dragging { cursor: grabbing; }
 .ls-map-grid {
   position: absolute; inset: 0;
   background-image: linear-gradient(var(--ls-line) 1px, transparent 1px), linear-gradient(90deg, var(--ls-line) 1px, transparent 1px);

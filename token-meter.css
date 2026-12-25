@@ -1,0 +1,140 @@
+/* token-meter.css — v2.9.74
+ * 聊天顶栏「统一管理」浮窗内的 Token 占比面板；仅作用于新增节点，不污染主样式。
+ */
+#chat-quick-menu-pop .cqm-token-mini {
+  margin: 0 2px 8px; padding: 8px 9px; border-radius: 11px;
+  background: var(--secondary-bg, rgba(22, 119, 255, .07));
+  border: 1px solid var(--border-color, rgba(0, 0, 0, .06));
+}
+#chat-quick-menu-pop .cqm-token-mini-top {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 6px;
+  font-size: 10.5px; color: var(--text-secondary, #8a8f99);
+}
+#chat-quick-menu-pop .cqm-token-mini-top b {
+  font-size: 12px; font-weight: 700; color: var(--accent-color, #1677ff);
+}
+#chat-quick-menu-pop .cqm-token-mini-bar {
+  height: 5px; border-radius: 99px; margin: 6px 0 4px; overflow: hidden;
+  background: rgba(128, 128, 128, .18);
+}
+#chat-quick-menu-pop .cqm-token-mini-bar i {
+  display: block; height: 100%; width: 0; border-radius: 99px;
+  background: #32b67a; transition: width .25s ease;
+}
+#chat-quick-menu-pop .cqm-token-mini-bar i.warn { background: #f5a623; }
+#chat-quick-menu-pop .cqm-token-mini-bar i.danger { background: #f05252; }
+#chat-quick-menu-pop .cqm-token-mini-sub {
+  font-size: 9.5px; color: var(--text-secondary, #8a8f99);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* 全量面板 */
+#token-usage-panel {
+  position: absolute; top: 93px; left: 0; right: 0; bottom: 0; z-index: 72;
+  display: flex; flex-direction: column;
+  background: var(--card-bg, var(--bg-color, #fff));
+  color: var(--text-primary, #1f2329);
+  transform: translateY(102%); visibility: hidden;
+  transition: transform .24s cubic-bezier(.4, 0, .2, 1), visibility .24s;
+  box-shadow: 0 -10px 28px rgba(0, 0, 0, .12);
+}
+#token-usage-panel.open { transform: translateY(0); visibility: visible; }
+#phone-screen.dark-mode #token-usage-panel {
+  background: #222328; color: #eceef2;
+}
+
+.tup-head {
+  flex: none; display: flex; align-items: center; gap: 8px;
+  height: 46px; padding: 0 12px; border-bottom: 1px solid var(--border-color, rgba(0,0,0,.08));
+  box-sizing: border-box;
+}
+.tup-head .tup-back {
+  width: 30px; height: 30px; border: 0; border-radius: 9px; cursor: pointer;
+  background: var(--secondary-bg, rgba(22, 119, 255, .08)); color: inherit;
+  font-size: 21px; line-height: 28px; text-align: center;
+}
+.tup-head b { flex: 1; font-size: 15px; font-weight: 700; }
+.tup-head .tup-refresh {
+  border: 0; border-radius: 14px; padding: 6px 11px; cursor: pointer;
+  background: var(--secondary-bg, rgba(22, 119, 255, .08));
+  color: var(--accent-color, #1677ff); font-size: 11.5px; font-weight: 600;
+}
+
+.tup-body {
+  flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 12px 12px calc(18px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+}
+.tup-card {
+  border: 1px solid var(--border-color, rgba(0,0,0,.08));
+  border-radius: 14px; padding: 12px; margin-bottom: 12px;
+  background: var(--secondary-bg, rgba(127, 127, 127, .05));
+}
+.tup-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.tup-card-head .tup-cur { font-size: 13px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tup-card-head .tup-pct { font-size: 19px; font-weight: 800; color: var(--accent-color, #1677ff); flex: none; }
+.tup-card-head .tup-pct.warn { color: #e8910c; }
+.tup-card-head .tup-pct.danger { color: #e5484d; }
+.tup-card-sub { font-size: 10.5px; color: var(--text-secondary, #8a8f99); margin-top: 3px; }
+
+.tup-bar {
+  display: flex; width: 100%; height: 9px; border-radius: 99px; overflow: hidden;
+  background: rgba(128, 128, 128, .16); margin: 9px 0 7px;
+}
+.tup-bar > i { display: block; height: 100%; min-width: 0; transition: width .25s ease; }
+.tup-bar .seg-hist { background: #4b8bff; }
+.tup-bar .seg-base { background: #8b6cf6; }
+.tup-bar .seg-mem { background: #28c08a; }
+
+.tup-legend { display: flex; flex-wrap: wrap; gap: 5px 12px; font-size: 10px; color: var(--text-secondary, #8a8f99); }
+.tup-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.tup-legend em { width: 7px; height: 7px; border-radius: 2px; display: inline-block; }
+.tup-legend em.hist { background: #4b8bff; }
+.tup-legend em.base { background: #8b6cf6; }
+.tup-legend em.mem { background: #28c08a; }
+
+.tup-budget {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 14px; font-size: 12px; color: var(--text-secondary, #8a8f99);
+}
+.tup-budget select {
+  border: 1px solid var(--border-color, rgba(0,0,0,.12)); border-radius: 9px;
+  background: var(--card-bg, #fff); color: inherit; padding: 5px 8px; font-size: 12px;
+}
+.tup-section-title {
+  font-size: 11px; font-weight: 700; letter-spacing: .04em;
+  color: var(--text-secondary, #8a8f99); margin: 0 2px 8px;
+  display: flex; justify-content: space-between;
+}
+.tup-row {
+  border: 1px solid var(--border-color, rgba(0,0,0,.08)); border-radius: 11px;
+  padding: 9px 10px; margin-bottom: 7px; cursor: pointer;
+}
+.tup-row:active { opacity: .8; }
+.tup-row.cur { border-color: var(--accent-color, #1677ff); }
+.tup-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tup-row-name {
+  font-size: 12.5px; font-weight: 600; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tup-row-name small {
+  font-weight: 400; font-size: 10px; color: var(--text-secondary, #8a8f99); margin-left: 5px;
+}
+.tup-row-pct { font-size: 12px; font-weight: 700; flex: none; }
+.tup-row-pct.warn { color: #e8910c; }
+.tup-row-pct.danger { color: #e5484d; }
+.tup-row .tup-bar { height: 5px; margin: 6px 0 4px; }
+.tup-row-sub { font-size: 10px; color: var(--text-secondary, #8a8f99); }
+.tup-row-detail {
+  margin-top: 7px; padding-top: 7px; border-top: 1px dashed var(--border-color, rgba(0,0,0,.1));
+  font-size: 10.5px; color: var(--text-secondary, #8a8f99); line-height: 1.6;
+}
+.tup-row-detail[hidden] { display: none; }
+.tup-note {
+  margin-top: 12px; font-size: 10px; line-height: 1.6;
+  color: var(--text-secondary, #8a8f99); text-align: center;
+}
+
+@media (min-width: 900px) {
+  #token-usage-panel { top: 62px; }
+}

@@ -441,26 +441,9 @@
   function renderStateWidgets() {
     if (!window.StFacts) return;
     var role = activeRole();
-    var col = document.getElementById('desktop-widget-column');
-    if (col) {
-      var w = document.getElementById('stf-state-widget');
-      if (!w) {
-        w = document.createElement('div');
-        w.id = 'stf-state-widget';
-        w.className = 'desktop-widget';
-        col.insertBefore(w, col.firstChild);
-      }
-      var states = window.StFacts.getStates(role);
-      w.innerHTML =
-        '<div class="stfw-head"><span>角色状态</span><span class="stfw-role">' + escHtml(role || '全部角色') + '</span></div>' +
-        '<div class="stfw-list">' +
-          (states.length ? states.map(function (x) {
-            return '<span class="stfw-chip" data-key="' + escHtml(x.key) + '" data-role="' + escHtml(role) + '">' +
-              escHtml(x.key) + ' <b>' + escHtml(x.value) + '</b></span>';
-          }).join('') : '<span class="stfw-chat-empty">暂无状态事实卡（如「好感度=80」）</span>') +
-        '</div>' +
-        '<div class="stfw-foot" id="stfw-manage-btn">管理状态卡 ›</div>';
-    }
+    /* v2.9.74：主页不再展示「角色状态」小组件；仅保留聊天页状态条 */
+    var oldWidget = document.getElementById('stf-state-widget');
+    if (oldWidget && oldWidget.parentNode) oldWidget.parentNode.removeChild(oldWidget);
     var chat = document.getElementById('chat-interface-screen');
     if (chat) {
       var bar = document.getElementById('stf-chat-state-bar');

@@ -52,7 +52,7 @@
        浏览器与其余资源并行下载，首屏即可带上美化。theme-switcher.js 后续会复用这些 link。 -->
   <script>
   (function () {
-    var KEY = 'ephone-builtin-theme', VER = '20261225c';
+    var KEY = 'ephone-builtin-theme', VER = '20261225d';
     var AMP = { none: [], auto: ['mobile','desktop'], mobile: ['mobile'], desktop: ['desktop'] };
     var v = 'none';
     try { v = localStorage.getItem(KEY) || 'none'; } catch (e) {}
@@ -166,14 +166,15 @@
   <link rel="stylesheet" href="view-stack.css?v=20261224a">
   <link rel="stylesheet" href="char-privacy-apps.css?v=20261224a">
   <link rel="stylesheet" href="app-store.css?v=20261224a">
-  <link rel="stylesheet" href="sticker-studio.css?v=20261225c">
+  <link rel="stylesheet" href="sticker-studio.css?v=20261225d">
   <link rel="stylesheet" href="app-sdk.css?v=20261225c">
   <link rel="stylesheet" href="notify-bar.css?v=20261224a">
   <link rel="stylesheet" href="st-facts.css?v=20261224b">
-  <link rel="stylesheet" href="st-facts-viz.css?v=20261224b">
+  <link rel="stylesheet" href="st-facts-viz.css?v=20261225d">
   <link rel="stylesheet" href="st-facts-voice.css?v=20261224a">
   <link rel="stylesheet" href="header-scroll-fix.css?v=20261224a">
   <link rel="stylesheet" href="chat-quick-menu.css?v=20261224a">
+  <link rel="stylesheet" href="token-meter.css?v=20261225d">
   <link rel="stylesheet" href="memory-table.css?v=20261225a">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261130">
   <link rel="manifest" href="manifest.json?v=20261130">
@@ -228,7 +229,7 @@
   <!-- v2.9.8：生活地图视图（按当前时刻过滤 + 事件进度，地图缩放固定） -->
   <script src="life-map-view.js?v=20261216a" defer="defer"></script>
   <!-- v2.9.41：日程 SCHEDULE 界面（参考图复刻，接管生活地图按钮） -->
-  <script src="life-schedule.js?v=20261225a" defer="defer"></script>
+  <script src="life-schedule.js?v=20261225d" defer="defer"></script>
   <!-- v2.9.6：GitHub 云备份增强版（支持后台上传/下载） -->
   <script src="qq-profile.js?v=20261215i" defer="defer"></script>
   <!-- v2.9.13：GitHub 云备份增强版（支持后台上传/下载） -->
@@ -266,7 +267,7 @@
   <script src="st-facts.js?v=20261224i" defer="defer"></script>
   <script src="st-facts-ui.js?v=20261224d" defer="defer"></script>
   <!-- v2.9.60：图谱与时间线、角色状态面板、消息级溯源与记忆体检 -->
-  <script src="st-facts-viz.js?v=20261224b" defer="defer"></script>
+  <script src="st-facts-viz.js?v=20261225d" defer="defer"></script>
   <!-- v2.9.61：心声记录内结构化记忆、顶栏横向滑动、API 连通性自检 -->
   <script src="st-facts-voice.js?v=20261224c" defer="defer"></script>
   <script src="api-doctor.js?v=20261225a" defer="defer"></script>
@@ -274,6 +275,7 @@
   <script src="api-model-fetch.js?v=20261225a" defer="defer"></script>
   <!-- v2.9.62：聊天顶栏统一功能浮窗、长期记忆表格可视化 -->
   <script src="chat-quick-menu.js?v=20261224e" defer="defer"></script>
+  <script src="token-meter.js?v=20261225d" defer="defer"></script>
   <script src="memory-table.js?v=20261225a" defer="defer"></script>
   <!-- v2.9.66：挂载记忆跨会话互通（私聊↔群聊知道自己说过/做过什么） -->
   <script src="linked-memory-bridge.js?v=20261224b" defer="defer"></script>

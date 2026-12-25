@@ -23,7 +23,7 @@
   var SHOW_ME_KEY = 'ovo330_ls_show_me';
   var HISTORY_KEY = 'ovo330_ls_history_v1'; // v2.9.49：昨天/往日日程总结归档
   var WEATHER_KEY = 'ovo330_ls_weather_v1'; // v2.9.51：城市天气缓存（30 分钟）
-  var VERSION = '20261224f';
+  var VERSION = '20261225d';
   var SCHEMA = 4; // v2.9.66：4 = 每天独立时间线（同一作息主线 + 按日期变化的时间/弹性站点/措辞/周末模式）
   var state = {
     panel: null, activeId: '', profiles: {}, selected: 0, busy: false,
@@ -1591,46 +1591,94 @@
       var v = panel.querySelector('#lsZoomVal');
       if (v) v.textContent = Math.round(state.zoom * 100) + '%';
     }
-    function setZoom(z) {
-      state.zoom = Math.max(0.6, Math.min(2.6, Math.round(z * 100) / 100));
-      if (state.zoom <= 1.001) { state.panX = 0; state.panY = 0; }
+    function panLimit() {
+      return Math.round(Math.max(0, state.zoom - 1) * 220) + (state.zoom <= 1.001 ? 48 : 0);
+    }
+    function panTo(px, py) {
+      var lim = panLimit();
+      state.panX = Math.max(-lim, Math.min(lim, Math.round(px || 0)));
+      state.panY = Math.max(-lim, Math.min(lim, Math.round(py || 0)));
       apply();
     }
-    state._applyZoom = apply; state._setZoom = setZoom; apply();
+    function setZoom(z) {
+      var prev = state.zoom;
+      state.zoom = Math.max(0.6, Math.min(2.6, Math.round(z * 100) / 100));
+      if (prev > 1.001 && state.zoom <= 1.001) { state.panX = 0; state.panY = 0; }
+      else panTo(state.panX, state.panY);
+      apply();
+    }
+    state._applyZoom = apply; state._setZoom = setZoom; state._panTo = panTo; apply();
 
-    map.onwheel = function (e) {
-      e.preventDefault();
-      setZoom(state.zoom + (e.deltaY < 0 ? 0.14 : -0.14));
-    };
+    function isControl(el) {
+      return !!(el && el.closest && el.closest('.ls-zoom, .ls-compass, button'));
+    }
     function dist(ts) {
       var dx = ts[0].clientX - ts[1].clientX, dy = ts[0].clientY - ts[1].clientY;
       return Math.sqrt(dx * dx + dy * dy) || 1;
     }
-    var pinch = null;
-    map.ontouchstart = function (e) {
-      if (e.touches.length === 2) pinch = { d: dist(e.touches), z: state.zoom };
-    };
-    map.ontouchmove = function (e) {
-      if (pinch && e.touches.length === 2) { e.preventDefault(); setZoom(pinch.z * dist(e.touches) / pinch.d); }
-    };
-    map.ontouchend = function (e) { if (e.touches.length < 2) pinch = null; };
+    var pinch = null, touchPan = null, mouseDrag = null, didDrag = false;
+    // 拖动结束后紧随其来的 click 不应误打开站点详情
+    map.addEventListener('click', function (e) {
+      if (didDrag) { e.stopPropagation(); e.preventDefault(); didDrag = false; }
+    }, true);
 
-    var drag = null;
-    stage.onpointerdown = function (e) {
-      if (state.zoom <= 1.001) return;
-      if (e.target.closest && e.target.closest('.ls-pin, .ls-me-pin')) return;
-      drag = { x: e.clientX, y: e.clientY, px: state.panX, py: state.panY };
-      try { stage.setPointerCapture(e.pointerId); } catch (err) {}
-    };
-    stage.onpointermove = function (e) {
-      if (!drag) return;
-      var lim = Math.round((state.zoom - 1) * 180);
-      state.panX = Math.max(-lim, Math.min(lim, drag.px + e.clientX - drag.x));
-      state.panY = Math.max(-lim, Math.min(lim, drag.py + e.clientY - drag.y));
-      apply();
-    };
-    stage.onpointerup = function () { drag = null; };
-    stage.onpointercancel = function () { drag = null; };
+    // 滚轮缩放（桌面）
+    map.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      setZoom(state.zoom + (e.deltaY < 0 ? 0.14 : -0.14));
+    }, { passive: false });
+
+    // 触摸：双指缩放 + 单指拖动（touch-action:none 保证浏览器不抢走竖向手势）
+    map.addEventListener('touchstart', function (e) {
+      if (e.touches.length === 2) {
+        touchPan = null;
+        pinch = { d: dist(e.touches), z: state.zoom };
+      } else if (e.touches.length === 1) {
+        pinch = null;
+        if (isControl(e.target)) return;
+        var t = e.touches[0];
+        touchPan = { x: t.clientX, y: t.clientY, px: state.panX, py: state.panY };
+      }
+    }, { passive: true });
+    map.addEventListener('touchmove', function (e) {
+      if (e.touches.length === 2 && pinch) {
+        e.preventDefault();
+        setZoom(pinch.z * dist(e.touches) / pinch.d);
+      } else if (e.touches.length === 1 && touchPan) {
+        e.preventDefault();
+        var t = e.touches[0];
+        if (Math.abs(t.clientX - touchPan.x) + Math.abs(t.clientY - touchPan.y) > 5) didDrag = true;
+        panTo(touchPan.px + (t.clientX - touchPan.x), touchPan.py + (t.clientY - touchPan.y));
+      }
+    }, { passive: false });
+    function endTouch(e) {
+      if (e.touches.length < 2) pinch = null;
+      if (e.touches.length === 0) { touchPan = null; setTimeout(function () { didDrag = false; }, 120); }
+    }
+    map.addEventListener('touchend', endTouch, { passive: true });
+    map.addEventListener('touchcancel', endTouch, { passive: true });
+
+    // 鼠标拖拽（触摸由上面的 touch 事件处理，避免双份位移）
+    map.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'touch' || isControl(e.target)) return;
+      mouseDrag = { x: e.clientX, y: e.clientY, px: state.panX, py: state.panY, id: e.pointerId };
+      stage.classList.add('ls-dragging');
+      try { map.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    map.addEventListener('pointermove', function (e) {
+      if (!mouseDrag || e.pointerId !== mouseDrag.id) return;
+      if (Math.abs(e.clientX - mouseDrag.x) + Math.abs(e.clientY - mouseDrag.y) > 5) didDrag = true;
+      panTo(mouseDrag.px + (e.clientX - mouseDrag.x), mouseDrag.py + (e.clientY - mouseDrag.y));
+    });
+    function endMouse(e) {
+      if (mouseDrag && e.pointerId !== mouseDrag.id) return;
+      mouseDrag = null;
+      stage.classList.remove('ls-dragging');
+      setTimeout(function () { didDrag = false; }, 120);
+    }
+    map.addEventListener('pointerup', endMouse);
+    map.addEventListener('pointercancel', endMouse);
+    map.addEventListener('lostpointercapture', function () { mouseDrag = null; stage.classList.remove('ls-dragging'); setTimeout(function () { didDrag = false; }, 120); });
   }
 
   function renderSelectionOnly() {
