@@ -32,46 +32,61 @@
 }
 
 /* ---------- 顶栏 ---------- */
-/* 移动端 viewport-fit=cover：必须给系统状态栏 / 刘海留出安全区，
-   否则顶栏（返回键、搜索、刷新）会被原生状态栏盖住看不见也点不到。 */
+/* 与主应用 polish.css 顶栏骨架对齐：
+   移动端 93px = 45px 状态栏安全区 + 48px 内容区；左右 20px 内边距；
+   返回键 24px 图标、标题 17~18px、操作键 34x34 + 20px 图标。
+   viewport-fit=cover 时以 max(45px, env(safe-area-inset-top)) 避让真机状态栏。 */
 #fanqie-screen .fq-topbar {
   flex: none;
-  height: calc(46px + env(safe-area-inset-top, 0px));
-  min-height: 46px;
+  box-sizing: border-box;
+  height: calc(48px + max(45px, env(safe-area-inset-top, 0px)));
+  min-height: 93px;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 0;
+  padding: max(45px, env(safe-area-inset-top, 0px)) 20px 0;
   background: linear-gradient(90deg, #ff7344 0%, #ff4e2b 100%);
   color: #fff;
   z-index: 5;
 }
 #fanqie-screen .fq-back {
-  width: 30px; height: 30px;
+  width: 34px; height: 34px;
   display: flex; align-items: center; justify-content: center;
   font-size: 24px; line-height: 1;
   color: #fff; cursor: pointer;
-  border-radius: 8px;
+  border-radius: 10px;
 }
+#fanqie-screen .fq-back svg { width: 24px; height: 24px; display: block; }
 #fanqie-screen .fq-back:active { background: rgba(255,255,255,.18); }
 #fanqie-screen .fq-logo {
   flex: 1;
-  display: flex; align-items: center; gap: 6px;
-  font-size: 17px; font-weight: 800; letter-spacing: .5px;
+  display: flex; align-items: center; gap: 8px;
+  font-size: 18px; font-weight: 700; letter-spacing: .3px;
 }
 #fanqie-screen .fq-logo-mark {
-  width: 22px; height: 22px; border-radius: 7px;
+  width: 26px; height: 26px; border-radius: 8px;
   background: #fff; color: var(--fq-primary);
   display: inline-flex; align-items: center; justify-content: center;
-  font-size: 14px; font-weight: 900;
+  font-size: 15px; font-weight: 900;
 }
 #fanqie-screen .fq-top-btn {
-  width: 30px; height: 30px; border: none; background: rgba(255,255,255,.16);
-  color: #fff; border-radius: 8px; cursor: pointer;
+  position: relative;
+  width: 36px; height: 36px; flex: none;
+  border: none; background: rgba(255,255,255,.18);
+  color: #fff; border-radius: 10px; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
-  font-size: 14px;
 }
-#fanqie-screen .fq-top-btn:active { background: rgba(255,255,255,.28); }
+#fanqie-screen .fq-top-btn svg { width: 20px; height: 20px; display: block; }
+#fanqie-screen .fq-top-btn:active { background: rgba(255,255,255,.3); }
+#fanqie-screen .fq-top-btn:disabled { opacity: .7; cursor: wait; }
+#fanqie-screen .fq-top-btn.busy svg { animation: fq-spin .9s linear infinite; }
+@keyframes fq-spin { to { transform: rotate(360deg); } }
+#fanqie-screen .fq-top-dot {
+  display: none; position: absolute; top: 5px; right: 5px;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #ffe066; border: 1px solid #ff5a36;
+}
+#fanqie-screen .fq-top-btn.has-trope .fq-top-dot { display: block; }
 
 /* ---------- 分类标签 ---------- */
 #fanqie-screen .fq-tabs {
@@ -212,28 +227,58 @@
 /* ---------- 通用子页头部 ---------- */
 #fanqie-screen .fq-subhead {
   flex: none;
-  height: 44px;
+  height: 48px;
   display: flex; align-items: center; gap: 8px;
-  padding: 0 10px;
+  padding: 0 20px;
   background: #fff;
   border-bottom: 1px solid #f0f0f0;
 }
 #fanqie-screen .fq-subhead h2 {
-  flex: 1; text-align: center; font-size: 15px; font-weight: 700; margin: 0;
+  flex: 1; text-align: center; font-size: 16px; font-weight: 700; margin: 0;
 }
 #fanqie-screen .fq-subhead .fq-sub-back {
-  width: 30px; height: 30px; border: none; background: transparent;
-  color: var(--fq-ink); font-size: 22px; cursor: pointer; line-height: 1;
+  width: 34px; height: 34px; border: none; background: transparent;
+  color: var(--fq-ink); font-size: 24px; cursor: pointer; line-height: 1;
   display: flex; align-items: center; justify-content: center;
 }
-#fanqie-screen .fq-subhead .fq-sub-space { width: 30px; }
+#fanqie-screen .fq-subhead .fq-sub-back svg { width: 22px; height: 22px; display: block; }
+#fanqie-screen .fq-subhead .fq-sub-space { width: 34px; }
 
 /* ---------- 书架 ---------- */
+#fanqie-screen .fq-page[data-page="bookshelf"] { overflow-x: hidden; }
+#fanqie-screen .fq-shelf-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px 2px;
+  font-size: 16px; font-weight: 700;
+}
+#fanqie-screen .fq-shelf-tools { display: flex; align-items: center; gap: 8px; }
+#fanqie-screen .fq-cols-switch {
+  display: inline-flex; background: #f1f2f4; border-radius: 16px;
+  padding: 2px; gap: 2px;
+}
+#fanqie-screen .fq-cols-switch button {
+  border: none; background: transparent; color: var(--fq-ink-2);
+  font-size: 11.5px; font-weight: 600; padding: 4px 9px;
+  border-radius: 14px; cursor: pointer;
+}
+#fanqie-screen .fq-cols-switch button.active {
+  background: #fff; color: var(--fq-primary);
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+}
+#fanqie-screen #fq-shelf-manage {
+  border: none; background: var(--fq-primary-soft); color: var(--fq-primary);
+  font-size: 12px; font-weight: 600; padding: 5px 11px;
+  border-radius: 14px; cursor: pointer;
+}
 #fanqie-screen .fq-bookshelf-grid {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
-  padding: 12px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px; padding: 10px 12px 18px;
+}
+#fanqie-screen .fq-bookshelf-grid.cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
 }
 #fanqie-screen .fq-book-item {
+  min-width: 0;
   background: #fff; border-radius: 10px; padding: 7px;
   box-shadow: var(--fq-shadow); position: relative; cursor: pointer;
   border: 1px solid #f6f0ee;
@@ -248,8 +293,13 @@
   text-align: center; padding: 6px; line-height: 1.35;
   overflow: hidden;
 }
-#fanqie-screen .fq-book-item:nth-child(3n+2) .fq-book-cover { background: linear-gradient(150deg, #ffc98f, #ff8a4c); }
-#fanqie-screen .fq-book-item:nth-child(3n) .fq-book-cover { background: linear-gradient(150deg, #ff9a8b, #ef5b6b); }
+#fanqie-screen .fq-bookshelf-grid.cols-4 .fq-book-item { padding: 5px; }
+#fanqie-screen .fq-bookshelf-grid.cols-4 .fq-book-cover { font-size: 10.5px; padding: 3px; }
+#fanqie-screen .fq-bookshelf-grid.cols-4 .fq-book-name { font-size: 11px; margin-top: 4px; }
+#fanqie-screen .fq-bookshelf-grid.cols-4 .fq-book-meta { font-size: 9px; }
+#fanqie-screen .fq-book-item:nth-child(4n+2) .fq-book-cover { background: linear-gradient(150deg, #ffc98f, #ff8a4c); }
+#fanqie-screen .fq-book-item:nth-child(4n+3) .fq-book-cover { background: linear-gradient(150deg, #ff9a8b, #ef5b6b); }
+#fanqie-screen .fq-book-item:nth-child(4n) .fq-book-cover { background: linear-gradient(150deg, #9ec5ff, #5b8def); }
 #fanqie-screen .fq-book-cover img { width: 100%; height: 100%; object-fit: cover; }
 #fanqie-screen .fq-book-name {
   font-size: 12px; font-weight: 600; margin-top: 6px;
@@ -463,6 +513,14 @@
 #fanqie-screen .fq-modal-btns .cancel { background: #f4f4f4; color: var(--fq-ink-2); }
 #fanqie-screen .fq-modal-btns .confirm { background: var(--fq-primary); color: #fff; font-weight: 700; }
 #fanqie-screen .fq-modal-tags { display: flex; flex-wrap: wrap; gap: 6px; max-height: 200px; overflow-y: auto; }
+#fanqie-screen .fq-trope-hint { font-size: 11.5px; color: var(--fq-ink-2); margin: -6px 0 10px; line-height: 1.5; }
+#fanqie-screen .fq-trope-add { display: flex; gap: 6px; margin-top: 10px; }
+#fanqie-screen .fq-trope-add .fq-input { flex: 1; min-width: 0; }
+#fanqie-screen .fq-trope-add button {
+  flex: none; border: none; border-radius: 10px; padding: 0 12px;
+  background: var(--fq-primary-soft); color: var(--fq-primary);
+  font-size: 12px; font-weight: 700; cursor: pointer;
+}
 #fanqie-screen .fq-toast {
   position: absolute; left: 50%; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
   background: rgba(30,30,35,.85); color: #fff; font-size: 12px;
@@ -472,7 +530,10 @@
 }
 #fanqie-screen .fq-toast.show { opacity: 1; }
 
-/* ---------- 宽屏适配（桌面 1440 时手机框内依然紧凑） ---------- */
+/* ---------- 宽屏适配：与主应用 polish.css 桌面顶栏 62px 对齐 ---------- */
 @media (min-width: 900px) {
-  #fanqie-screen .fq-bookshelf-grid { grid-template-columns: repeat(4, 1fr); }
+  #fanqie-screen .fq-topbar {
+    height: 62px; min-height: 62px;
+    padding: 14px 28px 0;
+  }
 }

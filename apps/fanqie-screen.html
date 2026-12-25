@@ -2,10 +2,10 @@
 <div id="fanqie-screen" class="screen">
   <div id="fq-app">
     <div class="fq-topbar">
-      <span class="fq-back" title="返回主屏"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span>
+      <span class="fq-back" title="返回主屏"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span>
       <div class="fq-logo"><span class="fq-logo-mark">番</span><span>番茄小说</span></div>
-      <button class="fq-top-btn" id="fq-top-search" title="筛选与同人梗">⌕</button>
-      <button class="fq-top-btn" id="fq-top-refresh" title="刷新推荐">↻</button>
+      <button class="fq-top-btn" id="fq-top-search" title="选择同人文梗"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><i class="fq-top-dot"></i></button>
+      <button class="fq-top-btn" id="fq-top-refresh" title="按所选同人梗刷新创作"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.4 5.7"/><path d="M20 4v7h-7"/></svg></button>
     </div>
     <div class="fq-tabs"></div>
     <div class="fq-pages">
@@ -22,9 +22,15 @@
       </div>
       <!-- 书架 -->
       <div class="fq-page" data-page="bookshelf">
-        <div class="fq-section-title" style="padding:10px 12px 0;">
+        <div class="fq-shelf-head">
           <span>我的书架</span>
-          <button id="fq-shelf-manage" style="border:none;background:var(--fq-primary-soft);color:var(--fq-primary);font-size:12px;padding:5px 10px;border-radius:14px;cursor:pointer;">☰</button>
+          <div class="fq-shelf-tools">
+            <div class="fq-cols-switch" id="fq-cols-switch">
+              <button type="button" data-cols="3" class="active">三本</button>
+              <button type="button" data-cols="4">四本</button>
+            </div>
+            <button type="button" id="fq-shelf-manage">☰</button>
+          </div>
         </div>
         <div class="fq-bookshelf-grid" id="fq-bookshelf-grid"></div>
         <div class="fq-batch-bar" id="fq-batch-bar">
@@ -170,9 +176,14 @@
     </div>
     <div class="fq-modal-mask" id="fq-modal-filter">
       <div class="fq-modal">
-        <h3>同人梗筛选</h3>
+        <h3>选择同人文梗</h3>
+        <div class="fq-trope-hint">选中后点顶部「↻」即可按该梗在当前板块刷新创作</div>
         <div class="fq-category-pick" id="fq-trope-list"></div>
-        <div class="fq-modal-btns"><button class="cancel" data-close="fq-modal-filter">关闭</button></div>
+        <div class="fq-trope-add">
+          <input type="text" class="fq-input" id="fq-trope-input" placeholder="自定义同人梗，如：追妻火葬场">
+          <button type="button" id="fq-trope-add">添加</button>
+        </div>
+        <div class="fq-modal-btns"><button class="confirm" data-close="fq-modal-filter">确定</button></div>
       </div>
     </div>
     <div class="fq-toast"></div>

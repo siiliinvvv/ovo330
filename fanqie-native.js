@@ -12,7 +12,7 @@
   var CATS = ['推荐', '磕CP', '都市', '校园', '甜宠', '末世', 'ABO', '年代', '无限流', '悬疑'];
   var ROOT = 'fanqie-screen';
   var state = null;
-  var ui = { cat: '推荐', page: 'home', history: [], rank: 'heat', manage: false, selected: {}, detailBook: null, detailPost: null, readChapter: null, publishCat: '都市', publishTags: [] };
+  var ui = { cat: '推荐', page: 'home', history: [], rank: 'heat', manage: false, selected: {}, detailBook: null, detailPost: null, readChapter: null, publishCat: '都市', publishTags: [], trope: '', shelfCols: 3 };
   var busy = false;
 
   function esc(s) {
@@ -128,6 +128,8 @@
           if (!Array.isArray(state.shelf)) state.shelf = [];
           if (!state.profile) state.profile = seed().profile;
           if (!Array.isArray(state.myPosts)) state.myPosts = [];
+          ui.trope = state.activeTrope || '';
+          ui.shelfCols = state.shelfCols === 4 ? 4 : 3;
           state.posts.forEach(seedLong);
           state.myPosts.forEach(function (p) { seedLong(p, -1, true); });
           save();
@@ -284,16 +286,23 @@
     busy = on;
     if (btn) {
       btn.disabled = on;
-      if (on) btn.textContent = '✍ 码字中…';
-      else btn.textContent = label;
+      if (btn.id === 'fq-banner-gen') {
+        if (on) btn.textContent = '✍ 码字中…';
+        else btn.textContent = label || '↻ 生成同人文';
+      } else {
+        btn.classList.toggle('busy', !!on);
+      }
     }
   }
-  function bannerGenerate() {
+  /* 横幅「一键生成」与顶栏「↻ 刷新创作」共用同一条生成链：
+     均按当前板块 + 已选同人梗（未选则随机）生成长篇开篇，不自动加入书架。 */
+  function bannerGenerate(trigger) {
     if (busy) return toast('正在生成，请稍等…');
-    var btn = q('#fq-banner-gen');
+    var isRefresh = trigger === 'refresh';
+    var btn = q(isRefresh ? '#fq-top-refresh' : '#fq-banner-gen');
     var cats = (state.cats || []).filter(function (c) { return c !== '推荐'; });
     var cat = ui.cat === '推荐' ? pick(cats.length ? cats : ['都市'], Date.now()) : ui.cat;
-    var trope = pick(state.tropes || ['双向奔赴'], Date.now() + 7);
+    var trope = ui.trope || pick(state.tropes || ['双向奔赴'], Date.now() + 7);
     var cp = ((state && state.cps) || []).filter(function (c) { return c && c.left && c.right; })[0];
     var cpText = cp ? (cp.left + ' × ' + cp.right) : '两位虚构主角（自创人设，保持性格一致）';
     var avoid = allPosts().slice(0, 8).map(function (x) { return x.title; }).join(' / ');
@@ -307,8 +316,8 @@
       '5. 避免与已有标题重复：' + (avoid || '无') + '。\n' +
       '6. 只输出一个纯净 JSON 对象，不要解释或代码块：{"title":"","synopsis":"","fulltext":"","author_words":"","tags":[]}';
     setBusy(true, btn);
-    q('#fq-banner-sub').textContent = '正在为「' + cat + '」创作长篇同人文…';
-    toast('正在为「' + cat + '」生成同人文，请稍候…');
+    q('#fq-banner-sub').textContent = '正在为「' + cat + '」创作「' + trope + '」长篇同人文…';
+    toast('正在为「' + cat + '」按「' + trope + '」生成同人文…');
     function finish(obj, fromAI) {
       var title = String((obj && obj.title) || '').trim() || ('【' + cat + '】未完的约定');
       var fallback = composeLongChapter({ id: title + Date.now(), category: cat, title: title }, 1, trope);
@@ -328,13 +337,12 @@
         commentList: [{ user: '番茄书虫', text: '开篇就有画面感了，收藏追更！', time: nowText() }]
       };
       state.myPosts.unshift(p);
-      if (state.shelf.indexOf(p.id) < 0) state.shelf.unshift(p.id);
       save();
       ui.cat = cat;
       if (ui.page !== 'home') go('home', false);
       else renderHome();
       setBusy(false, btn, '↻ 生成同人文');
-      toast('已生成《' + title + '》· ' + Array.from(full).length + ' 字，已加入书架');
+      toast('已生成《' + title + '》· ' + Array.from(full).length + ' 字，可手动加入书架');
     }
     loadApiCfg(function (cfg) {
       if (!cfg) return finish(null, false);
@@ -452,10 +460,15 @@
       return '<div class="fq-tab' + (ui.cat === c ? ' active' : '') + '" data-cat="' + esc(c) + '">' + esc(c) + '</div>';
     }).join('') + '<button class="fq-tab-manage" data-act="manage-tags">管理</button>';
   }
+  function updateBannerSub() {
+    var sub = q('#fq-banner-sub');
+    if (sub) sub.textContent = '当前：' + ui.cat + ' · 同人梗：' + (ui.trope || '随机') + ' · 一键生成';
+    var searchBtn = q('#fq-top-search');
+    if (searchBtn) searchBtn.classList.toggle('has-trope', !!ui.trope);
+  }
   function renderHome() {
     renderTabs();
-    var sub = q('#fq-banner-sub');
-    if (sub) sub.textContent = '当前：' + ui.cat + ' · 一键生成同人文';
+    updateBannerSub();
     var sec = q('#fq-home-section');
     if (sec) sec.innerHTML = esc(ui.cat === '推荐' ? '精选推荐' : ui.cat + '板块') + ' <small id="fq-home-count"></small>';
     var list = allPosts();
@@ -483,6 +496,7 @@
         '<span class="fq-action' + (p.liked ? ' on' : '') + '" data-act="like" data-id="' + esc(p.id) + '">♥ ' + (p.likes || 0) + '</span>' +
         '<span class="fq-action" data-act="comment" data-id="' + esc(p.id) + '">💬 ' + ((p.commentList || []).length || p.comments || 0) + '</span>' +
         '<span class="fq-action' + (p.starred ? ' on' : '') + '" data-act="star" data-id="' + esc(p.id) + '">★ ' + (p.stars || 0) + '</span>' +
+        '<span class="fq-action' + (state.shelf.indexOf(p.id) >= 0 ? ' on' : '') + '" data-act="shelf" data-id="' + esc(p.id) + '">' + (state.shelf.indexOf(p.id) >= 0 ? '✓ 已在书架' : '＋ 加入书架') + '</span>' +
         '</div></div>';
     }).join('');
   }
@@ -533,6 +547,11 @@
     var grid = q('#fq-bookshelf-grid');
     if (!grid) return;
     grid.classList.toggle('manage', ui.manage);
+    grid.classList.toggle('cols-3', ui.shelfCols !== 4);
+    grid.classList.toggle('cols-4', ui.shelfCols === 4);
+    qa('#fq-cols-switch button').forEach(function (b) {
+      b.classList.toggle('active', parseInt(b.dataset.cols, 10) === ui.shelfCols);
+    });
     q('#fq-batch-bar').classList.toggle('show', ui.manage);
     var list = state.shelf.map(findPost).filter(Boolean);
     if (!list.length) {
@@ -665,7 +684,6 @@
       commentList: []
     };
     state.myPosts.unshift(p);
-    state.shelf.unshift(p.id);
     save();
     q('#fq-publish-title').value = '';
     q('#fq-publish-content').value = '';
@@ -673,7 +691,7 @@
     q('#fq-publish-word-count').textContent = '0 字';
     ui.publishTags = [];
     renderPublishPicker();
-    toast('发布成功，已加入书架');
+    toast('发布成功，可手动加入书架');
     go('home', false);
   }
 
@@ -699,10 +717,19 @@
     showModal('fq-modal-cp');
   }
   function openFilterModal() {
-    q('#fq-trope-list').innerHTML = state.tropes.map(function (t) {
-      return '<div class="fq-cat-chip" data-trope="' + esc(t) + '">' + esc(t) + '</div>';
-    }).join('');
+    q('#fq-trope-list').innerHTML = '<div class="fq-cat-chip' + (!ui.trope ? ' active' : '') + '" data-trope="__none__">不限（随机）</div>' +
+      state.tropes.map(function (t) {
+        return '<div class="fq-cat-chip' + (ui.trope === t ? ' active' : '') + '" data-trope="' + esc(t) + '">' + esc(t) + '</div>';
+      }).join('');
+    q('#fq-trope-input').value = '';
     showModal('fq-modal-filter');
+  }
+  function selectTrope(t) {
+    ui.trope = (t && t !== '__none__') ? t : '';
+    state.activeTrope = ui.trope;
+    save();
+    updateBannerSub();
+    toast(ui.trope ? '已选同人梗「' + ui.trope + '」，点顶部 ↻ 按此梗刷新创作' : '已设为随机同人梗');
   }
 
   /* ---------- 事件绑定 ---------- */
@@ -738,7 +765,7 @@
         state.cats = state.cats.filter(function (c) { return c !== d.delCat; });
         save(); openTagModal(); renderTabs(); toast('已删除分类'); return;
       }
-      if (d.trope) { toast('已选同人梗：' + d.trope); hideModal('fq-modal-filter'); return; }
+      if (d.trope) { selectTrope(d.trope); hideModal('fq-modal-filter'); return; }
       if (d.cpDel) {
         state.cps = state.cps.filter(function (c) { return c.id !== d.cpDel; });
         save(); renderCpList(); toast('已删除 CP'); return;
@@ -790,10 +817,23 @@
       if (window.showScreen) window.showScreen('home-screen');
     });
     q('#fq-top-search').addEventListener('click', openFilterModal);
-    q('#fq-top-refresh').addEventListener('click', function () {
-      state.posts.reverse(); save(); renderHome(); toast('已为你刷新推荐');
+    q('#fq-top-refresh').addEventListener('click', function () { bannerGenerate('refresh'); });
+    q('#fq-banner-gen').addEventListener('click', function () { bannerGenerate('banner'); });
+    q('#fq-cols-switch').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-cols]');
+      if (!b) return;
+      ui.shelfCols = parseInt(b.dataset.cols, 10) === 4 ? 4 : 3;
+      state.shelfCols = ui.shelfCols;
+      save(); renderShelf();
+      toast('书架已切换为每行 ' + ui.shelfCols + ' 本');
     });
-    q('#fq-banner-gen').addEventListener('click', bannerGenerate);
+    q('#fq-trope-add').addEventListener('click', function () {
+      var v = q('#fq-trope-input').value.trim().replace(/^#/, '');
+      if (!v) return toast('请输入同人梗名称');
+      if (state.tropes.indexOf(v) < 0) { state.tropes.push(v); save(); }
+      selectTrope(v);
+      hideModal('fq-modal-filter');
+    });
     q('#fq-novel-next-btn').addEventListener('click', function () { generateNextChapter(ui.detailBook); });
     q('#fq-chapter-next-btn').addEventListener('click', function () { generateNextChapter(ui.detailBook); });
     // 子页返回
@@ -869,7 +909,9 @@
     open: function () { if (window.showScreen) window.showScreen(ROOT); },
     go: go,
     back: back,
-    generate: bannerGenerate,
+    generate: function () { bannerGenerate('banner'); },
+    refresh: function () { bannerGenerate('refresh'); },
+    selectTrope: selectTrope,
     generateNext: generateNextChapter,
     state: function () { return state; }
   };
