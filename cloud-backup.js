@@ -220,21 +220,23 @@
     var content = utf8ToBase64(JSON.stringify(obj));
     var message = 'EPhone backup ' + new Date().toISOString().slice(0, 19).replace('T', ' ') + ' - ' + path.split('/').pop();
     var sha = await getMetaSha(c, path);
-    async function attempt(shaVal) {
+    // 409 / 422 多为 SHA 过期（多设备并发、自动同步与手动同步撞车、
+    // GitHub 边缘节点元数据延迟）。指数退避 + 重取 SHA 最多重试 4 次。
+    var maxShaTries = 4;
+    for (var i = 0; i <= maxShaTries; i++) {
       var body = { message: message, content: content };
-      if (shaVal) body.sha = shaVal;
-      return ghFetch(c, path, { method: 'PUT', body: body });
-    }
-    try {
-      await attempt(sha);
-    } catch (e) {
-      var st = e && e.status;
-      if (st === 409 || st === 422) {
-        // 可能恰好被别人/另一台设备创建了：重新取一次 sha 再试
-        var sha2 = await getMetaSha(c, path);
-        if (sha2 && sha2 !== sha) { await attempt(sha2); return; }
+      if (sha) body.sha = sha;
+      try {
+        return await ghFetch(c, path, { method: 'PUT', body: body });
+      } catch (e) {
+        var st = e && e.status;
+        if ((st === 409 || st === 422) && i < maxShaTries) {
+          await sleep(350 * (i + 1));
+          sha = await getMetaSha(c, path);
+          continue;
+        }
+        throw e;
       }
-      throw e;
     }
   }
 

@@ -657,3 +657,11 @@ assets/               图标与演示图
     - 成功仍 `alert('模型列表已更新（共 N 个）')` 并重填下拉、保留原来选中的模型。
   - `index.html`：在 `api-doctor.js` 后引入 `api-model-fetch.js?v=20261224a`；`sw.js`：`CACHE_VERSION=v2.9.69`，预缓存新增该文件。
   - 验证：`_v269e2e.cjs`（模块加载；array/OpenAI/Gemini/嵌套 data.models 四种返回正确回填；401 显示「HTTP 401 · Incorrect API key provided」；200 error 显示「没有找到模型列表｜返回片段…」且不清空原选项；500 HTML 显示片段；副 API 留空回退主 API Key 且 `/v1` 地址不重复；`/v1/chat/completions` 地址正确转 `/models`；副 API 自己的地址/Key 生效；每次点击仅 1 次 fetch/1 条 alert，主脚本旧逻辑未执行；errors []）。回归 `_v268e2e.cjs`、`_v267e2e.cjs` 全通过。
+- **2026-12-25（API 自检/拉取模型/云备份 409 修复，v2.9.70）**：
+  - `ephone-gateway.js`：统一 AI 网关此前用域名正则把 `GET /v1/models` 也识别成对话请求，网络失败时返回「离线模式」聊天 JSON（`choices[0].message.content`），导致「拉取模型」误报 `接口返回中没有找到模型列表｜返回片段 {"choices":[...]}`。现排除 `/models` 路径并仅对 POST/PUT 对话请求启用兜底。
+  - `api-model-fetch.js`：识别到 `choices`/`candidates` 对话响应时给出明确提示（离线兜底或反代未转发 `/models`），并优先展示接口 `error.message`。
+  - `api-doctor.js`：模型为空时不再发出注定失败的请求并误报 401/400，直接提示先「拉取模型」并保存；401/403 与模型名不匹配提示更具体（含“改完密钥点保存”、按端点拉取真实模型列表）。
+  - `cloud-backup.js`：`putFile` 的 409/422 从「只重取一次 SHA」升级为最多 4 次指数退避重取 SHA 重试，解决多设备/自动与手动同步并发导致的 `上传中断：冲突：文件 SHA 已变化（HTTP 409）`。
+  - `group-chat-404-fix.js`：排除 `/models` 请求，不介入模型列表拉取。
+  - `index.html` / `sw.js`：上述 5 个脚本升 `?v=20261225a`，`CACHE_VERSION=v2.9.70`。
+  - 验证：`_verify_api_fixes.cjs`（模拟 `/v1/models` 网络失败 → 显示真实网络错误而非离线聊天内容；空模型自检 → `未选择模型` + 拉取模型提示；模拟连续两次 409 → 自动重取 SHA 后 `✅ 同步完成`；零 JS 错误）。

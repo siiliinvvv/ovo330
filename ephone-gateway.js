@@ -40,7 +40,14 @@
 
   function isAIRequest(url, init) {
     var u = typeof url === 'string' ? url : (url && url.url) || '';
-    if (/chat\/completions|generateContent|:generateContent|dashscope|deepseek|openai/i.test(u)) return true;
+    // 模型列表接口（/v1/models、/v1beta/models 等）绝不能套用「离线对话兜底」：
+    // 否则拉取模型失败时拿到的是 choices[0].message.content 聊天文本，
+    // 而不是真实的 HTTP/网络错误，误导用户以为反代返回了聊天内容。
+    if (/\/models(?:[?#/]|$)/i.test(u)) return false;
+    // 对话补全一定是 POST；GET（含 /models、健康检查、图片下载等）直接放行
+    var method = String((init && init.method) || 'GET').toUpperCase();
+    if (method !== 'POST' && method !== 'PUT') return false;
+    if (/chat\/completions|generateContent|:generateContent|dashscope|deepseek|openai|generativelanguage/i.test(u)) return true;
     try {
       var b = init && init.body;
       if (typeof b === 'string' && /"messages"|"contents"|system_instruction/.test(b)) return true;

@@ -169,7 +169,9 @@
   }
 
   function isAICall(url, payload) {
-    return /chat\/completions|generateContent|deepseek|openai/i.test(String(url || '')) || !!(payload && payload.model && (payload.messages || payload.contents));
+    var u = String(url || '');
+    if (/\/models(?:[?#/]|$)/i.test(u)) return false;
+    return /chat\/completions|generateContent|deepseek|openai/i.test(u) || !!(payload && payload.model && (payload.messages || payload.contents));
   }
 
   function toast(msg) {

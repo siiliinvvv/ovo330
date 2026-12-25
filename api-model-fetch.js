@@ -212,7 +212,12 @@
       var models = normalizeModels(json);
       if (!models.length) {
         var snip = flatten(text).slice(0, 160);
-        alertFail('接口返回中没有找到模型列表（' + url + '）' + (snip ? '｜返回片段: ' + snip : ''));
+        if (json && (json.choices || json.candidates)) {
+          alertFail('该地址返回的是对话响应而不是模型列表（离线兜底或反代未转发 /models）｜' + url + (snip ? '｜返回片段: ' + snip : ''));
+          return;
+        }
+        var err = errMessage(json, '');
+        alertFail('接口返回中没有找到模型列表（' + url + '）' + (err ? '｜接口报错: ' + err : (snip ? '｜返回片段: ' + snip : '')));
         return;
       }
       var n = fillSelect(job.selectId, models);

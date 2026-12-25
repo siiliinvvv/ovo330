@@ -27,9 +27,12 @@
       }
       return '请求路径或模型不存在（404）：检查反代地址末尾是否多写了 /v1/chat/completions，以及模型名是否正确。';
     }
-    if (status === 401 || status === 403) return 'API Key 无效或无权访问该模型，请检查密钥与账号余额。';
+    if (status === 401 || status === 403) return 'API Key 无效或无权访问该模型：请确认密钥未过期、账号有余额，改完密钥后点「保存」，并确认群聊使用主 API 的密钥。';
     if (status === 429) return '请求过于频繁或额度用尽，请稍后重试。';
     if (status === 0) return '网络/CORS 失败：浏览器无法直连该端点，请确认反代允许跨域，或检查网络。';
+    if (/supported (?:api )?model names|invalid model|model .* (?:not found|does not exist)/i.test(text)) {
+      return '模型名与当前反代不匹配：请点「拉取模型」获取该端点真实支持的模型列表，选中并保存后再试。服务端提示：' + text.slice(0, 140);
+    }
     return text ? '服务端返回：' + text.slice(0, 160) : '请检查 API 配置。';
   }
 
@@ -110,6 +113,7 @@
   async function testConfig(cfg) {
     var url = buildURL(cfg.proxyUrl);
     if (!cfg.proxyUrl || !cfg.apiKey) return { id: cfg.id, url: url, model: cfg.model, status: -1, msg: '未填写反代地址或 API Key', tip: '请先到「API 设置」填写主 API。' };
+    if (!cfg.model) return { id: cfg.id, url: url, model: '(空)', status: -1, msg: '未选择模型', tip: '模型为空时自检会误报 401/400：请先点「拉取模型」并选中一个模型，再点「保存」后重新自检。' };
     try {
       var res = await fetch(url, {
         method: 'POST',
